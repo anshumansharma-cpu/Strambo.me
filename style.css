@@ -277,7 +277,7 @@ h3 {
   --pt: calc(var(--screen) / 402);
   position: relative;
   z-index: -1;
-  flex: 1 0 calc(638 * var(--pt) + 4rem);
+  flex: 1 0 calc(656 * var(--pt) + 4rem);
   align-self: center;
   width: calc(var(--screen) + 24 * var(--pt));
   margin-bottom: -4rem;
@@ -362,20 +362,11 @@ h3 {
 }
 
 .back {
-  top: calc(56 * var(--pt));
+  top: calc(70 * var(--pt));
   left: calc(24 * var(--pt));
   width: calc(40 * var(--pt));
   height: calc(40 * var(--pt));
-  border: 1px solid rgb(255 255 255 / 0.9);
-  /* Glass: see-through, blurred behind, lit along the rim */
-  background: linear-gradient(145deg, rgb(255 255 255 / 0.75), rgb(205 200 239 / 0.35));
-  -webkit-backdrop-filter: blur(12px) saturate(1.6);
-  backdrop-filter: blur(12px) saturate(1.6);
-  box-shadow:
-    0 0 0 0.5px rgb(49 49 49 / 0.12),
-    0 calc(6 * var(--pt)) calc(18 * var(--pt)) rgb(49 49 49 / 0.18),
-    inset calc(1.5 * var(--pt)) calc(1.5 * var(--pt)) calc(2 * var(--pt)) #FFF,
-    inset calc(-1.5 * var(--pt)) calc(-1.5 * var(--pt)) calc(4 * var(--pt)) rgb(107 91 214 / 0.2);
+  border: 1px solid #DEDDDA;
 }
 
 .expand {
@@ -401,7 +392,7 @@ h3 {
 
 .sheet {
   position: absolute;
-  inset: calc(108 * var(--pt)) 0 auto;
+  inset: calc(126 * var(--pt)) 0 auto;
   padding: calc(20 * var(--pt)) calc(24 * var(--pt));
   border-radius: calc(32 * var(--pt)) calc(32 * var(--pt)) 0 0;
   background: #FCFBF9;
@@ -483,11 +474,16 @@ h3 {
   stroke-width: 1.5;
 }
 
-/* Stamps on the map: small ones on white circles, and a large purple one */
+/* Stops on the map: small white circles, light purple once passed,
+   and a large purple one for the place on screen */
 .pin {
   color: #000;
   fill: #FFF;
   filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
+}
+
+.pin.passed {
+  fill: #CFC8F6;
 }
 
 .pin svg {
@@ -524,6 +520,13 @@ h3 {
   font: 500 11px "Poppins", sans-serif;
 }
 
+.map .pin text {
+  fill: var(--charcoal);
+  stroke: none;
+  font-size: 10px;
+  text-anchor: middle;
+}
+
 .story {
   margin: calc(40 * var(--pt)) calc(-24 * var(--pt)) 0;
   padding: 0 calc(24 * var(--pt)) calc(24 * var(--pt));
@@ -536,7 +539,6 @@ h3 {
 .story .lock {
   display: flex;
   align-items: center;
-  gap: calc(10 * var(--pt));
   width: fit-content;
   height: calc(39 * var(--pt));
   margin: calc(-20 * var(--pt)) auto calc(14 * var(--pt));
@@ -546,22 +548,24 @@ h3 {
   background: #FFF;
   color: #3A2A05;
   font-family: "Poppins", sans-serif;
-  font-size: calc(16 * var(--pt));
   font-weight: 500;
 }
 
+/* The padlock and timer are one drawing, so they line up in every browser.
+   Each character has its own x position, so the text never shuffles. */
 .lock svg {
-  width: calc(18 * var(--pt));
+  display: block;
+  width: calc(73 * var(--pt));
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
 }
 
-.lock b {
-  display: inline-block;
-  width: 0.62em;
-  font-weight: inherit;
-  text-align: center;
+.lock text {
+  fill: currentColor;
+  stroke: none;
+  font-size: 16px;
+  text-anchor: middle;
 }
 
 .story p {
