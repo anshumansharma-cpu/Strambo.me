@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&family=Poppins:wght@500&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
   <!-- Hold the loop and plane until the headline font is in, for two seconds at most -->
@@ -114,42 +114,46 @@
     <section class="steps" aria-label="How it works">
       <ol>
         <li class="card">
-          <!-- Landing at the airport, on an iPhone's home screen. The script below plays it:
-               the notification drops in, Geneva is typed, and confetti sends you off. -->
+          <!-- Landing at the airport. The script below plays it: a chat with Mom, a message from
+               Strambo that drops in over it, Geneva typed as the reply, and confetti. -->
           <div class="airport" aria-hidden="true">
             <div class="handset">
-              <div class="home">
+              <div class="chat">
                 <span class="clock">9:41</span>
-                <svg viewBox="0 0 78 14"><path fill="currentColor" d="M1 9h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1ZM6 6.5h2a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM11 4h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM16 1h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" d="M25 5.2a11.5 11.5 0 0 1 16 0M28.2 8.5a7 7 0 0 1 9.6 0"/><circle cx="33" cy="11.5" r="1.7" fill="currentColor"/><rect x="48.5" y="1.5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="50.5" y="3.5" width="20" height="7" rx="2" fill="currentColor"/><path fill="currentColor" opacity=".4" d="M74.5 5v4a2.2 2.2 0 0 0 0-4Z"/></svg>
-                <div class="apps">
-                  <span style="background: #FFD27A"></span>
-                  <span style="background: #A9DCD5"></span>
-                  <span style="background: #F7B7AC"></span>
-                  <span style="background: #8F82E8"></span>
-                  <span style="background: #FFF"></span>
-                  <span style="background: #B9D8FB"></span>
-                  <span style="background: #F6C3DB"></span>
-                  <span style="background: #FFE3A8"></span>
-                  <span style="background: #8F82E8"></span>
-                  <span style="background: #BFE3C4"></span>
-                  <span class="with-badge"><svg class="app strambo" viewBox="-34 -34 188.6 189.4"><use href="#pinwheel"/></svg></span>
-                  <span style="background: #F7B7AC"></span>
-                  <span style="background: #B9D8FB"></span>
-                  <span style="background: #FFF"></span>
-                  <span style="background: #FFD27A"></span>
-                  <span style="background: #A9DCD5"></span>
+                <svg class="signal" viewBox="0 0 78 14"><path fill="currentColor" d="M1 9h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1ZM6 6.5h2a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM11 4h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM16 1h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" d="M25 5.2a11.5 11.5 0 0 1 16 0M28.2 8.5a7 7 0 0 1 9.6 0"/><circle cx="33" cy="11.5" r="1.7" fill="currentColor"/><rect x="48.5" y="1.5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="50.5" y="3.5" width="20" height="7" rx="2" fill="currentColor"/><path fill="currentColor" opacity=".4" d="M74.5 5v4a2.2 2.2 0 0 0 0-4Z"/></svg>
+                <div class="person">
+                  <svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg>
+                  <b>M</b>
+                  <span>Mom<small>online</small></span>
+                </div>
+                <div class="thread">
+                  <svg viewBox="0 0 258 190" preserveAspectRatio="xMidYMid slice"><use href="#salzburg" transform="translate(8 6) rotate(-8 24 24) scale(0.85)"/><use href="#troy" transform="translate(70 18) rotate(6 24 24) scale(0.85)"/><use href="#montblanc" transform="translate(134 2) rotate(-4 24 24) scale(0.85)"/><use href="#karpas" transform="translate(204 22) rotate(8 24 24) scale(0.85)"/><use href="#rothenburg" transform="translate(30 72) rotate(6 24 24) scale(0.85)"/><use href="#ohrid" transform="translate(100 78) rotate(-6 24 24) scale(0.85)"/><use href="#dubrovnik" transform="translate(168 66) rotate(4 24 24) scale(0.85)"/><use href="#ephesus" transform="translate(222 92) rotate(-8 24 24) scale(0.85)"/><use href="#montblanc" transform="translate(2 138) rotate(8 24 24) scale(0.85)"/><use href="#karpas" transform="translate(66 132) rotate(-6 24 24) scale(0.85)"/><use href="#salzburg" transform="translate(132 136) rotate(6 24 24) scale(0.85)"/><use href="#troy" transform="translate(194 144) rotate(-4 24 24) scale(0.85)"/></svg>
+                  <div>Are you at the airport yet?</div>
+                  <div class="mine">Just got here! I fly to Geneva in a bit</div>
+                  <div>Safe flight!! Text me when you land</div>
+                  <div class="mine last">Will do, love you Mom!</div>
+                </div>
+                <div class="compose">
+                  <svg viewBox="0 0 24 24"><path d="M12 5V19M5 12H19"/></svg>
+                  <span class="draft"></span>
+                  <svg class="go" viewBox="0 0 24 24"><path d="M12 18.5V6M6.5 11.5L12 6L17.5 11.5"/></svg>
+                </div>
+                <div class="keyboard">
+                  <div><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd></div>
+                  <div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></div>
+                  <div><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd></div>
                 </div>
               </div>
             </div>
             <div class="notice">
               <div class="ask">
-                <svg class="app strambo" viewBox="-34 -34 188.6 189.4"><use href="#pinwheel"/></svg>
-                <strong>Airport detected!</strong><small>now</small>
-                <span>Yay, you’re at Beirut airport!</span>
+                <div class="sender"><svg class="app" viewBox="-34 -34 188.6 189.4"><use href="#pinwheel"/></svg><svg viewBox="0 0 24 24"><path d="M12 5.5C7.5 5.5 4.5 8 4.5 11.3C4.5 13.3 5.6 15 7.4 16.1L6.8 19L10.3 17C10.8 17.1 11.4 17.1 12 17.1C16.5 17.1 19.5 14.6 19.5 11.3C19.5 8 16.5 5.5 12 5.5Z"/></svg></div>
+                <strong>Strambo</strong><small>now</small>
+                <span>Beirut airport detected, yay! Where are we off to?</span>
                 <div class="field"><span class="typed">Geneva</span><svg class="go" viewBox="0 0 24 24"><path d="M12 18.5V6M6.5 11.5L12 6L17.5 11.5"/></svg></div>
               </div>
               <div class="thanks">
-                <div class="brand"><svg class="app strambo" viewBox="-34 -34 188.6 189.4"><use href="#pinwheel"/></svg>Strambo</div>
+                <div class="brand"><svg class="app" viewBox="-34 -34 188.6 189.4"><use href="#pinwheel"/></svg>Strambo</div>
                 <strong>Safe travels!</strong>
                 <span>Your Strambo will be ready on departure.</span>
               </div>
@@ -157,7 +161,7 @@
             <div class="confetti"></div>
           </div>
           <h3>Name your destination</h3>
-          <p>Strambo notices when you reach the airport. Type in your destination and it finds your route.</p>
+          <p>Strambo texts you when you reach the airport. Reply with your destination and it finds your route.</p>
         </li>
         <li class="card">
           <!-- The itinerary. The script below first shows dots that sort through the places, then brings it in. -->
@@ -244,22 +248,40 @@
   <script>
     (() => {
       const airport = document.querySelector(".airport");
+      const draft = airport.querySelector(".draft");
       const typed = airport.querySelector(".typed");
+      const keys = Object.fromEntries([...airport.querySelectorAll("kbd")].map((key) => [key.textContent, key]));
       const confetti = airport.querySelector(".confetti");
       const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-      const DESTINATION = "Geneva";
+      const MESSAGE = airport.querySelector(".last").textContent;
+      const DESTINATION = typed.textContent;
       const COLORS = ["#6B5BD6", "#B7AFF5", "#FFB81F", "#FF6A55", "#12B5A5", "#F2559B"];
       let timer;
 
       const scene = (name) => () => { airport.dataset.scene = name; };
-      const type = (length) => () => { typed.textContent = DESTINATION.slice(0, length); };
+
+      function press(letter) {
+        const key = keys[letter.toUpperCase()];
+        if (!key) return;
+        key.classList.add("down");
+        setTimeout(() => key.classList.remove("down"), 110);
+      }
+
+      // One part of the story for each letter
+      const type = (field, text, pace) => [...text].map((letter, i) => [
+        () => { field.textContent = text.slice(0, i + 1); press(letter); },
+        pace + (i % 3) * 25,
+      ]);
 
       // What happens, and how long to wait after it in milliseconds
       const STORY = [
-        [() => { scene("home")(); type(0)(); }, 1100],
-        [scene("notice"), 2300],
+        [() => { draft.textContent = ""; typed.textContent = ""; scene("chat")(); }, 1300],
+        ...type(draft, MESSAGE, 55),
+        [() => {}, 350],
+        [() => { draft.textContent = ""; scene("sent")(); }, 1200],
+        [scene("notice"), 2700],
         [scene("asking"), 1300],
-        ...[...DESTINATION].map((_, i) => [type(i + 1), 130 + (i % 3) * 60]),
+        ...type(typed, DESTINATION, 150),
         [() => {}, 500],
         [scene("sending"), 350],
         [() => { scatter(); scene("safe")(); }, 5000],
@@ -289,7 +311,7 @@
         timer = setTimeout(play, wait, (part + 1) % STORY.length);
       }
 
-      // Without motion the notification simply stands there, filled in
+      // Without motion the message from Strambo simply stands there, filled in
       new IntersectionObserver(([entry]) => {
         clearTimeout(timer);
         if (entry.isIntersecting && !stillMotion.matches) play(0);
