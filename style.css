@@ -37,7 +37,6 @@ h3 {
   position: relative;
   isolation: isolate;
   display: flex;
-  align-items: flex-start;
   min-height: 100vh;
   min-height: 100svh;
 }
@@ -101,8 +100,6 @@ h3 {
   flex-direction: column;
   justify-content: space-between;
   gap: 4rem;
-  min-height: calc(100vh - 14rem);
-  min-height: calc(100svh - 14rem);
   margin-bottom: 14rem;
   padding: 10rem 0 2rem var(--gutter);
   border-bottom-right-radius: var(--radius);
@@ -268,26 +265,255 @@ h3 {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 1.5rem;
   min-width: 0;
   padding: calc(var(--nav) + 2rem) calc(var(--edge) + 1.5rem) calc(var(--edge) + 1.5rem) 1.5rem;
 }
 
-.route {
-  flex: 1 1 10rem;
+/* The iPhone. Everything in it is sized in --pt, one point on a 402pt wide
+   screen, so changing --screen scales the whole phone. It stands behind the
+   card, which hides its lower part. */
+.phone {
+  --screen: 20rem;
+  --pt: calc(var(--screen) / 402);
+  position: relative;
+  z-index: -1;
+  flex: 1 0 calc(545 * var(--pt) + 4rem);
+  align-self: center;
+  width: calc(var(--screen) + 24 * var(--pt));
+  margin-bottom: -4rem;
+  padding: calc(12 * var(--pt)) calc(12 * var(--pt)) 0;
+  border-radius: calc(66 * var(--pt)) calc(66 * var(--pt)) 0 0;
+  background: #1B1B1D;
+  box-shadow:
+    inset 0 0 0 calc(3 * var(--pt)) #6E6D73,
+    0 calc(20 * var(--pt)) calc(60 * var(--pt)) rgb(49 49 49 / 0.28);
+}
+
+/* Side buttons */
+.phone::before,
+.phone::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: calc(4 * var(--pt));
+  background: #6E6D73;
+}
+
+.phone::before {
+  top: calc(170 * var(--pt));
+  right: 100%;
+  height: calc(62 * var(--pt));
+  border-radius: calc(3 * var(--pt)) 0 0 calc(3 * var(--pt));
+  box-shadow: 0 calc(78 * var(--pt)) #6E6D73;
+}
+
+.phone::after {
+  top: calc(200 * var(--pt));
+  left: 100%;
+  height: calc(100 * var(--pt));
+  border-radius: 0 calc(3 * var(--pt)) calc(3 * var(--pt)) 0;
+}
+
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(54 * var(--pt)) calc(54 * var(--pt)) 0 0;
+  background: #FFF;
+  color: #3A2A05;
+  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  line-height: 1.3;
+}
+
+.screen::before {
+  content: "";
+  position: absolute;
+  top: calc(14 * var(--pt));
+  left: 50%;
+  width: calc(124 * var(--pt));
+  height: calc(36 * var(--pt));
+  border-radius: 99rem;
+  background: #000;
+  transform: translateX(-50%);
+}
+
+.status {
+  position: absolute;
+  inset: calc(22 * var(--pt)) calc(34 * var(--pt)) auto calc(52 * var(--pt));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #000;
+  font-size: calc(17 * var(--pt));
+  font-weight: 600;
+}
+
+.status svg {
+  width: calc(78 * var(--pt));
+}
+
+.back,
+.expand {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #FFF;
+}
+
+.back {
+  top: calc(56 * var(--pt));
+  left: calc(24 * var(--pt));
+  width: calc(40 * var(--pt));
+  height: calc(40 * var(--pt));
+  box-shadow: 0 calc(4 * var(--pt)) calc(20 * var(--pt)) rgb(0 0 0 / 0.12);
+}
+
+.expand {
+  top: calc(12 * var(--pt));
+  right: calc(12 * var(--pt));
+  width: calc(32 * var(--pt));
+  height: calc(32 * var(--pt));
+}
+
+.back svg,
+.expand svg {
+  width: 60%;
+  fill: none;
+  stroke: #3E3E3E;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.expand svg {
+  stroke-width: 2;
+}
+
+.sheet {
+  position: absolute;
+  inset: calc(108 * var(--pt)) 0 auto;
+  padding: calc(20 * var(--pt)) calc(24 * var(--pt));
+  border-radius: calc(32 * var(--pt)) calc(32 * var(--pt)) 0 0;
+  background: #FCFBF9;
+}
+
+.stamps {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 calc(-4 * var(--pt));
+  padding: 0;
+  color: #3B2BD9;
+  list-style: none;
+}
+
+.stamps li {
+  width: calc(63 * var(--pt));
+  height: calc(63 * var(--pt));
+  padding: calc(4 * var(--pt));
+  border-radius: 50%;
+}
+
+.stamps li:first-child {
+  padding: calc(12 * var(--pt));
+  background: var(--purple);
+  color: #FFF;
+}
+
+.stamps svg,
+.map svg {
+  display: block;
   width: 100%;
-  min-height: 0;
-  max-height: 24rem;
-  margin: auto;
-  color: var(--purple);
+}
+
+.phone .place {
+  margin-top: calc(32 * var(--pt));
+  font-family: "Poppins", sans-serif;
+  font-size: calc(24 * var(--pt));
+  font-weight: 500;
+}
+
+.phone .trip {
+  margin-top: calc(2 * var(--pt));
+  font-size: calc(16 * var(--pt));
+}
+
+.map {
+  position: relative;
+  overflow: hidden;
+  margin-top: calc(20 * var(--pt));
+  border-radius: calc(20 * var(--pt));
+  background: #C6C6C9;
+}
+
+.land {
+  fill: #EDEDEE;
+}
+
+.borders {
+  fill: none;
+  stroke: #D3D3D6;
+  stroke-width: 0.7;
+}
+
+.ahead,
+.flown {
+  fill: none;
+  stroke: var(--purple);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.ahead {
+  stroke-dasharray: 0.1 5;
+}
+
+.stop {
+  fill: var(--purple);
+  stroke: #FFF;
+  stroke-width: 1.5;
+}
+
+.halo {
+  fill: var(--purple);
+  opacity: 0.25;
+}
+
+.jet {
+  fill: var(--charcoal);
+  stroke: #FFF;
+  stroke-width: 4;
+  paint-order: stroke;
+}
+
+.map text {
+  fill: #3E3E3E;
+  stroke: #FFF;
+  stroke-width: 2.5;
+  paint-order: stroke;
+  font: 500 11px "Poppins", sans-serif;
+}
+
+.story {
+  margin-top: calc(24 * var(--pt));
+  padding-top: calc(20 * var(--pt));
+  border-top: 1px solid rgb(0 0 0 / 0.05);
+  color: #3E3E3E;
+}
+
+.story p {
+  font-size: calc(18 * var(--pt));
+}
+
+.story p + p {
+  margin-top: calc(14 * var(--pt));
 }
 
 .about h2 {
   font-size: 2rem;
 }
 
-.about p {
+.about .card p {
   margin-top: 0.75rem;
   font-size: 1.125rem;
 }
@@ -305,7 +531,7 @@ h3 {
   text-align: center;
 }
 
-ol {
+.steps ol {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem;
@@ -323,7 +549,7 @@ ol {
   color: var(--purple);
 }
 
-li p {
+.steps li p {
   margin-top: 0.5rem;
 }
 
@@ -388,7 +614,6 @@ footer section p {
 
   .panel {
     gap: 2rem;
-    min-height: 0;
     margin: 0;
     padding: 2rem var(--gutter) 2.5rem;
   }
@@ -420,18 +645,19 @@ footer section p {
   .about {
     position: relative;
     isolation: isolate;
+    overflow: hidden; /* keeps the phone's shadow on the gradient */
     margin: 0 var(--edge);
     padding: 0.75rem;
+    border-radius: var(--radius);
   }
 
   .gradient {
     inset: 0;
   }
 
-  .route {
-    flex: none;
-    height: auto;
-    padding: 1.5rem 1rem 0.5rem;
+  .phone {
+    --screen: min(20rem, 100vw - 6rem);
+    margin-top: 2rem;
   }
 
   .card {
@@ -447,7 +673,7 @@ footer section p {
     margin-bottom: 2rem;
   }
 
-  ol {
+  .steps ol {
     grid-template-columns: 1fr;
     gap: 0.75rem;
   }
