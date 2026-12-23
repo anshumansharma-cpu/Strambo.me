@@ -277,7 +277,7 @@ h3 {
   --pt: calc(var(--screen) / 402);
   position: relative;
   z-index: -1;
-  flex: 1 0 calc(692 * var(--pt) + 4rem);
+  flex: 1 0 calc(711 * var(--pt) + 4rem);
   align-self: center;
   width: calc(var(--screen) + 24 * var(--pt));
   margin-bottom: -4rem;
@@ -353,6 +353,7 @@ h3 {
 }
 
 .back,
+.save,
 .expand {
   position: absolute;
   display: grid;
@@ -361,12 +362,20 @@ h3 {
   background: #FFF;
 }
 
-.back {
+.back,
+.save {
   top: calc(70 * var(--pt));
-  left: calc(24 * var(--pt));
   width: calc(40 * var(--pt));
   height: calc(40 * var(--pt));
   border: 1px solid #DEDDDA;
+}
+
+.back {
+  left: calc(24 * var(--pt));
+}
+
+.save {
+  right: calc(24 * var(--pt));
 }
 
 .expand {
@@ -377,6 +386,7 @@ h3 {
 }
 
 .back svg,
+.save svg,
 .expand svg {
   width: 60%;
   fill: none;
@@ -386,6 +396,7 @@ h3 {
   stroke-linejoin: round;
 }
 
+.save svg,
 .expand svg {
   stroke-width: 2;
 }
@@ -570,6 +581,20 @@ h3 {
 
 .story p {
   font-size: calc(18 * var(--pt));
+  line-height: calc(28 * var(--pt));
+}
+
+/* The large first letter, three lines tall, as in a storybook */
+.initial {
+  position: relative;
+  top: calc(9.5 * var(--pt)); /* level with the top of line one and the foot of line three */
+  float: left;
+  height: calc(80 * var(--pt)); /* just under three lines, so the fourth runs full width */
+  margin: 0 calc(2 * var(--pt)) 0 calc(-4 * var(--pt));
+  color: #3A2A05;
+  font-family: var(--heading);
+  font-size: calc(102 * var(--pt));
+  line-height: calc(84 * var(--pt));
 }
 
 .story p:not(.lock) + p {
@@ -611,9 +636,102 @@ h3 {
   color: var(--purple);
 }
 
-.globe {
-  padding: 0.75rem;
+/* The ring of stamps on "Look down". The stamps sit on a large circle whose
+   top is in view, and turning it brings another one to the middle. */
+.ring {
+  container-type: inline-size;
+  margin-bottom: 2rem;
+  background: radial-gradient(closest-side, #CDC8EF, transparent);
+  text-align: center;
+}
+
+.wheel {
+  --turn: 0;
+  --radius: min(11.5rem, 56cqw);
+  --middle: min(4.25rem, 21cqw);
+  --stamp: min(2.75rem, 14cqw);
+  position: relative;
+  height: calc(var(--middle) + 0.5rem);
+  color: var(--purple);
+}
+
+/* The purple circle stays in the middle while the stamps move */
+.wheel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--middle) / 2);
+  width: var(--middle);
+  height: var(--middle);
+  border-radius: 50%;
+  background: var(--purple);
+}
+
+.wheel svg {
+  --angle: calc((var(--at) - var(--turn)) * 24deg);
+  position: absolute;
+  top: calc((var(--middle) - var(--stamp)) / 2);
+  left: calc(50% - var(--stamp) / 2);
+  width: var(--stamp);
+  height: var(--stamp);
   stroke-width: 1.7;
+  transform: translateY(var(--radius)) rotate(var(--angle)) translateY(calc(-1 * var(--radius))) rotate(calc(-1 * var(--angle)));
+  transition: transform 1.1s cubic-bezier(0.6, 0, 0.2, 1), color 0.5s 0.3s, opacity 0.6s 0.2s;
+}
+
+.wheel .current {
+  color: #FFF;
+}
+
+.wheel .hidden {
+  opacity: 0;
+}
+
+/* Every caption shares one spot, so the card keeps its height */
+.captions {
+  display: grid;
+}
+
+.captions > div {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.35s, visibility 0s 0.35s;
+}
+
+.captions > .current {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.5s 0.6s, visibility 0s 0.6s;
+}
+
+.captions strong,
+.captions em {
+  display: block;
+  font-style: normal;
+  line-height: 1.4;
+}
+
+.captions strong {
+  color: var(--purple);
+  font-family: "Poppins", sans-serif;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.captions em {
+  color: #9487E6;
+  font-size: 0.9375rem;
+}
+
+.captions > div p {
+  max-width: 17em;
+  margin: 0.75rem auto 0;
+  color: #000;
+  font-family: var(--heading);
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  text-wrap: balance;
 }
 
 .steps li p {
