@@ -601,6 +601,12 @@ h3 {
   margin-top: calc(14 * var(--pt));
 }
 
+.about .card {
+  align-self: center;
+  width: 100%;
+  max-width: 26rem;
+}
+
 .about h2 {
   font-size: 2rem;
 }
@@ -681,7 +687,7 @@ h3 {
   --stamp: min(2.75rem, 14cqw);
   position: relative;
   /* Down to the feet of the outer stamps, which hang 0.33 of the radius lower */
-  height: calc(var(--middle) / 2 + var(--radius) * 0.33 + var(--stamp) / 2 + 1rem);
+  height: calc(var(--middle) / 2 + var(--radius) * 0.376 + var(--stamp) / 2 + 1rem);
   color: var(--purple);
 }
 
@@ -698,7 +704,7 @@ h3 {
 }
 
 .wheel svg {
-  --angle: calc((var(--at) - var(--turn)) * 24deg);
+  --angle: calc((var(--at) - var(--turn)) * 360deg / 14);
   position: absolute;
   top: calc((var(--middle) - var(--stamp)) / 2);
   left: calc(50% - var(--stamp) / 2);
