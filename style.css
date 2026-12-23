@@ -241,18 +241,6 @@ h3 {
   line-height: 1.3;
 }
 
-.line {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.solid {
-  fill: currentColor;
-}
-
 /* What it does: a card resting on the gradient, which fills the hero
    on wide screens and just this section on narrow ones */
 .about {
@@ -627,44 +615,340 @@ h3 {
   list-style: none;
 }
 
-.art {
-  display: block;
-  width: 100%;
-  height: 13rem;
+/* The airport scene. Everything in it is sized in --u, a pixel on a phone
+   272 pixels wide, so that it shrinks with a narrow card. */
+.airport {
+  container-type: inline-size;
+  position: relative;
   margin-bottom: 1.5rem;
-  padding: 1.75rem;
-  color: var(--purple);
 }
 
-/* Boarding pass and keyboard: one fades out before the other fades in */
-.details,
-.keys {
+.airport > * {
+  --u: calc(min(100cqw, 17rem) / 272);
+}
+
+.handset {
+  width: calc(272 * var(--u));
+  height: calc(290 * var(--u));
+  margin: 0 auto;
+  padding: calc(7 * var(--u)) calc(7 * var(--u)) 0;
+  border-radius: calc(42 * var(--u)) calc(42 * var(--u)) 0 0;
+  background: #1B1B1D;
+  -webkit-mask-image: linear-gradient(#000 72%, transparent);
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+
+.home {
+  position: relative;
+  height: 100%;
+  border-radius: calc(35 * var(--u)) calc(35 * var(--u)) 0 0;
+  background: linear-gradient(#D9D5F3, #A99DF0);
+}
+
+/* The camera island */
+.home::before {
+  content: "";
+  position: absolute;
+  top: calc(9 * var(--u));
+  left: calc(50% - 36 * var(--u));
+  width: calc(72 * var(--u));
+  height: calc(21 * var(--u));
+  border-radius: calc(11 * var(--u));
+  background: #000;
+}
+
+.clock,
+.home > svg {
+  position: absolute;
+  top: calc(12 * var(--u));
+  color: var(--charcoal);
+}
+
+.clock {
+  left: calc(28 * var(--u));
+  font-size: calc(12 * var(--u));
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.home > svg {
+  top: calc(15 * var(--u));
+  right: calc(22 * var(--u));
+  width: calc(50 * var(--u));
+}
+
+.apps {
+  display: grid;
+  grid-template-columns: repeat(4, calc(42 * var(--u)));
+  gap: calc(18 * var(--u));
+  justify-content: center;
+  padding-top: calc(52 * var(--u));
+  transition: opacity 0.4s;
+}
+
+.apps > span {
+  position: relative;
+  height: calc(42 * var(--u));
+  border-radius: calc(10 * var(--u));
+}
+
+.app {
+  display: block;
+  width: calc(42 * var(--u));
+  border-radius: 24%;
+  background: var(--purple);
+  color: #FFF;
+}
+
+.with-badge::after {
+  content: "1";
+  position: absolute;
+  top: calc(-6 * var(--u));
+  right: calc(-6 * var(--u));
+  width: calc(17 * var(--u));
+  border-radius: 50%;
+  background: #FF3B30;
+  color: #FFF;
+  font-size: calc(11 * var(--u));
+  line-height: calc(17 * var(--u));
+  text-align: center;
+  transition: transform 0.4s 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.notice {
+  position: absolute;
+  top: calc(40 * var(--u));
+  left: calc(50% - 122 * var(--u));
+  width: calc(244 * var(--u));
+  height: calc(118 * var(--u));
+  overflow: hidden;
+  border-radius: calc(22 * var(--u));
+  background: #FFF;
+  box-shadow: 0 calc(6 * var(--u)) calc(24 * var(--u)) rgb(49 49 49 / 0.22);
+  font-size: calc(13 * var(--u));
+  line-height: 1.35;
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1), height 0.45s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.3s;
+}
+
+.ask {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: calc(10 * var(--u));
+  padding: calc(12 * var(--u));
+  transition: opacity 0.25s;
+}
+
+.ask > .app {
+  grid-row: 1 / 3;
+  width: calc(38 * var(--u));
+}
+
+.ask strong {
+  font-weight: 700;
+}
+
+.ask small {
+  color: #8A8A90;
+  font-size: calc(11 * var(--u));
+}
+
+.ask > span {
+  grid-column: 2 / 4;
+}
+
+.field {
+  grid-column: 1 / 4;
+  display: flex;
+  align-items: center;
+  height: calc(42 * var(--u));
+  margin-top: calc(13 * var(--u));
+  padding: 0 calc(6 * var(--u)) 0 calc(14 * var(--u));
+  border-radius: calc(21 * var(--u));
+  background: var(--lavender);
+  font-size: calc(15 * var(--u));
   transition: opacity 0.3s;
 }
 
-.pass:not(.typing) .details,
-.typing .keys {
-  transition-delay: 0.35s;
+/* The cursor, and the hint until something is typed */
+.typed::after {
+  content: "";
+  margin-left: 1px;
+  border-left: calc(2 * var(--u)) solid var(--purple);
+  animation: blink 1s steps(2, jump-none) infinite;
 }
 
-.typing .details,
-.pass:not(.typing) .keys {
+.typed:empty + .go {
+  opacity: 0.35;
+}
+
+.field::after {
+  content: "Enter destination";
+  order: 1;
+  margin-left: calc(4 * var(--u));
+  color: #72727A;
+}
+
+.field:has(.typed:not(:empty))::after {
+  content: none;
+}
+
+.go {
+  order: 2;
+  width: calc(30 * var(--u));
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--purple);
+  fill: none;
+  stroke: #FFF;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.thanks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  font-family: var(--heading);
+  font-size: calc(16 * var(--u));
+}
+
+.brand .app {
+  width: calc(22 * var(--u));
+}
+
+.thanks strong {
+  margin: calc(6 * var(--u)) 0 calc(4 * var(--u));
+  color: var(--purple);
+  font-family: var(--heading);
+  font-size: calc(33 * var(--u));
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.thanks span {
+  color: #72727A;
+  font-size: calc(12 * var(--u));
+}
+
+/* Scene by scene */
+[data-scene="home"] .notice {
+  opacity: 0;
+  transform: translateY(calc(-70 * var(--u))) scale(0.9);
+}
+
+/* It keeps its size and text until it has faded out */
+[data-scene="home"] .notice {
+  transition: transform 0.4s ease-in, opacity 0.3s, height 0s 0.45s;
+}
+
+[data-scene="home"] .ask,
+[data-scene="home"] .thanks {
+  transition: opacity 0s 0.45s, transform 0s 0.45s;
+}
+
+[data-scene="home"] .with-badge::after {
+  transform: scale(0);
+}
+
+[data-scene="home"] .notice,
+[data-scene="notice"] .notice {
+  height: calc(62 * var(--u));
+}
+
+[data-scene="home"] .field,
+[data-scene="notice"] .field {
   opacity: 0;
 }
 
-.keys rect {
-  transform-box: fill-box;
-  transform-origin: center;
+[data-scene="asking"] .apps,
+[data-scene="sending"] .apps,
+[data-scene="safe"] .apps {
+  opacity: 0.45;
 }
 
-.typing .keys [style] {
-  animation: press 0.3s var(--at) ease-out;
+[data-scene="sending"] .go {
+  transform: scale(0.8);
 }
 
-@keyframes press {
+[data-scene="safe"] .notice {
+  height: calc(136 * var(--u));
+}
+
+[data-scene="safe"] .ask {
+  opacity: 0;
+}
+
+[data-scene="safe"] .thanks {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.3s 0.15s, transform 0.5s 0.15s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.confetti {
+  position: absolute;
+  top: calc(105 * var(--u));
+  left: 50%;
+}
+
+.confetti i {
+  position: absolute;
+  width: calc(6 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: calc(1.5 * var(--u));
+  opacity: 0;
+}
+
+.confetti i:nth-child(3n) {
+  height: calc(6 * var(--u));
+  border-radius: 50%;
+}
+
+[data-scene="safe"] .confetti i {
+  animation: burst var(--time) 0.15s linear;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Out fast in all directions, then a slow fall */
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+    animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1);
+  }
+
   35% {
-    opacity: 0.4;
-    transform: translateY(1px) scale(0.78);
+    opacity: 1;
+    transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u))) rotate(calc(var(--spin) / 2));
+    animation-timing-function: ease-in;
+  }
+
+  75% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 1.08 * var(--u)), calc((var(--y) + 130) * var(--u))) rotate(var(--spin));
   }
 }
 
@@ -925,7 +1209,7 @@ h3 {
     row-gap: 0;
   }
 
-  .art {
+  .airport {
     align-self: center;
   }
 }
@@ -1017,8 +1301,4 @@ h3 {
     gap: 0.75rem;
   }
 
-  .art {
-    height: 11rem;
-    margin-bottom: 1rem;
-  }
 }

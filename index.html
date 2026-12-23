@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&family=Poppins:wght@500&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <!-- Hold the loop and plane until the headline font is in, for two seconds at most -->
@@ -28,7 +28,7 @@
   <header class="hero">
     <nav class="navbar">
       <a href="./">
-        <svg class="logo" viewBox="6 6 108.6 109.4" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M53 35.5L44 10.7C42.7 6.7 38.7 6.5 36.9 9.9L24.8 33.9Q24.2 34.9 24.6 36.1L35.1 68L10.3 77C6.3 78.3 6.1 82.3 9.5 84.1L33.5 96.2Q34.5 96.8 35.7 96.4L67.6 85.9L76.6 110.7C77.9 114.7 81.9 114.9 83.7 111.5L95.8 87.5Q96.4 86.5 96 85.3L85.5 53.4L110.3 44.4C114.3 43.1 114.5 39.1 111.1 37.3L87.1 25.2Q86.1 24.6 84.9 25ZM48.7 60.7a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0 -23.2 0Z"/></svg>
+        <svg class="logo" viewBox="6 6 108.6 109.4" aria-hidden="true"><path id="pinwheel" fill="currentColor" fill-rule="evenodd" d="M53 35.5L44 10.7C42.7 6.7 38.7 6.5 36.9 9.9L24.8 33.9Q24.2 34.9 24.6 36.1L35.1 68L10.3 77C6.3 78.3 6.1 82.3 9.5 84.1L33.5 96.2Q34.5 96.8 35.7 96.4L67.6 85.9L76.6 110.7C77.9 114.7 81.9 114.9 83.7 111.5L95.8 87.5Q96.4 86.5 96 85.3L85.5 53.4L110.3 44.4C114.3 43.1 114.5 39.1 111.1 37.3L87.1 25.2Q86.1 24.6 84.9 25ZM48.7 60.7a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0 -23.2 0Z"/></svg>
         Strambo
       </a>
     </nav>
@@ -114,70 +114,50 @@
     <section class="steps" aria-label="How it works">
       <ol>
         <li class="card">
-          <!-- A boarding pass that turns into a keyboard. The script below morphs the frame; the rest fades, and the keys type S-T-R-A-M-B-O. -->
-          <svg class="art pass" viewBox="0 0 160 120" aria-hidden="true">
-            <path class="line" d="M22 28L138 28C142.5 28 146 31.5 146 36L146 50C132.5 50 132.5 70 146 70L146 84C146 88.5 142.5 92 138 92L22 92C17.5 92 14 88.5 14 84L14 70C27.5 70 27.5 50 14 50L14 36C14 31.5 17.5 28 22 28Z" data-keyboard="M22 28L138 28C142.5 28 146 31.5 146 36L146 50C146 56 146 64 146 70L146 84C146 88.5 142.5 92 138 92L22 92C17.5 92 14 88.5 14 84L14 70C14 64 14 56 14 50L14 36C14 31.5 17.5 28 22 28Z"/>
-            <g class="solid details">
-              <rect x="27" y="45" width="26" height="2" rx="1"/>
-              <rect x="27" y="57" width="18" height="2" rx="1"/>
-              <rect x="115" y="43" width="2" height="34" rx="1"/>
-              <rect x="121" y="43" width="2" height="34" rx="1"/>
-              <rect x="129" y="43" width="2" height="34" rx="1"/>
-              <rect x="103" y="35" width="2" height="2" rx="1"/>
-              <rect x="103" y="40" width="2" height="2" rx="1"/>
-              <rect x="103" y="45" width="2" height="2" rx="1"/>
-              <rect x="103" y="50" width="2" height="2" rx="1"/>
-              <rect x="103" y="55" width="2" height="2" rx="1"/>
-              <rect x="103" y="60" width="2" height="2" rx="1"/>
-              <rect x="103" y="65" width="2" height="2" rx="1"/>
-              <rect x="103" y="70" width="2" height="2" rx="1"/>
-              <rect x="103" y="75" width="2" height="2" rx="1"/>
-              <rect x="103" y="80" width="2" height="2" rx="1"/>
-              <rect x="103" y="85" width="2" height="2" rx="1"/>
-              <rect x="36.2" y="73.4" width="2" height="2" rx="1"/>
-              <rect x="41.5" y="70.5" width="2" height="2" rx="1"/>
-              <rect x="46.8" y="68.4" width="2" height="2" rx="1"/>
-              <rect x="52.1" y="67.1" width="2" height="2" rx="1"/>
-              <rect x="57.5" y="66.5" width="2" height="2" rx="1"/>
-              <rect x="62.9" y="66.7" width="2" height="2" rx="1"/>
-              <rect x="68.4" y="67.6" width="2" height="2" rx="1"/>
-              <rect x="73.9" y="69.3" width="2" height="2" rx="1"/>
-              <rect x="79.4" y="71.8" width="2" height="2" rx="1"/>
-              <rect x="28.5" y="74.5" width="7" height="7" rx="3.5"/>
-              <rect x="82.5" y="72.5" width="7" height="7" rx="3.5"/>
-            </g>
-            <g class="solid keys">
-              <rect x="21.5" y="36" width="9" height="9" rx="2.5"/>
-              <rect x="33.5" y="36" width="9" height="9" rx="2.5"/>
-              <rect x="45.5" y="36" width="9" height="9" rx="2.5"/>
-              <rect x="57.5" y="36" width="9" height="9" rx="2.5" style="--at: 1.3s"/>
-              <rect x="69.5" y="36" width="9" height="9" rx="2.5" style="--at: 1.02s"/>
-              <rect x="81.5" y="36" width="9" height="9" rx="2.5"/>
-              <rect x="93.5" y="36" width="9" height="9" rx="2.5"/>
-              <rect x="105.5" y="36" width="9" height="9" rx="2.5"/>
-              <rect x="117.5" y="36" width="9" height="9" rx="2.5" style="--at: 2.3s"/>
-              <rect x="129.5" y="36" width="9" height="9" rx="2.5"/>
-              <rect x="27.5" y="49" width="9" height="9" rx="2.5" style="--at: 1.5s"/>
-              <rect x="39.5" y="49" width="9" height="9" rx="2.5" style="--at: 0.8s"/>
-              <rect x="51.5" y="49" width="9" height="9" rx="2.5"/>
-              <rect x="63.5" y="49" width="9" height="9" rx="2.5"/>
-              <rect x="75.5" y="49" width="9" height="9" rx="2.5"/>
-              <rect x="87.5" y="49" width="9" height="9" rx="2.5"/>
-              <rect x="99.5" y="49" width="9" height="9" rx="2.5"/>
-              <rect x="111.5" y="49" width="9" height="9" rx="2.5"/>
-              <rect x="123.5" y="49" width="9" height="9" rx="2.5"/>
-              <rect x="39.5" y="62" width="9" height="9" rx="2.5"/>
-              <rect x="51.5" y="62" width="9" height="9" rx="2.5"/>
-              <rect x="63.5" y="62" width="9" height="9" rx="2.5"/>
-              <rect x="75.5" y="62" width="9" height="9" rx="2.5"/>
-              <rect x="87.5" y="62" width="9" height="9" rx="2.5" style="--at: 2.04s"/>
-              <rect x="99.5" y="62" width="9" height="9" rx="2.5"/>
-              <rect x="111.5" y="62" width="9" height="9" rx="2.5" style="--at: 1.82s"/>
-              <rect x="50" y="75" width="60" height="9" rx="2.5"/>
-            </g>
-          </svg>
-          <h3>Scan your boarding pass</h3>
-          <p>Or type in your flight details. Strambo uses them to find your route.</p>
+          <!-- Landing at the airport, on an iPhone's home screen. The script below plays it:
+               the notification drops in, Geneva is typed, and confetti sends you off. -->
+          <div class="airport" aria-hidden="true">
+            <div class="handset">
+              <div class="home">
+                <span class="clock">9:41</span>
+                <svg viewBox="0 0 78 14"><path fill="currentColor" d="M1 9h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1ZM6 6.5h2a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM11 4h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM16 1h2a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" d="M25 5.2a11.5 11.5 0 0 1 16 0M28.2 8.5a7 7 0 0 1 9.6 0"/><circle cx="33" cy="11.5" r="1.7" fill="currentColor"/><rect x="48.5" y="1.5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="50.5" y="3.5" width="20" height="7" rx="2" fill="currentColor"/><path fill="currentColor" opacity=".4" d="M74.5 5v4a2.2 2.2 0 0 0 0-4Z"/></svg>
+                <div class="apps">
+                  <span style="background: #FFD27A"></span>
+                  <span style="background: #A9DCD5"></span>
+                  <span style="background: #F7B7AC"></span>
+                  <span style="background: #8F82E8"></span>
+                  <span style="background: #FFF"></span>
+                  <span style="background: #B9D8FB"></span>
+                  <span style="background: #F6C3DB"></span>
+                  <span style="background: #FFE3A8"></span>
+                  <span style="background: #8F82E8"></span>
+                  <span style="background: #BFE3C4"></span>
+                  <span class="with-badge"><svg class="app strambo" viewBox="-34 -34 188.6 189.4"><use href="#pinwheel"/></svg></span>
+                  <span style="background: #F7B7AC"></span>
+                  <span style="background: #B9D8FB"></span>
+                  <span style="background: #FFF"></span>
+                  <span style="background: #FFD27A"></span>
+                  <span style="background: #A9DCD5"></span>
+                </div>
+              </div>
+            </div>
+            <div class="notice">
+              <div class="ask">
+                <svg class="app strambo" viewBox="-34 -34 188.6 189.4"><use href="#pinwheel"/></svg>
+                <strong>Airport detected!</strong><small>now</small>
+                <span>Yay, you’re at Beirut airport!</span>
+                <div class="field"><span class="typed">Geneva</span><svg class="go" viewBox="0 0 24 24"><path d="M12 18.5V6M6.5 11.5L12 6L17.5 11.5"/></svg></div>
+              </div>
+              <div class="thanks">
+                <div class="brand"><svg class="app strambo" viewBox="-34 -34 188.6 189.4"><use href="#pinwheel"/></svg>Strambo</div>
+                <strong>Safe travels!</strong>
+                <span>Your Strambo will be ready on departure.</span>
+              </div>
+            </div>
+            <div class="confetti"></div>
+          </div>
+          <h3>Name your destination</h3>
+          <p>Strambo notices when you reach the airport. Type in your destination and it finds your route.</p>
         </li>
         <li class="card">
           <!-- The itinerary. The script below first shows dots that sort through the places, then brings it in. -->
@@ -260,52 +240,60 @@
     })();
   </script>
 
-  <!-- Turns the boarding pass into a keyboard and back, three seconds on each.
-       Only the frame morphs here; the stylesheet fades the rest and presses the keys. -->
+  <!-- Plays the airport scene, over and over -->
   <script>
     (() => {
-      const pass = document.querySelector(".pass");
-      const PAUSE = 3000;
-      const MORPH = 700; // part of the three seconds
+      const airport = document.querySelector(".airport");
+      const typed = airport.querySelector(".typed");
+      const confetti = airport.querySelector(".confetti");
       const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-      const numbers = (text) => text.match(/-?[\d.]+/g).map(Number);
-
-      const frame = pass.querySelector("[data-keyboard]");
-      const outline = frame.getAttribute("d");
-      const from = numbers(outline);
-      const to = numbers(frame.dataset.keyboard);
-
-      function draw(amount) {
-        let i = 0;
-        frame.setAttribute("d", outline.replace(/-?[\d.]+/g, () => {
-          const value = from[i] + (to[i] - from[i]) * amount;
-          i += 1;
-          return value.toFixed(2);
-        }));
-      }
-
-      let amount = 0; // 0 is the pass, 1 is the keyboard
-      let target = 0;
+      const DESTINATION = "Geneva";
+      const COLORS = ["#6B5BD6", "#B7AFF5", "#FFB81F", "#FF6A55", "#12B5A5", "#F2559B"];
       let timer;
 
-      function morph() {
-        const first = amount;
-        const start = performance.now();
-        target = 1 - target;
-        pass.classList.toggle("typing", target === 1);
-        requestAnimationFrame(function step(now) {
-          const time = Math.min(Math.max((now - start) / MORPH, 0), 1);
-          const eased = time * time * (3 - 2 * time);
-          amount = first + (target - first) * eased;
-          draw(amount);
-          if (time < 1) requestAnimationFrame(step);
-        });
+      const scene = (name) => () => { airport.dataset.scene = name; };
+      const type = (length) => () => { typed.textContent = DESTINATION.slice(0, length); };
+
+      // What happens, and how long to wait after it in milliseconds
+      const STORY = [
+        [() => { scene("home")(); type(0)(); }, 1100],
+        [scene("notice"), 2300],
+        [scene("asking"), 1300],
+        ...[...DESTINATION].map((_, i) => [type(i + 1), 130 + (i % 3) * 60]),
+        [() => {}, 500],
+        [scene("sending"), 350],
+        [() => { scatter(); scene("safe")(); }, 5000],
+      ];
+
+      const pieces = Array.from({ length: 44 }, (_, i) => {
+        const piece = document.createElement("i");
+        piece.style.background = COLORS[i % COLORS.length];
+        return piece;
+      });
+      confetti.append(...pieces);
+
+      function scatter() {
+        for (const { style } of pieces) {
+          const angle = Math.random() * 2 * Math.PI;
+          const reach = 40 + Math.random() * 95;
+          style.setProperty("--x", (Math.cos(angle) * reach).toFixed(1));
+          style.setProperty("--y", (Math.sin(angle) * reach - 30).toFixed(1));
+          style.setProperty("--spin", `${Math.round(Math.random() * 1080 - 540)}deg`);
+          style.setProperty("--time", `${(1.8 + Math.random() * 1.2).toFixed(2)}s`);
+        }
       }
 
+      function play(part) {
+        const [act, wait] = STORY[part];
+        act();
+        timer = setTimeout(play, wait, (part + 1) % STORY.length);
+      }
+
+      // Without motion the notification simply stands there, filled in
       new IntersectionObserver(([entry]) => {
-        clearInterval(timer);
-        if (entry.isIntersecting && !stillMotion.matches) timer = setInterval(morph, PAUSE);
-      }).observe(pass);
+        clearTimeout(timer);
+        if (entry.isIntersecting && !stillMotion.matches) play(0);
+      }).observe(airport);
     })();
   </script>
 
