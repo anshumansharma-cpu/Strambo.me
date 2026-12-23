@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <!-- Hold the loop and plane until the headline font is in, for two seconds at most -->
@@ -26,7 +26,6 @@
   </script>
 
   <header class="hero">
-    <div class="gradient"><canvas id="wave" aria-hidden="true"></canvas></div>
     <nav class="navbar">
       <a href="./">
         <svg class="logo" viewBox="6 6 108.6 109.4" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M53 35.5L44 10.7C42.7 6.7 38.7 6.5 36.9 9.9L24.8 33.9Q24.2 34.9 24.6 36.1L35.1 68L10.3 77C6.3 78.3 6.1 82.3 9.5 84.1L33.5 96.2Q34.5 96.8 35.7 96.4L67.6 85.9L76.6 110.7C77.9 114.7 81.9 114.9 83.7 111.5L95.8 87.5Q96.4 86.5 96 85.3L85.5 53.4L110.3 44.4C114.3 43.1 114.5 39.1 111.1 37.3L87.1 25.2Q86.1 24.6 84.9 25ZM48.7 60.7a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0 -23.2 0Z"/></svg>
@@ -40,45 +39,75 @@
       </h1>
       <p class="soon">Coming soon to iOS</p>
     </div>
-  </header>
 
-  <main>
-    <section>
-      <h2>What it does</h2>
-      <div>
+    <section class="about">
+      <div class="gradient"><canvas id="wave" aria-hidden="true"></canvas></div>
+      <!-- A dotted route with places along it -->
+      <svg class="route" viewBox="0 0 440 250" aria-hidden="true">
+        <g class="dots">
+          <circle cx="130" cy="126" r="24"/><circle cx="130" cy="126" r="42"/><circle cx="130" cy="126" r="60"/>
+          <circle cx="292" cy="92" r="20"/><circle cx="292" cy="92" r="36"/>
+        </g>
+        <path class="line" d="M24 214C78 158 150 112 236 98S372 76 414 34"/>
+        <g class="solid">
+          <circle cx="24" cy="214" r="7"/><circle cx="130" cy="126" r="6"/><circle cx="292" cy="92" r="6"/><circle cx="414" cy="34" r="7"/>
+          <circle cx="86" cy="98" r="3"/><circle cx="168" cy="160" r="3"/><circle cx="318" cy="118" r="3"/><circle cx="226" cy="142" r="3"/><circle cx="352" cy="48" r="3"/>
+        </g>
+      </svg>
+      <div class="card">
+        <h2>What it does</h2>
         <p>Strambo scans the corridor along your flight path and picks out the places worth knowing, from famous landmarks to villages of ten people.</p>
         <p>You see what is coming before you take off. As you pass over each place, its longer story unlocks.</p>
       </div>
     </section>
+  </header>
 
-    <section>
+  <main>
+    <section class="steps">
       <h2>How it works</h2>
       <ol>
-        <li>
+        <li class="card">
+          <svg class="art" viewBox="0 0 160 120" aria-hidden="true">
+            <path class="line" d="M22 28H138A8 8 0 0 1 146 36V50A10 10 0 0 0 146 70V84A8 8 0 0 1 138 92H22A8 8 0 0 1 14 84V70A10 10 0 0 0 14 50V36A8 8 0 0 1 22 28Z"/>
+            <path class="dots" d="M104 36V86"/>
+            <path class="line" d="M28 46H52M28 58H44M116 44V76M122 44V76M130 44V76"/>
+            <path class="dots" d="M32 78Q58 58 86 76"/>
+            <g class="solid"><circle cx="32" cy="78" r="3.5"/><circle cx="86" cy="76" r="3.5"/></g>
+          </svg>
           <h3>Scan your boarding pass</h3>
           <p>Or type in your flight details. Strambo uses them to find your route.</p>
         </li>
-        <li>
+        <li class="card">
+          <svg class="art" viewBox="0 0 160 120" aria-hidden="true">
+            <g class="dots"><circle cx="80" cy="60" r="52"/><circle cx="80" cy="60" r="36"/><ellipse cx="80" cy="60" rx="20" ry="52"/></g>
+            <path class="line" d="M34 86Q66 26 126 38"/>
+            <g class="solid"><circle cx="34" cy="86" r="4.5"/><circle cx="60" cy="54" r="4"/><circle cx="90" cy="38" r="4"/><circle cx="126" cy="38" r="4.5"/></g>
+          </svg>
           <h3>See what is on the way</h3>
           <p>Browse a short summary of each place chosen along your route.</p>
         </li>
-        <li>
+        <li class="card">
+          <svg class="art" viewBox="0 0 160 120" aria-hidden="true">
+            <rect class="dots" x="38" y="2" width="84" height="116" rx="40"/>
+            <rect class="line" x="48" y="12" width="64" height="96" rx="30"/>
+            <path class="line" d="M49 82L68 56L80 72L92 50L111 80"/>
+            <path class="dots" d="M54 92H106"/>
+            <circle class="solid" cx="70" cy="36" r="5"/>
+          </svg>
           <h3>Look down</h3>
           <p>When you pass over a place, read the full story. Bookmark the ones you want to come back to.</p>
         </li>
       </ol>
     </section>
-
-    <section>
-      <h2>When you can try it</h2>
-      <div>
-        <p>Strambo is an iPhone app, and it is being built now. Check back here for the launch.</p>
-      </div>
-    </section>
   </main>
 
   <footer>
-    <p>&copy; 2026 Strambo</p>
+    <section>
+      <h2>When you can try it</h2>
+      <p>Strambo is an iPhone app, and it is being built now. Check back here for the launch.</p>
+    </section>
+    <p class="wordmark" aria-hidden="true"><svg class="logo" viewBox="6 6 108.6 109.4"><path fill="currentColor" fill-rule="evenodd" d="M53 35.5L44 10.7C42.7 6.7 38.7 6.5 36.9 9.9L24.8 33.9Q24.2 34.9 24.6 36.1L35.1 68L10.3 77C6.3 78.3 6.1 82.3 9.5 84.1L33.5 96.2Q34.5 96.8 35.7 96.4L67.6 85.9L76.6 110.7C77.9 114.7 81.9 114.9 83.7 111.5L95.8 87.5Q96.4 86.5 96 85.3L85.5 53.4L110.3 44.4C114.3 43.1 114.5 39.1 111.1 37.3L87.1 25.2Q86.1 24.6 84.9 25ZM48.7 60.7a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0 -23.2 0Z"/></svg>Strambo</p>
+    <p class="copyright">&copy; 2026 Strambo</p>
   </footer>
 
   <!-- The wave that ripples up through the gradient. If WebGL is missing, the plain CSS gradient shows. -->

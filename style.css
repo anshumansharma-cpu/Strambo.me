@@ -2,7 +2,9 @@
   --purple: #6B5BD6;
   --charcoal: #313131;
   --cream: #FBFAF4;
-  --line: #DDDAEE;
+  --lavender: #EFEDF8;
+  --radius: 2.25rem;
+  --edge: 1rem;
   --gutter: clamp(1.5rem, 6vw, 6rem);
   --heading: "Newsreader", Georgia, "Times New Roman", serif;
   /* SF Pro Rounded on Apple devices, Nunito everywhere else */
@@ -31,19 +33,18 @@ h3 {
 
 /* Hero: a cream panel cut into the top left of a gradient */
 .hero {
-  --radius: 2.25rem;
-  --edge: 1rem;
   --nav: 5.5rem;
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: flex-start;
   min-height: 100vh;
   min-height: 100svh;
-  padding-bottom: 14rem;
 }
 
 .gradient {
   position: absolute;
+  z-index: -1;
   inset: var(--nav) var(--edge) var(--edge);
   overflow: hidden;
   border-radius: var(--radius);
@@ -99,9 +100,10 @@ h3 {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 5rem;
+  gap: 4rem;
   min-height: calc(100vh - 14rem);
   min-height: calc(100svh - 14rem);
+  margin-bottom: 14rem;
   padding: 10rem 0 2rem var(--gutter);
   border-bottom-right-radius: var(--radius);
   background: var(--cream);
@@ -158,9 +160,21 @@ h1 {
 }
 
 .soon {
-  font-family: var(--heading);
-  font-size: 1.875rem;
-  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  align-self: flex-start;
+  padding: 0.5em 1.1em;
+  border-radius: 99rem;
+  background: var(--lavender);
+}
+
+.soon::before {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--purple);
 }
 
 /* The loop draws itself, then the plane shoots off the end of it */
@@ -195,7 +209,7 @@ h1 {
   }
 }
 
-/* Starts at the tip of the trail, overshoots a little, then settles */
+/* Flies forward from the tip of the trail and eases to a stop, never backwards */
 @keyframes shoot {
   0% {
     transform: translate(-16px, 14px) scale(0.3);
@@ -206,87 +220,182 @@ h1 {
     opacity: 1;
   }
 
-  60% {
-    transform: translate(9px, -8px);
-  }
-
   100% {
     transform: none;
   }
 }
 
-/* Sections */
-section {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 1.5rem 3rem;
-  margin: 0 var(--gutter);
-  padding: 5rem 0;
-}
-
-section + section {
-  border-top: 1px solid var(--line);
+/* Cards and line drawings */
+.card {
+  padding: 2rem;
+  border-radius: 1.5rem;
+  background: var(--cream);
 }
 
 h2 {
-  color: var(--purple);
-  font-size: 1.875rem;
-  line-height: 1.3;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 h3 {
-  font-size: 1.5rem;
-  line-height: 1.4;
+  font-size: 1.625rem;
+  line-height: 1.3;
 }
 
-p {
-  max-width: 36em;
+.line,
+.dots {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-section p + p {
-  margin-top: 1rem;
+.dots {
+  stroke-dasharray: 0 5;
+}
+
+.solid {
+  fill: currentColor;
+}
+
+/* What it does: a card resting on the gradient, which fills the hero
+   on wide screens and just this section on narrow ones */
+.about {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: calc(var(--nav) + 2rem) calc(var(--edge) + 1.5rem) calc(var(--edge) + 1.5rem) 1.5rem;
+}
+
+.route {
+  flex: 1 1 10rem;
+  width: 100%;
+  min-height: 0;
+  max-height: 24rem;
+  margin: auto;
+  color: var(--purple);
+}
+
+.about h2 {
+  font-size: 2rem;
+}
+
+.about p {
+  margin-top: 0.75rem;
+  font-size: 1.125rem;
+}
+
+/* How it works */
+.steps {
+  margin: 0 var(--edge);
+  padding: 5rem 1.5rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--lavender);
+}
+
+.steps h2 {
+  margin-bottom: 3rem;
+  text-align: center;
 }
 
 ol {
   display: grid;
-  gap: 2rem;
-  padding-left: 1.5em;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  padding: 0;
+  list-style: none;
 }
 
-li::marker {
+.art {
+  display: block;
+  width: 100%;
+  height: 13rem;
+  margin-bottom: 1.5rem;
+  padding: 1.75rem;
+  background: radial-gradient(closest-side, #CDC8EF, transparent);
   color: var(--purple);
-  font-family: var(--heading);
-  font-size: 1.5rem;
-  font-weight: 400;
 }
 
-/* Footer */
+li p {
+  margin-top: 0.5rem;
+}
+
+/* Closing card, with the name set large in the gradient */
 footer {
-  padding: 2rem var(--gutter);
-  background: var(--charcoal);
+  margin: var(--edge);
+  padding: 5rem 1.5rem 1.5rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: linear-gradient(#E6E6E6, #DFDEE8 30%, #CDC8EF 60%, #9A8CF2);
+  text-align: center;
+}
+
+footer section p {
+  max-width: 28em;
+  margin: 1rem auto 0;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  margin: 4rem 0 2rem;
   color: var(--cream);
+  font-family: var(--heading);
+  font-size: clamp(2.5rem, 17vw, 15rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.wordmark .logo {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.copyright {
   font-size: 1rem;
 }
 
-@media (max-width: 860px) {
-  .hero {
+@media (max-width: 900px) {
+  :root {
     --radius: 1.75rem;
     --edge: 0.75rem;
   }
 
-  .panel {
-    gap: 3rem;
-    width: 100%;
-    padding: 8rem var(--gutter) 2rem;
-    border-radius: 0;
+  body {
+    font-size: 1.125rem;
   }
 
-  /* Move the first corner to the gradient's top right */
-  .panel::before {
-    top: 100%;
-    right: var(--edge);
-    left: auto;
-    transform: scaleX(-1);
+  /* The headline sits on the page and the gradient wraps the card below it */
+  .hero {
+    display: block;
+    min-height: 0;
+    padding-bottom: var(--edge);
+  }
+
+  .navbar {
+    position: static;
+  }
+
+  .panel {
+    gap: 2rem;
+    min-height: 0;
+    margin: 0;
+    padding: 2rem var(--gutter) 2.5rem;
+  }
+
+  .panel::before,
+  .panel::after {
+    display: none;
   }
 
   /* One phrase per line */
@@ -308,14 +417,51 @@ footer {
     margin-right: -0.302em;
   }
 
-  .soon {
-    font-size: 1.5rem;
+  .about {
+    position: relative;
+    isolation: isolate;
+    margin: 0 var(--edge);
+    padding: 0.75rem;
   }
-}
 
-@media (max-width: 700px) {
-  section {
+  .gradient {
+    inset: 0;
+  }
+
+  .route {
+    flex: none;
+    height: auto;
+    padding: 1.5rem 1rem 0.5rem;
+  }
+
+  .card {
+    padding: 1.5rem;
+    border-radius: 1.25rem;
+  }
+
+  .steps {
+    padding: 3.5rem 0.75rem 0.75rem;
+  }
+
+  .steps h2 {
+    margin-bottom: 2rem;
+  }
+
+  ol {
     grid-template-columns: 1fr;
-    padding: 3.5rem 0;
+    gap: 0.75rem;
+  }
+
+  .art {
+    height: 11rem;
+    margin-bottom: 1rem;
+  }
+
+  footer {
+    padding-top: 3.5rem;
+  }
+
+  .wordmark {
+    margin: 3rem 0 1.5rem;
   }
 }
