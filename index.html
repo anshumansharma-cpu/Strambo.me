@@ -11,10 +11,20 @@
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&display=block">
+  <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
+  <!-- Hold the loop and plane until the headline font is in, for two seconds at most -->
+  <script>
+    document.documentElement.classList.add("waiting");
+    Promise.race([
+      document.fonts.load("1em Newsreader"),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]).catch(() => {}).then(() => document.documentElement.classList.remove("waiting"));
+  </script>
+
   <header class="hero">
     <div class="gradient"><canvas id="wave" aria-hidden="true"></canvas></div>
     <nav class="navbar">
@@ -26,7 +36,7 @@
     <div class="panel">
       <h1>
         <span>Every flight</span> <span>passes over</span><br>
-        <span>something</span> <span>remarkable<svg class="loop" viewBox="5 7 162 58" aria-hidden="true"><path class="trail" pathLength="1" d="M6.5 60.5C15 62.2 23 63.2 31 63.2C42 63.2 52 60.6 59.5 55.2C63.5 51.5 65.8 46.5 65.8 41C65.8 35.5 62 31.7 57 31.7C52.5 31.7 50.2 35.5 50.2 40C50.2 45.5 54 50.8 59.5 55.5C66.5 60.5 74.5 62.6 83 62.6C104 62.6 120 49.5 135.5 37.2"/><path class="plane" d="M154.5 16.7L162.3 9.6C164.6 7.6 167.6 10.8 165.5 12.9L157 20.5L160.5 37.3L157.5 40L151 26L145 31.1L145.6 35.3L143.4 37.3L140.7 32.3L135.8 29.3L138.5 26.9L142.2 27.8L148.2 22.5L134.8 14.5L138.2 11.8Z"/></svg></span>
+        <span>something</span> <span>remarkable<svg class="loop" viewBox="5 -13 182 78" aria-hidden="true"><path class="trail" pathLength="1" d="M6.5 60.5C15 62.2 23 63.2 31 63.2C42 63.2 52 60.6 59.5 55.2C63.5 51.5 65.8 46.5 65.8 41C65.8 35.5 62 31.7 57 31.7C52.5 31.7 50.2 35.5 50.2 40C50.2 45.5 54 50.8 59.5 55.5C66.5 60.5 74.5 62.6 83 62.6C104 62.6 120 49.5 135.5 37.2"/><path class="plane" d="M154.5 16.7L162.3 9.6C164.6 7.6 167.6 10.8 165.5 12.9L157 20.5L160.5 37.3L157.5 40L151 26L145 31.1L145.6 35.3L143.4 37.3L140.7 32.3L135.8 29.3L138.5 26.9L142.2 27.8L148.2 22.5L134.8 14.5L138.2 11.8Z"/></svg></span>
       </h1>
       <p class="soon">Coming soon to iOS</p>
     </div>
@@ -77,7 +87,7 @@
       const LOOP_SECONDS = 12; // one full loop; two waves pass in this time
 
       const canvas = document.getElementById("wave");
-      const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
+      const gl = canvas.getContext("webgl", { antialias: false });
       if (!gl) return;
 
       const vertexSource = `
@@ -116,10 +126,11 @@
           float phase = TAU * (p.y / spacing + bend - 2.0 * loop);
 
           // One broad swell with finer ripples trailing behind it
-          float swell = pow(0.5 + 0.5 * cos(phase), 3.0);
-          float trail = pow(0.5 + 0.5 * cos(phase + 1.3), 2.0);
-          float ripple = trail * cos(phase * 4.0);
-          float slope = -sin(phase) * (0.5 + 0.5 * cos(phase));
+          float crest = 0.5 + 0.5 * cos(phase);
+          float swell = crest * crest * crest;
+          float trail = 0.5 + 0.5 * cos(phase + 1.3);
+          float ripple = trail * trail * cos(phase * 4.0);
+          float slope = -sin(phase) * crest;
 
           float strength = mix(1.0, 0.45, uv.y);  // calmer towards the top
           float t = (1.0 - uv.y) * 0.88 + uv.x * 0.12;
@@ -179,13 +190,15 @@
 
       function resize() {
         const { clientWidth: width, clientHeight: height } = canvas;
-        const density = Math.min(devicePixelRatio || 1, 1.5);
+        const density = 1; // the wave is soft, so extra pixels would only cost speed
+        if (!width || !height) return;
         canvas.width = Math.round(width * density);
         canvas.height = Math.round(height * density);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(sizeUniform, width, height);
         gl.uniform1f(densityUniform, density);
         draw(stillMotion.matches ? 0 : performance.now());
+        canvas.classList.add("ready");
       }
 
       canvas.addEventListener("webglcontextlost", () => {
