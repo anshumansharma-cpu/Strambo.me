@@ -277,7 +277,7 @@ h3 {
   --pt: calc(var(--screen) / 402);
   position: relative;
   z-index: -1;
-  flex: 1 0 calc(656 * var(--pt) + 4rem);
+  flex: 1 0 calc(692 * var(--pt) + 4rem);
   align-self: center;
   width: calc(var(--screen) + 24 * var(--pt));
   margin-bottom: -4rem;
@@ -474,7 +474,7 @@ h3 {
   stroke-width: 1.5;
 }
 
-/* Stops on the map: small white circles, light purple once passed,
+/* Stops on the map: small white circles, with a purple stamp once passed,
    and a large purple one for the place on screen */
 .pin {
   color: #000;
@@ -483,7 +483,7 @@ h3 {
 }
 
 .pin.passed {
-  fill: #CFC8F6;
+  color: #8577E0;
 }
 
 .pin svg {
