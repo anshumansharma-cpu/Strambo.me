@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&family=Poppins:wght@500&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <!-- Hold the loop and plane until the headline font is in, for two seconds at most -->
@@ -115,37 +115,66 @@
     <section class="steps" aria-label="How it works">
       <ol>
         <li class="card">
-          <!-- A boarding pass. The script below morphs it into a keyboard, using the data-keyboard shapes. -->
+          <!-- A boarding pass that turns into a keyboard. The script below morphs the frame; the rest fades, and the keys type S-T-R-A-M-B-O. -->
           <svg class="art pass" viewBox="0 0 160 120" aria-hidden="true">
             <path class="line" d="M22 28L138 28C142.5 28 146 31.5 146 36L146 50C132.5 50 132.5 70 146 70L146 84C146 88.5 142.5 92 138 92L22 92C17.5 92 14 88.5 14 84L14 70C27.5 70 27.5 50 14 50L14 36C14 31.5 17.5 28 22 28Z" data-keyboard="M22 28L138 28C142.5 28 146 31.5 146 36L146 50C146 56 146 64 146 70L146 84C146 88.5 142.5 92 138 92L22 92C17.5 92 14 88.5 14 84L14 70C14 64 14 56 14 50L14 36C14 31.5 17.5 28 22 28Z"/>
-            <g class="solid">
-              <rect x="27" y="45" width="26" height="2" rx="1" data-keyboard="33.5 36 9 9 2.5"/>
-              <rect x="27" y="57" width="18" height="2" rx="1" data-keyboard="21.5 36 9 9 2.5"/>
-              <rect x="115" y="43" width="2" height="34" rx="1" data-keyboard="111.5 49 9 9 2.5"/>
-              <rect x="121" y="43" width="2" height="34" rx="1" data-keyboard="123.5 49 9 9 2.5"/>
-              <rect x="129" y="43" width="2" height="34" rx="1" data-keyboard="129.5 36 9 9 2.5"/>
-              <rect x="103" y="35" width="2" height="2" rx="1" data-keyboard="105.5 36 9 9 2.5"/>
-              <rect x="103" y="40" width="2" height="2" rx="1" data-keyboard="117.5 36 9 9 2.5"/>
-              <rect x="103" y="45" width="2" height="2" rx="1" data-keyboard="81.5 36 9 9 2.5"/>
-              <rect x="103" y="50" width="2" height="2" rx="1" data-keyboard="93.5 36 9 9 2.5"/>
-              <rect x="103" y="55" width="2" height="2" rx="1" data-keyboard="99.5 49 9 9 2.5"/>
-              <rect x="103" y="60" width="2" height="2" rx="1" data-keyboard="87.5 49 9 9 2.5"/>
-              <rect x="103" y="65" width="2" height="2" rx="1" data-keyboard="99.5 62 9 9 2.5"/>
-              <rect x="103" y="70" width="2" height="2" rx="1" data-keyboard="87.5 62 9 9 2.5"/>
-              <rect x="103" y="75" width="2" height="2" rx="1" data-keyboard="75.5 62 9 9 2.5"/>
-              <rect x="103" y="80" width="2" height="2" rx="1" data-keyboard="111.5 62 9 9 2.5"/>
-              <rect x="103" y="85" width="2" height="2" rx="1" data-keyboard="50 75 60 9 2.5"/>
-              <rect x="36.2" y="73.4" width="2" height="2" rx="1" data-keyboard="39.5 62 9 9 2.5"/>
-              <rect x="41.5" y="70.5" width="2" height="2" rx="1" data-keyboard="39.5 49 9 9 2.5"/>
-              <rect x="46.8" y="68.4" width="2" height="2" rx="1" data-keyboard="51.5 62 9 9 2.5"/>
-              <rect x="52.1" y="67.1" width="2" height="2" rx="1" data-keyboard="45.5 36 9 9 2.5"/>
-              <rect x="57.5" y="66.5" width="2" height="2" rx="1" data-keyboard="51.5 49 9 9 2.5"/>
-              <rect x="62.9" y="66.7" width="2" height="2" rx="1" data-keyboard="57.5 36 9 9 2.5"/>
-              <rect x="68.4" y="67.6" width="2" height="2" rx="1" data-keyboard="63.5 49 9 9 2.5"/>
-              <rect x="73.9" y="69.3" width="2" height="2" rx="1" data-keyboard="69.5 36 9 9 2.5"/>
-              <rect x="79.4" y="71.8" width="2" height="2" rx="1" data-keyboard="63.5 62 9 9 2.5"/>
-              <rect x="28.5" y="74.5" width="7" height="7" rx="3.5" data-keyboard="27.5 49 9 9 2.5"/>
-              <rect x="82.5" y="72.5" width="7" height="7" rx="3.5" data-keyboard="75.5 49 9 9 2.5"/>
+            <g class="solid details">
+              <rect x="27" y="45" width="26" height="2" rx="1"/>
+              <rect x="27" y="57" width="18" height="2" rx="1"/>
+              <rect x="115" y="43" width="2" height="34" rx="1"/>
+              <rect x="121" y="43" width="2" height="34" rx="1"/>
+              <rect x="129" y="43" width="2" height="34" rx="1"/>
+              <rect x="103" y="35" width="2" height="2" rx="1"/>
+              <rect x="103" y="40" width="2" height="2" rx="1"/>
+              <rect x="103" y="45" width="2" height="2" rx="1"/>
+              <rect x="103" y="50" width="2" height="2" rx="1"/>
+              <rect x="103" y="55" width="2" height="2" rx="1"/>
+              <rect x="103" y="60" width="2" height="2" rx="1"/>
+              <rect x="103" y="65" width="2" height="2" rx="1"/>
+              <rect x="103" y="70" width="2" height="2" rx="1"/>
+              <rect x="103" y="75" width="2" height="2" rx="1"/>
+              <rect x="103" y="80" width="2" height="2" rx="1"/>
+              <rect x="103" y="85" width="2" height="2" rx="1"/>
+              <rect x="36.2" y="73.4" width="2" height="2" rx="1"/>
+              <rect x="41.5" y="70.5" width="2" height="2" rx="1"/>
+              <rect x="46.8" y="68.4" width="2" height="2" rx="1"/>
+              <rect x="52.1" y="67.1" width="2" height="2" rx="1"/>
+              <rect x="57.5" y="66.5" width="2" height="2" rx="1"/>
+              <rect x="62.9" y="66.7" width="2" height="2" rx="1"/>
+              <rect x="68.4" y="67.6" width="2" height="2" rx="1"/>
+              <rect x="73.9" y="69.3" width="2" height="2" rx="1"/>
+              <rect x="79.4" y="71.8" width="2" height="2" rx="1"/>
+              <rect x="28.5" y="74.5" width="7" height="7" rx="3.5"/>
+              <rect x="82.5" y="72.5" width="7" height="7" rx="3.5"/>
+            </g>
+            <g class="solid keys">
+              <rect x="21.5" y="36" width="9" height="9" rx="2.5"/>
+              <rect x="33.5" y="36" width="9" height="9" rx="2.5"/>
+              <rect x="45.5" y="36" width="9" height="9" rx="2.5"/>
+              <rect x="57.5" y="36" width="9" height="9" rx="2.5" style="--at: 1.3s"/>
+              <rect x="69.5" y="36" width="9" height="9" rx="2.5" style="--at: 1.02s"/>
+              <rect x="81.5" y="36" width="9" height="9" rx="2.5"/>
+              <rect x="93.5" y="36" width="9" height="9" rx="2.5"/>
+              <rect x="105.5" y="36" width="9" height="9" rx="2.5"/>
+              <rect x="117.5" y="36" width="9" height="9" rx="2.5" style="--at: 2.3s"/>
+              <rect x="129.5" y="36" width="9" height="9" rx="2.5"/>
+              <rect x="27.5" y="49" width="9" height="9" rx="2.5" style="--at: 1.5s"/>
+              <rect x="39.5" y="49" width="9" height="9" rx="2.5" style="--at: 0.8s"/>
+              <rect x="51.5" y="49" width="9" height="9" rx="2.5"/>
+              <rect x="63.5" y="49" width="9" height="9" rx="2.5"/>
+              <rect x="75.5" y="49" width="9" height="9" rx="2.5"/>
+              <rect x="87.5" y="49" width="9" height="9" rx="2.5"/>
+              <rect x="99.5" y="49" width="9" height="9" rx="2.5"/>
+              <rect x="111.5" y="49" width="9" height="9" rx="2.5"/>
+              <rect x="123.5" y="49" width="9" height="9" rx="2.5"/>
+              <rect x="39.5" y="62" width="9" height="9" rx="2.5"/>
+              <rect x="51.5" y="62" width="9" height="9" rx="2.5"/>
+              <rect x="63.5" y="62" width="9" height="9" rx="2.5"/>
+              <rect x="75.5" y="62" width="9" height="9" rx="2.5"/>
+              <rect x="87.5" y="62" width="9" height="9" rx="2.5" style="--at: 2.04s"/>
+              <rect x="99.5" y="62" width="9" height="9" rx="2.5"/>
+              <rect x="111.5" y="62" width="9" height="9" rx="2.5" style="--at: 1.82s"/>
+              <rect x="50" y="75" width="60" height="9" rx="2.5"/>
             </g>
           </svg>
           <h3>Scan your boarding pass</h3>
@@ -228,7 +257,8 @@
     })();
   </script>
 
-  <!-- Morphs the boarding pass into a keyboard and back, three seconds on each -->
+  <!-- Turns the boarding pass into a keyboard and back, three seconds on each.
+       Only the frame morphs here; the stylesheet fades the rest and presses the keys. -->
   <script>
     (() => {
       const pass = document.querySelector(".pass");
@@ -237,27 +267,19 @@
       const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
       const numbers = (text) => text.match(/-?[\d.]+/g).map(Number);
 
-      // For each shape: its numbers as a pass, as a keyboard, and how to draw it
-      const shapes = [...pass.querySelectorAll("[data-keyboard]")].map((shape) => {
-        const keyboard = numbers(shape.dataset.keyboard);
-        if (shape.tagName === "path") {
-          const outline = shape.getAttribute("d");
-          return {
-            from: numbers(outline),
-            to: keyboard,
-            draw(values) {
-              let i = 0;
-              shape.setAttribute("d", outline.replace(/-?[\d.]+/g, () => values[i++].toFixed(2)));
-            },
-          };
-        }
-        const names = ["x", "y", "width", "height", "rx"];
-        return {
-          from: names.map((name) => Number(shape.getAttribute(name))),
-          to: keyboard,
-          draw: (values) => values.forEach((value, i) => shape.setAttribute(names[i], value.toFixed(2))),
-        };
-      });
+      const frame = pass.querySelector("[data-keyboard]");
+      const outline = frame.getAttribute("d");
+      const from = numbers(outline);
+      const to = numbers(frame.dataset.keyboard);
+
+      function draw(amount) {
+        let i = 0;
+        frame.setAttribute("d", outline.replace(/-?[\d.]+/g, () => {
+          const value = from[i] + (to[i] - from[i]) * amount;
+          i += 1;
+          return value.toFixed(2);
+        }));
+      }
 
       let amount = 0; // 0 is the pass, 1 is the keyboard
       let target = 0;
@@ -267,13 +289,12 @@
         const first = amount;
         const start = performance.now();
         target = 1 - target;
+        pass.classList.toggle("typing", target === 1);
         requestAnimationFrame(function step(now) {
           const time = Math.min(Math.max((now - start) / MORPH, 0), 1);
           const eased = time * time * (3 - 2 * time);
           amount = first + (target - first) * eased;
-          for (const { from, to, draw } of shapes) {
-            draw(from.map((value, i) => value + (to[i] - value) * amount));
-          }
+          draw(amount);
           if (time < 1) requestAnimationFrame(step);
         });
       }

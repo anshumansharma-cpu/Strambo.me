@@ -632,8 +632,39 @@ h3 {
   height: 13rem;
   margin-bottom: 1.5rem;
   padding: 1.75rem;
-  background: radial-gradient(closest-side, #CDC8EF, transparent);
   color: var(--purple);
+}
+
+/* Boarding pass and keyboard: one fades out before the other fades in */
+.details,
+.keys {
+  transition: opacity 0.3s;
+}
+
+.pass:not(.typing) .details,
+.typing .keys {
+  transition-delay: 0.35s;
+}
+
+.typing .details,
+.pass:not(.typing) .keys {
+  opacity: 0;
+}
+
+.keys rect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.typing .keys [style] {
+  animation: press 0.3s var(--at) ease-out;
+}
+
+@keyframes press {
+  35% {
+    opacity: 0.4;
+    transform: translateY(1px) scale(0.78);
+  }
 }
 
 /* The ring of stamps on "Look down". The stamps sit on a large circle whose
@@ -641,8 +672,6 @@ h3 {
 .ring {
   container-type: inline-size;
   margin-bottom: 2rem;
-  background: radial-gradient(closest-side, #CDC8EF, transparent);
-  text-align: center;
 }
 
 .wheel {
@@ -651,7 +680,8 @@ h3 {
   --middle: min(4.25rem, 21cqw);
   --stamp: min(2.75rem, 14cqw);
   position: relative;
-  height: calc(var(--middle) + 0.5rem);
+  /* Down to the feet of the outer stamps, which hang 0.33 of the radius lower */
+  height: calc(var(--middle) / 2 + var(--radius) * 0.33 + var(--stamp) / 2 + 1rem);
   color: var(--purple);
 }
 
@@ -676,7 +706,7 @@ h3 {
   height: var(--stamp);
   stroke-width: 1.7;
   transform: translateY(var(--radius)) rotate(var(--angle)) translateY(calc(-1 * var(--radius))) rotate(calc(-1 * var(--angle)));
-  transition: transform 1.1s cubic-bezier(0.6, 0, 0.2, 1), color 0.5s 0.3s, opacity 0.6s 0.2s;
+  transition: transform 1.1s cubic-bezier(0.6, 0, 0.2, 1), color 0.5s 0.3s, opacity 0.5s 0.5s;
 }
 
 .wheel .current {
@@ -685,11 +715,17 @@ h3 {
 
 .wheel .hidden {
   opacity: 0;
+  transition: transform 1.1s cubic-bezier(0.6, 0, 0.2, 1), color 0.5s, opacity 0.3s;
 }
 
 /* Every caption shares one spot, so the card keeps its height */
 .captions {
+  position: relative; /* above any stamp still sliding away */
   display: grid;
+  padding: 1rem 1.25rem 1.125rem;
+  border: 1px solid #EBEBE9;
+  border-radius: 1rem;
+  background: #FFF;
 }
 
 .captions > div {
@@ -725,13 +761,25 @@ h3 {
 }
 
 .captions > div p {
-  max-width: 17em;
-  margin: 0.75rem auto 0;
+  margin-top: 0.5rem;
   color: #000;
   font-family: var(--heading);
   font-size: 1.1875rem;
   line-height: 1.35;
-  text-wrap: balance;
+}
+
+/* Side by side, the cards share rows so that their titles line up */
+@media (min-width: 901px) {
+  .steps li {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .art {
+    align-self: center;
+  }
 }
 
 .steps li p {
