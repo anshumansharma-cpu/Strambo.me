@@ -663,8 +663,12 @@ footer {
     position: relative;
     isolation: isolate;
     overflow: hidden; /* keeps the phone's shadow on the gradient */
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.875rem, 5vw, 3rem);
     margin: 0 var(--edge);
-    padding: 0.75rem;
+    padding: clamp(1.25rem, 6vw, 3rem) clamp(0.875rem, 4vw, 3rem);
     border-radius: var(--radius);
   }
 
@@ -672,14 +676,38 @@ footer {
     inset: 0;
   }
 
-  .phone {
-    --screen: min(20rem, 100vw - 6rem);
-    margin-top: 2rem;
-  }
-
   .card {
     padding: 1.5rem;
     border-radius: 1.25rem;
+  }
+
+  /* The whole phone shows here, so its bottom corners are round too */
+  .phone {
+    --screen: min(18rem, 41vw);
+    flex: none;
+    height: calc(898 * var(--pt));
+    margin: 0;
+    padding-bottom: calc(12 * var(--pt));
+    border-radius: calc(66 * var(--pt));
+  }
+
+  .screen {
+    border-radius: calc(54 * var(--pt));
+  }
+
+  /* The text sits straight on the gradient, which leaves it more room */
+  .about .card {
+    padding: 0;
+    background: none;
+  }
+
+  .about h2 {
+    font-size: clamp(1.5rem, 5vw, 2.25rem);
+  }
+
+  .about .card p {
+    font-size: clamp(0.9375rem, 2.6vw, 1.25rem);
+    line-height: 1.5;
   }
 
   .steps {
