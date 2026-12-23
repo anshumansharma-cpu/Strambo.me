@@ -277,7 +277,7 @@ h3 {
   --pt: calc(var(--screen) / 402);
   position: relative;
   z-index: -1;
-  flex: 1 0 calc(590 * var(--pt) + 4rem);
+  flex: 1 0 calc(638 * var(--pt) + 4rem);
   align-self: center;
   width: calc(var(--screen) + 24 * var(--pt));
   margin-bottom: -4rem;
@@ -483,13 +483,11 @@ h3 {
   stroke-width: 1.5;
 }
 
-/* Stamps on the map: small yellow squares, and a large purple one */
+/* Stamps on the map: small ones on white circles, and a large purple one */
 .pin {
-  color: var(--charcoal);
-  fill: #FFC72E;
-  stroke: #FFF;
-  stroke-width: 1.5;
-  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+  color: #000;
+  fill: #FFF;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
 }
 
 .pin svg {
@@ -499,6 +497,7 @@ h3 {
 .pin.big {
   color: #FFF;
   fill: var(--purple);
+  stroke: #FFF;
   stroke-width: 2;
   filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3));
 }
@@ -526,17 +525,50 @@ h3 {
 }
 
 .story {
-  margin-top: calc(24 * var(--pt));
-  padding-top: calc(20 * var(--pt));
-  border-top: 1px solid rgb(0 0 0 / 0.05);
+  margin: calc(40 * var(--pt)) calc(-24 * var(--pt)) 0;
+  padding: 0 calc(24 * var(--pt)) calc(24 * var(--pt));
+  border-top: 1px solid #EFEDEE;
+  background: #FFF;
   color: #3E3E3E;
+}
+
+/* The locked pill sits across the line above the story */
+.story .lock {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--pt));
+  width: fit-content;
+  height: calc(39 * var(--pt));
+  margin: calc(-20 * var(--pt)) auto calc(14 * var(--pt));
+  padding: 0 calc(28 * var(--pt));
+  border: 1px solid #EBEBE9;
+  border-radius: calc(9 * var(--pt));
+  background: #FFF;
+  color: #3A2A05;
+  font-family: "Poppins", sans-serif;
+  font-size: calc(16 * var(--pt));
+  font-weight: 500;
+}
+
+.lock svg {
+  width: calc(18 * var(--pt));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.lock b {
+  display: inline-block;
+  width: 0.62em;
+  font-weight: inherit;
+  text-align: center;
 }
 
 .story p {
   font-size: calc(18 * var(--pt));
 }
 
-.story p + p {
+.story p:not(.lock) + p {
   margin-top: calc(14 * var(--pt));
 }
 
