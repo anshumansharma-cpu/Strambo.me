@@ -281,7 +281,6 @@ h3 {
   align-self: center;
   width: calc(var(--screen) + 24 * var(--pt));
   margin-bottom: -4rem;
-  padding: calc(12 * var(--pt)) calc(12 * var(--pt)) 0;
   border-radius: calc(66 * var(--pt)) calc(66 * var(--pt)) 0 0;
   background: #1B1B1D;
   box-shadow:
@@ -314,9 +313,10 @@ h3 {
   border-radius: 0 calc(3 * var(--pt)) calc(3 * var(--pt)) 0;
 }
 
+/* Pinned to the phone's edges: Safari gives "height: 100%" no height here */
 .screen {
-  position: relative;
-  height: 100%;
+  position: absolute;
+  inset: calc(12 * var(--pt)) calc(12 * var(--pt)) 0;
   overflow: hidden;
   border-radius: calc(54 * var(--pt)) calc(54 * var(--pt)) 0 0;
   background: #FFF;
@@ -366,7 +366,16 @@ h3 {
   left: calc(24 * var(--pt));
   width: calc(40 * var(--pt));
   height: calc(40 * var(--pt));
-  box-shadow: 0 calc(4 * var(--pt)) calc(20 * var(--pt)) rgb(0 0 0 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  /* Glass: see-through, blurred behind, lit along the rim */
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.75), rgb(205 200 239 / 0.35));
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+  box-shadow:
+    0 0 0 0.5px rgb(49 49 49 / 0.12),
+    0 calc(6 * var(--pt)) calc(18 * var(--pt)) rgb(49 49 49 / 0.18),
+    inset calc(1.5 * var(--pt)) calc(1.5 * var(--pt)) calc(2 * var(--pt)) #FFF,
+    inset calc(-1.5 * var(--pt)) calc(-1.5 * var(--pt)) calc(4 * var(--pt)) rgb(107 91 214 / 0.2);
 }
 
 .expand {
@@ -663,12 +672,8 @@ footer {
     position: relative;
     isolation: isolate;
     overflow: hidden; /* keeps the phone's shadow on the gradient */
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(0.875rem, 5vw, 3rem);
     margin: 0 var(--edge);
-    padding: clamp(1.25rem, 6vw, 3rem) clamp(0.875rem, 4vw, 3rem);
+    padding: 0.75rem;
     border-radius: var(--radius);
   }
 
@@ -676,38 +681,14 @@ footer {
     inset: 0;
   }
 
+  .phone {
+    --screen: min(20rem, 100vw - 6rem);
+    margin-top: 2rem;
+  }
+
   .card {
     padding: 1.5rem;
     border-radius: 1.25rem;
-  }
-
-  /* The whole phone shows here, so its bottom corners are round too */
-  .phone {
-    --screen: min(18rem, 41vw);
-    flex: none;
-    height: calc(898 * var(--pt));
-    margin: 0;
-    padding-bottom: calc(12 * var(--pt));
-    border-radius: calc(66 * var(--pt));
-  }
-
-  .screen {
-    border-radius: calc(54 * var(--pt));
-  }
-
-  /* The text sits straight on the gradient, which leaves it more room */
-  .about .card {
-    padding: 0;
-    background: none;
-  }
-
-  .about h2 {
-    font-size: clamp(1.5rem, 5vw, 2.25rem);
-  }
-
-  .about .card p {
-    font-size: clamp(0.9375rem, 2.6vw, 1.25rem);
-    line-height: 1.5;
   }
 
   .steps {
