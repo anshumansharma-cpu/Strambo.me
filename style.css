@@ -625,218 +625,431 @@ h3 {
   list-style: none;
 }
 
-/* The airport scene. Everything in it is sized in --u, a pixel on a phone
-   272 pixels wide, so that it shrinks with a narrow card. */
+/* The airport scene: WhatsApp on an iPhone. Everything in it is sized in --pt,
+   one point on a 402pt wide screen, so the measurements are the real ones. */
 .airport {
   container-type: inline-size;
   position: relative;
   margin-bottom: 1.5rem;
+  color: #000;
+  font-family: -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
 }
 
 .airport > * {
-  --u: calc(min(100cqw, 17rem) / 272);
+  --pt: calc(min(100cqw, 18.5rem) / 434);
+  --u: calc(1.5 * var(--pt)); /* confetti only */
 }
 
+.airport svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The buttons on the sides are drawn in the 4pt left free there */
 .handset {
-  width: calc(272 * var(--u));
-  height: calc(392 * var(--u));
+  width: calc(434 * var(--pt));
+  height: calc(716 * var(--pt));
   margin: 0 auto;
-  padding: calc(7 * var(--u)) calc(7 * var(--u)) 0;
-  border-radius: calc(42 * var(--u)) calc(42 * var(--u)) 0 0;
-  background: #1B1B1D;
-  -webkit-mask-image: linear-gradient(#000 84%, transparent);
-  mask-image: linear-gradient(#000 84%, transparent);
+  padding: 0 calc(4 * var(--pt));
+  background:
+    linear-gradient(#77757C, #77757C) 0 calc(118 * var(--pt)) / calc(5 * var(--pt)) calc(32 * var(--pt)) no-repeat,
+    linear-gradient(#77757C, #77757C) 0 calc(176 * var(--pt)) / calc(5 * var(--pt)) calc(62 * var(--pt)) no-repeat,
+    linear-gradient(#77757C, #77757C) 0 calc(252 * var(--pt)) / calc(5 * var(--pt)) calc(62 * var(--pt)) no-repeat,
+    linear-gradient(#77757C, #77757C) 100% calc(200 * var(--pt)) / calc(5 * var(--pt)) calc(100 * var(--pt)) no-repeat;
+  -webkit-mask-image: linear-gradient(#000 88%, transparent);
+  mask-image: linear-gradient(#000 88%, transparent);
 }
 
-.chat {
+.display {
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border-radius: calc(35 * var(--u)) calc(35 * var(--u)) 0 0;
-  background: #FFF;
+  border: calc(12 * var(--pt)) solid #0B0B0C;
+  border-bottom: 0;
+  border-radius: calc(67 * var(--pt)) calc(67 * var(--pt)) 0 0;
+  background: #FEFBFA;
+  box-shadow: inset 0 0 0 1px #0B0B0C;
 }
 
-/* The camera island */
-.chat::before {
+/* The metal rim */
+.handset::before {
   content: "";
   position: absolute;
-  top: calc(9 * var(--u));
-  left: calc(50% - 36 * var(--u));
-  width: calc(72 * var(--u));
-  height: calc(21 * var(--u));
-  border-radius: calc(11 * var(--u));
-  background: #000;
+  z-index: 1;
+  top: 0;
+  left: calc(50% - 213 * var(--pt));
+  width: calc(426 * var(--pt));
+  height: calc(716 * var(--pt));
+  border: calc(2.5 * var(--pt)) solid #8D8B92;
+  border-bottom: 0;
+  border-radius: calc(67 * var(--pt)) calc(67 * var(--pt)) 0 0;
+  box-shadow: inset 0 0 calc(2 * var(--pt)) calc(1 * var(--pt)) #3A393D;
+}
+
+/* The Dynamic Island */
+.display::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: calc(12 * var(--pt));
+  left: calc(50% - 62.5 * var(--pt));
+  width: calc(125 * var(--pt));
+  height: calc(37 * var(--pt));
+  border-radius: calc(19 * var(--pt));
+  background: radial-gradient(circle at 82% 50%, #1B2350 0, #0C0F22 calc(4 * var(--pt)), #000 calc(6.5 * var(--pt)));
 }
 
 .clock,
 .signal {
   position: absolute;
-  top: calc(12 * var(--u));
-  color: var(--charcoal);
+  z-index: 2;
+  top: calc(20 * var(--pt));
 }
 
 .clock {
-  left: calc(28 * var(--u));
-  font-size: calc(12 * var(--u));
+  left: calc(52 * var(--pt));
+  font-size: calc(17 * var(--pt));
   font-weight: 600;
-  line-height: 1.25;
+  line-height: calc(22 * var(--pt));
 }
 
-.signal {
-  top: calc(15 * var(--u));
-  right: calc(22 * var(--u));
-  width: calc(50 * var(--u));
+.airport .signal {
+  top: calc(24 * var(--pt));
+  right: calc(32 * var(--pt));
+  width: calc(78 * var(--pt));
+  stroke: none;
 }
 
 .person {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: calc(8 * var(--u));
-  padding: calc(38 * var(--u)) calc(12 * var(--u)) calc(7 * var(--u));
-  font-size: calc(14 * var(--u));
-  line-height: 1.2;
-}
-
-.person svg {
-  width: calc(20 * var(--u));
-}
-
-.person b {
-  width: calc(30 * var(--u));
-  border-radius: 50%;
-  background: #FFD27A;
+  height: calc(102 * var(--pt));
+  padding: calc(54 * var(--pt)) calc(18 * var(--pt)) 0 calc(10 * var(--pt));
+  border-bottom: 0.5px solid #C9C6C1;
+  font-size: calc(17 * var(--pt));
   font-weight: 600;
-  line-height: calc(30 * var(--u));
-  text-align: center;
+  line-height: calc(20 * var(--pt));
+}
+
+.airport .chevron {
+  width: calc(12 * var(--pt));
+  stroke-width: 2.6;
+}
+
+.airport .avatar {
+  width: calc(37 * var(--pt));
+  margin: 0 calc(10 * var(--pt)) 0 calc(16 * var(--pt));
+  stroke: none;
 }
 
 .person small {
   display: block;
-  color: #8A8A90;
-  font-size: calc(10.5 * var(--u));
+  color: #7B7A79;
+  font-size: calc(12.5 * var(--pt));
+  font-weight: 400;
+  line-height: calc(15 * var(--pt));
 }
 
-.person svg,
-.compose svg {
-  flex: none;
-  fill: none;
-  stroke: var(--purple);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.airport .video {
+  width: calc(28 * var(--pt));
+  margin: 0 calc(24 * var(--pt)) 0 auto;
+  stroke-width: 1.8;
+}
+
+.airport .call {
+  width: calc(23 * var(--pt));
+  stroke-width: 1.8;
 }
 
 /* The newest message sits at the bottom and pushes the others up */
 .thread {
   position: relative;
   display: flex;
+  flex: none;
   flex-direction: column;
   justify-content: flex-end;
-  gap: calc(5 * var(--u));
-  height: calc(176 * var(--u));
-  padding: calc(7 * var(--u)) calc(9 * var(--u));
+  gap: calc(7 * var(--pt));
+  height: calc(372 * var(--pt));
+  padding: calc(8 * var(--pt)) calc(16 * var(--pt)) calc(10 * var(--pt));
   overflow: hidden;
-  background: #F1EEE4;
-  font-size: calc(12.5 * var(--u));
-  line-height: 1.3;
+  background: #F3F0EB;
+  font-size: calc(17 * var(--pt));
+  line-height: calc(22 * var(--pt));
 }
 
-/* Our own stamps as the wallpaper */
-.thread svg {
+.airport .doodles {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  color: #A79C7C;
-  opacity: 0.22;
-  stroke-width: 1.6;
+  color: #E6DED2;
+  stroke-width: 1.7;
 }
 
-.thread div {
+.day,
+.encrypted,
+.bubble {
   position: relative;
   flex: none;
+  box-shadow: 0 calc(1 * var(--pt)) calc(0.7 * var(--pt)) rgb(11 20 26 / 0.12);
+}
+
+.day {
+  align-self: center;
+  padding: calc(1 * var(--pt)) calc(14 * var(--pt));
+  border-radius: calc(8 * var(--pt));
+  background: #FAFAF9;
+  font-size: calc(14 * var(--pt));
+  font-weight: 600;
+}
+
+.encrypted {
+  align-self: center;
+  width: calc(318 * var(--pt));
+  padding: calc(6 * var(--pt)) calc(10 * var(--pt));
+  border-radius: calc(9 * var(--pt));
+  background: #FCF0D4;
+  font-size: calc(13.5 * var(--pt));
+  line-height: calc(18 * var(--pt));
+  text-align: center;
+}
+
+.encrypted b {
+  font-weight: 600;
+}
+
+.airport .encrypted svg {
+  width: calc(9 * var(--pt));
+  margin-right: calc(1 * var(--pt));
+  fill: #000;
+  stroke: none;
+}
+
+.bubble {
   align-self: flex-start;
-  max-width: 80%;
-  padding: calc(5 * var(--u)) calc(10 * var(--u));
-  border-radius: calc(13 * var(--u));
-  border-bottom-left-radius: calc(4 * var(--u));
+  max-width: calc(300 * var(--pt));
+  padding: calc(8 * var(--pt)) calc(10 * var(--pt)) calc(8 * var(--pt)) calc(11 * var(--pt));
+  border-radius: calc(11 * var(--pt));
   background: #FFF;
-  text-wrap: balance;
 }
 
-.thread .mine {
+.mine {
   align-self: flex-end;
-  border-radius: calc(13 * var(--u));
-  border-bottom-right-radius: calc(4 * var(--u));
-  background: #DAD4F8;
+  background: #D9FDD3;
 }
 
-.thread .last {
+/* The time drops to the bottom right, on the last line if it fits there */
+.bubble small {
+  float: right;
+  position: relative;
+  top: calc(4 * var(--pt));
+  margin-left: calc(12 * var(--pt));
+  color: rgb(0 0 0 / 0.48);
+  font-size: calc(12 * var(--pt));
+  letter-spacing: 0.01em;
+}
+
+.airport .bubble small svg {
+  width: calc(18 * var(--pt));
+  margin-left: calc(4 * var(--pt));
+  vertical-align: calc(-1.5 * var(--pt));
+  stroke: #3478F6;
+  stroke-width: 1.7;
+}
+
+.airport .tail {
+  position: absolute;
+  bottom: 0;
+  left: calc(-5.7 * var(--pt));
+  width: calc(12 * var(--pt));
+  fill: #FFF;
+  stroke: none;
+  transform: scaleX(-1);
+}
+
+.airport .mine .tail {
+  right: calc(-5.7 * var(--pt));
+  left: auto;
+  fill: #D9FDD3;
+  transform: none;
+}
+
+.last {
   transform-origin: 100% 100%;
-  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), margin 0.25s;
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), margin 0.25s;
 }
 
 .compose {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: calc(8 * var(--u));
-  height: calc(40 * var(--u));
-  padding: 0 calc(8 * var(--u));
-  font-size: calc(12.5 * var(--u));
+  height: calc(48 * var(--pt));
+  padding: 0 calc(14 * var(--pt));
+  border-top: 0.5px solid #C9C6C1;
+  background: #F4F4F4;
+  font-size: calc(17 * var(--pt));
 }
 
-.compose > :first-child {
-  width: calc(20 * var(--u));
+.airport .plus {
+  width: calc(21 * var(--pt));
 }
 
 .draft {
   flex: 1;
-  height: calc(27 * var(--u));
-  padding: 0 calc(11 * var(--u));
-  border: 1px solid #DDDBE6;
-  border-radius: calc(14 * var(--u));
-  line-height: calc(26 * var(--u));
+  height: calc(33 * var(--pt));
+  margin-left: calc(13 * var(--pt));
+  padding: 0 calc(12 * var(--pt));
+  border: 0.5px solid #CFCFCF;
+  border-radius: calc(17 * var(--pt));
+  background: #FFF;
+  line-height: calc(32 * var(--pt));
   white-space: nowrap;
 }
 
-.compose .go {
-  width: calc(27 * var(--u));
-  stroke: #FFF;
+.airport .sticker {
+  width: calc(23 * var(--pt));
+  margin: 0 calc(12 * var(--pt)) 0 calc(-35 * var(--pt));
+  stroke-width: 1.6;
 }
 
-.draft:empty + .go {
-  opacity: 0.35;
+.airport .idle {
+  width: calc(27 * var(--pt));
+  margin-left: calc(6 * var(--pt));
+  stroke-width: 1.7;
+}
+
+.airport .idle + .idle {
+  margin-left: calc(12 * var(--pt));
+}
+
+.airport .send {
+  width: calc(33 * var(--pt));
+  border-radius: 50%;
+  background: #1DAA61;
+  fill: #FFF;
+  stroke: none;
+}
+
+.draft:empty ~ .send,
+.draft:not(:empty) ~ .idle {
+  display: none;
 }
 
 .keyboard {
-  flex: 1;
   display: grid;
-  align-content: start;
-  gap: calc(8 * var(--u));
-  padding-top: calc(8 * var(--u));
-  background: #DEDCE8;
+  flex: none;
+  gap: calc(12.5 * var(--pt));
+  padding: calc(8 * var(--pt)) calc(3 * var(--pt)) calc(80 * var(--pt));
+  background: #D1D3D8;
 }
 
 .keyboard div {
   display: flex;
   justify-content: center;
-  gap: calc(4 * var(--u));
+  gap: calc(6 * var(--pt));
 }
 
 kbd {
-  width: calc(21.4 * var(--u));
-  border-radius: calc(4.5 * var(--u));
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(34.2 * var(--pt));
+  height: calc(43 * var(--pt));
+  border-radius: calc(5 * var(--pt));
   background: #FFF;
-  box-shadow: 0 calc(1 * var(--u)) 0 #B3B0C2;
-  font: 500 calc(13 * var(--u)) / calc(29 * var(--u)) var(--body);
-  text-align: center;
+  box-shadow: 0 calc(1 * var(--pt)) 0 #898A8D;
+  font: 400 calc(23 * var(--pt)) / 1 -apple-system, "SF Pro Display", "Inter", system-ui, sans-serif;
 }
 
-.down {
-  background: var(--purple);
-  color: #FFF;
+.lower [data-key] {
+  padding-bottom: calc(3 * var(--pt));
+  font-size: calc(25 * var(--pt));
+  text-transform: lowercase;
+}
+
+/* A pressed key pops up above the finger */
+.down::before {
+  content: attr(data-key);
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - 4 * var(--pt));
+  display: grid;
+  place-items: center;
+  width: calc(54 * var(--pt));
+  height: calc(58 * var(--pt));
+  border-radius: calc(10 * var(--pt));
+  background: #FFF;
+  box-shadow: 0 0 calc(5 * var(--pt)) rgb(0 0 0 / 0.3);
+  font-size: calc(36 * var(--pt));
+}
+
+.shift,
+.delete {
+  width: calc(45 * var(--pt));
+}
+
+.shift {
+  margin-right: calc(8.5 * var(--pt));
+}
+
+.delete {
+  margin-left: calc(8.5 * var(--pt));
+}
+
+.airport kbd svg {
+  width: calc(23 * var(--pt));
+  stroke-width: 1.6;
+}
+
+.airport .shift svg {
+  fill: #000;
+}
+
+.lower .shift,
+.delete,
+.last-row > :not(:nth-child(2)) {
+  background: #ACAFB7;
+}
+
+.airport .lower .shift svg {
+  fill: none;
+}
+
+.last-row kbd {
+  width: calc(95 * var(--pt));
+  font-size: calc(16 * var(--pt));
+}
+
+.last-row > :nth-child(2) {
+  flex: 1;
+}
+
+.last-row > :last-child {
+  color: #6F7178;
+}
+
+/* WhatsApp's own opening screen */
+.splash {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #FFF;
+  opacity: 0;
+}
+
+.airport .splash svg {
+  width: calc(96 * var(--pt));
+  fill: #25D366;
+  stroke: none;
 }
 
 .app {
@@ -846,59 +1059,67 @@ kbd {
   color: #FFF;
 }
 
+/* The iOS notification: frosted glass over the chat */
 .notice {
   position: absolute;
-  top: calc(40 * var(--u));
-  left: calc(50% - 122 * var(--u));
-  width: calc(244 * var(--u));
-  height: calc(135 * var(--u));
+  z-index: 2;
+  top: calc(66 * var(--pt));
+  left: calc(50% - 193 * var(--pt));
+  width: calc(386 * var(--pt));
+  height: calc(136 * var(--pt));
   overflow: hidden;
-  border-radius: calc(22 * var(--u));
-  background: #FCFCFE;
-  box-shadow: 0 calc(6 * var(--u)) calc(24 * var(--u)) rgb(49 49 49 / 0.22);
-  font-size: calc(13 * var(--u));
-  line-height: 1.35;
-  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1), height 0.45s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.3s;
+  border-radius: calc(24 * var(--pt));
+  background: rgb(246 246 248 / 0.95);
+  -webkit-backdrop-filter: blur(calc(22 * var(--pt))) saturate(1.8);
+  backdrop-filter: blur(calc(22 * var(--pt))) saturate(1.8);
+  box-shadow: 0 calc(8 * var(--pt)) calc(30 * var(--pt)) rgb(0 0 0 / 0.18);
+  font-size: calc(15 * var(--pt));
+  line-height: calc(20 * var(--pt));
+  transition: transform 0.55s cubic-bezier(0.25, 1.2, 0.4, 1), height 0.45s cubic-bezier(0.3, 1.1, 0.5, 1), opacity 0.3s;
 }
 
 .ask {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  column-gap: calc(10 * var(--u));
-  padding: calc(12 * var(--u));
+  column-gap: calc(12 * var(--pt));
+  padding: calc(12 * var(--pt)) calc(14 * var(--pt));
   transition: opacity 0.25s;
 }
 
-/* Who it is from, with the messages app in the corner */
+/* Who it is from, with the Messages icon in the corner */
 .sender {
   position: relative;
   grid-row: 1 / 3;
-  width: calc(38 * var(--u));
+  width: calc(40 * var(--pt));
+}
+
+.airport .sender svg,
+.airport .brand svg {
+  stroke: none;
 }
 
 .sender .app {
   border-radius: 50%;
 }
 
-.sender :last-child {
+.airport .messages {
   position: absolute;
-  right: calc(-4 * var(--u));
-  bottom: calc(-3 * var(--u));
-  width: calc(17 * var(--u));
-  border: calc(1.5 * var(--u)) solid #FFF;
-  border-radius: calc(5 * var(--u));
-  background: #12B5A5;
-  fill: #FFF;
+  right: calc(-5 * var(--pt));
+  bottom: calc(-3 * var(--pt));
+  width: calc(19 * var(--pt));
+  border-radius: calc(4.5 * var(--pt));
+  fill: #34DA4F;
+  filter: drop-shadow(0 0 calc(0.6 * var(--pt)) rgb(0 0 0 / 0.35));
 }
 
 .ask strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .ask small {
-  color: #8A8A90;
-  font-size: calc(11 * var(--u));
+  color: #7D7D83;
+  font-size: calc(13 * var(--pt));
 }
 
 .ask > span {
@@ -909,12 +1130,13 @@ kbd {
   grid-column: 1 / 4;
   display: flex;
   align-items: center;
-  height: calc(42 * var(--u));
-  margin-top: calc(13 * var(--u));
-  padding: 0 calc(6 * var(--u)) 0 calc(14 * var(--u));
-  border-radius: calc(21 * var(--u));
-  background: var(--lavender);
-  font-size: calc(15 * var(--u));
+  height: calc(38 * var(--pt));
+  margin-top: calc(14 * var(--pt));
+  padding: 0 calc(4.5 * var(--pt)) 0 calc(14 * var(--pt));
+  border: 0.5px solid #C6C6CA;
+  border-radius: calc(19 * var(--pt));
+  background: rgb(255 255 255 / 0.75);
+  font-size: calc(17 * var(--pt));
   transition: opacity 0.3s;
 }
 
@@ -922,39 +1144,37 @@ kbd {
 .typed::after {
   content: "";
   margin-left: 1px;
-  border-left: calc(2 * var(--u)) solid var(--purple);
+  border-left: calc(2 * var(--pt)) solid #007AFF;
   animation: blink 1s steps(2, jump-none) infinite;
 }
 
 .typed:empty + .go {
-  opacity: 0.35;
+  opacity: 0.3;
 }
 
 .field::after {
   content: "Enter destination";
   order: 1;
-  margin-left: calc(4 * var(--u));
-  color: #72727A;
+  margin-left: calc(2 * var(--pt));
+  color: #9A9AA0;
 }
 
 .field:has(.typed:not(:empty))::after {
   content: none;
 }
 
-.go {
+.airport .go {
   order: 2;
-  width: calc(30 * var(--u));
+  width: calc(28 * var(--pt));
   margin-left: auto;
   border-radius: 50%;
-  background: var(--purple);
-  fill: none;
+  background: #007AFF;
   stroke: #FFF;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 3;
   transition: opacity 0.2s, transform 0.2s;
 }
 
+/* The answer is Strambo's own */
 .thanks {
   position: absolute;
   inset: 0;
@@ -962,6 +1182,7 @@ kbd {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  color: var(--charcoal);
   text-align: center;
   opacity: 0;
   transform: scale(0.85);
@@ -970,62 +1191,73 @@ kbd {
 .brand {
   display: flex;
   align-items: center;
-  gap: calc(6 * var(--u));
+  gap: calc(9 * var(--pt));
   font-family: var(--heading);
-  font-size: calc(16 * var(--u));
+  font-size: calc(24 * var(--pt));
+  line-height: 1.3;
 }
 
 .brand .app {
-  width: calc(22 * var(--u));
+  width: calc(33 * var(--pt));
 }
 
 .thanks strong {
-  margin: calc(6 * var(--u)) 0 calc(4 * var(--u));
+  margin: calc(8 * var(--pt)) 0 calc(6 * var(--pt));
   color: var(--purple);
   font-family: var(--heading);
-  font-size: calc(33 * var(--u));
+  font-size: calc(50 * var(--pt));
   font-weight: 400;
   line-height: 1.15;
 }
 
 .thanks span {
-  color: #72727A;
-  font-size: calc(12 * var(--u));
+  color: #66656C;
+  font-family: var(--body);
+  font-size: calc(18 * var(--pt));
+  line-height: 1.35;
 }
 
 /* Scene by scene */
+[data-scene="open"] .splash {
+  opacity: 1;
+}
+
+[data-scene="chat"] .splash {
+  transition: opacity 0.35s;
+}
+
+[data-scene="open"] .notice,
 [data-scene="chat"] .notice,
 [data-scene="sent"] .notice {
   opacity: 0;
-  transform: translateY(calc(-90 * var(--u))) scale(0.9);
+  transform: translateY(calc(-140 * var(--pt))) scale(0.92);
 }
 
 /* It keeps its size and text until it has faded out */
-[data-scene="chat"] .notice {
+[data-scene="open"] .notice {
   transition: transform 0.4s ease-in, opacity 0.3s, height 0s 0.45s;
 }
 
-[data-scene="chat"] .ask,
-[data-scene="chat"] .thanks {
+[data-scene="open"] .ask,
+[data-scene="open"] .thanks {
   transition: opacity 0s 0.45s, transform 0s 0.45s;
 }
 
-[data-scene="chat"] .thread div {
-  animation: appear 0.5s 0.1s backwards;
-}
-
-[data-scene="chat"] .thread .last {
-  margin-bottom: calc(-31.25 * var(--u)); /* its height and the gap above it */
+[data-scene="open"] .last,
+[data-scene="chat"] .last {
+  margin-bottom: calc(-45 * var(--pt)); /* its height and the gap above it */
   transform: scale(0);
   transition: none;
 }
 
+[data-scene="open"] .notice,
 [data-scene="chat"] .notice,
 [data-scene="sent"] .notice,
 [data-scene="notice"] .notice {
-  height: calc(79 * var(--u));
+  height: calc(84 * var(--pt));
 }
 
+[data-scene="open"] .field,
 [data-scene="chat"] .field,
 [data-scene="sent"] .field,
 [data-scene="notice"] .field {
@@ -1037,7 +1269,8 @@ kbd {
 }
 
 [data-scene="safe"] .notice {
-  height: calc(136 * var(--u));
+  background: rgb(248 248 250 / 0.97);
+  height: calc(196 * var(--pt));
 }
 
 [data-scene="safe"] .ask {
@@ -1052,7 +1285,8 @@ kbd {
 
 .confetti {
   position: absolute;
-  top: calc(105 * var(--u));
+  z-index: 3;
+  top: calc(165 * var(--pt));
   left: 50%;
 }
 
@@ -1071,12 +1305,6 @@ kbd {
 
 [data-scene="safe"] .confetti i {
   animation: burst var(--time) 0.15s linear;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
 }
 
 @keyframes blink {
