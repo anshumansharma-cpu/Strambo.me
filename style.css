@@ -722,10 +722,10 @@ h3 {
 .captions {
   position: relative; /* above any stamp still sliding away */
   display: grid;
-  padding: 1rem 1.25rem 1.125rem;
-  border: 1px solid #EBEBE9;
-  border-radius: 1rem;
+  padding: 1.125rem 1rem;
+  border-radius: 0.75rem;
   background: #FFF;
+  box-shadow: 0 0.25rem 1.25rem rgb(49 49 49 / 0.1);
 }
 
 .captions > div {
@@ -745,27 +745,46 @@ h3 {
 .captions em {
   display: block;
   font-style: normal;
-  line-height: 1.4;
 }
 
 .captions strong {
-  color: var(--purple);
-  font-family: "Poppins", sans-serif;
-  font-size: 1.125rem;
-  font-weight: 500;
+  font-family: var(--heading);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.2;
 }
 
 .captions em {
-  color: #9487E6;
+  margin-top: 0.375rem;
+  color: #72727A;
   font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
-.captions > div p {
-  margin-top: 0.5rem;
-  color: #000;
-  font-family: var(--heading);
-  font-size: 1.1875rem;
-  line-height: 1.35;
+.ring .captions p {
+  margin-top: 0.875rem;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 1rem;
+  color: var(--purple);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.keep svg {
+  width: 1.375rem;
+  margin-left: -0.375rem; /* the drawing has space around it */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
 }
 
 /* Side by side, the cards share rows so that their titles line up */
