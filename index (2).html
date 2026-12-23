@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strambo</title>
+  <meta name="description" content="Every flight passes over something remarkable">
+  <meta name="theme-color" content="#FBFAF4">
+  <meta property="og:title" content="Strambo">
+  <meta property="og:description" content="Every flight passes over something remarkable">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="gradient"><canvas id="wave" aria-hidden="true"></canvas></div>
+    <nav class="navbar">
+      <a href="./">
+        <svg class="logo" viewBox="6 6 108.6 109.4" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M53 35.5L44 10.7C42.7 6.7 38.7 6.5 36.9 9.9L24.8 33.9Q24.2 34.9 24.6 36.1L35.1 68L10.3 77C6.3 78.3 6.1 82.3 9.5 84.1L33.5 96.2Q34.5 96.8 35.7 96.4L67.6 85.9L76.6 110.7C77.9 114.7 81.9 114.9 83.7 111.5L95.8 87.5Q96.4 86.5 96 85.3L85.5 53.4L110.3 44.4C114.3 43.1 114.5 39.1 111.1 37.3L87.1 25.2Q86.1 24.6 84.9 25ZM48.7 60.7a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0 -23.2 0Z"/></svg>
+        Strambo
+      </a>
+    </nav>
+    <div class="panel">
+      <h1>
+        <span>Every flight</span> <span>passes over</span><br>
+        <span>something</span> <span>remarkable<svg class="loop" viewBox="5 7 162 58" aria-hidden="true"><path class="trail" pathLength="1" d="M6.5 60.5C15 62.2 23 63.2 31 63.2C42 63.2 52 60.6 59.5 55.2C63.5 51.5 65.8 46.5 65.8 41C65.8 35.5 62 31.7 57 31.7C52.5 31.7 50.2 35.5 50.2 40C50.2 45.5 54 50.8 59.5 55.5C66.5 60.5 74.5 62.6 83 62.6C104 62.6 120 49.5 135.5 37.2"/><path class="plane" d="M154.5 16.7L162.3 9.6C164.6 7.6 167.6 10.8 165.5 12.9L157 20.5L160.5 37.3L157.5 40L151 26L145 31.1L145.6 35.3L143.4 37.3L140.7 32.3L135.8 29.3L138.5 26.9L142.2 27.8L148.2 22.5L134.8 14.5L138.2 11.8Z"/></svg></span>
+      </h1>
+      <p class="soon">Coming soon to iOS</p>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>What it does</h2>
+      <div>
+        <p>Strambo scans the corridor along your flight path and picks out the places worth knowing, from famous landmarks to villages of ten people.</p>
+        <p>You see what is coming before you take off. As you pass over each place, its longer story unlocks.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>How it works</h2>
+      <ol>
+        <li>
+          <h3>Scan your boarding pass</h3>
+          <p>Or type in your flight details. Strambo uses them to find your route.</p>
+        </li>
+        <li>
+          <h3>See what is on the way</h3>
+          <p>Browse a short summary of each place chosen along your route.</p>
+        </li>
+        <li>
+          <h3>Look down</h3>
+          <p>When you pass over a place, read the full story. Bookmark the ones you want to come back to.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>When you can try it</h2>
+      <div>
+        <p>Strambo is an iPhone app, and it is being built now. Check back here for the launch.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Strambo</p>
+  </footer>
+
+  <!-- The wave that ripples up through the gradient. If WebGL is missing, the plain CSS gradient shows. -->
+  <script>
+    (() => {
+      const LOOP_SECONDS = 12; // one full loop; two waves pass in this time
+
+      const canvas = document.getElementById("wave");
+      const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
+      if (!gl) return;
+
+      const vertexSource = `
+        attribute vec2 position;
+        void main() { gl_Position = vec4(position, 0.0, 1.0); }
+      `;
+
+      const fragmentSource = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+        uniform vec2 size;       // canvas size in CSS pixels
+        uniform float density;   // canvas pixels per CSS pixel
+        uniform float loop;      // 0 to 1 over one full loop
+        const float TAU = 6.2831853;
+
+        // The resting gradient, grey at the top to lavender at the bottom right
+        vec3 gradient(float t) {
+          vec3 c = mix(vec3(0.902), vec3(0.875, 0.871, 0.910), smoothstep(0.20, 0.55, t));
+          c = mix(c, vec3(0.804, 0.784, 0.937), smoothstep(0.45, 0.82, t));
+          return mix(c, vec3(0.718, 0.686, 0.961), smoothstep(0.75, 1.0, t));
+        }
+
+        void main() {
+          vec2 p = gl_FragCoord.xy / density;  // y runs from bottom to top
+          vec2 uv = p / size;
+          float spacing = 150.0 + 0.25 * size.x;  // distance between waves
+
+          // Bend the wave front so it is never a straight line.
+          // Every time term completes whole turns, so the loop has no seam.
+          float x = p.x / spacing;
+          float bend = 0.13 * sin(x * 2.1 + TAU * loop)
+                     + 0.05 * sin(x * 4.3 - TAU * loop + 1.3);
+          float phase = TAU * (p.y / spacing + bend - 2.0 * loop);
+
+          // One broad swell with finer ripples trailing behind it
+          float swell = pow(0.5 + 0.5 * cos(phase), 3.0);
+          float trail = pow(0.5 + 0.5 * cos(phase + 1.3), 2.0);
+          float ripple = trail * cos(phase * 4.0);
+          float slope = -sin(phase) * (0.5 + 0.5 * cos(phase));
+
+          float strength = mix(1.0, 0.45, uv.y);  // calmer towards the top
+          float t = (1.0 - uv.y) * 0.88 + uv.x * 0.12;
+          vec3 color = gradient(clamp(t, 0.0, 1.0));
+          color = mix(color, vec3(0.604, 0.549, 0.949), strength * 0.55 * swell);
+          color += strength * (0.05 * slope + 0.022 * ripple);
+
+          // A little noise stops the soft colors from showing bands
+          float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          gl_FragColor = vec4(color + (noise - 0.5) / 255.0, 1.0);
+        }
+      `;
+
+      const program = gl.createProgram();
+      for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+      gl.useProgram(program);
+
+      // One triangle that covers the whole canvas
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const position = gl.getAttribLocation(program, "position");
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+      const uniform = (name) => gl.getUniformLocation(program, name);
+      const sizeUniform = uniform("size");
+      const densityUniform = uniform("density");
+      const loopUniform = uniform("loop");
+
+      const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
+      let frame = 0;
+      let onScreen = true;
+
+      function draw(now) {
+        gl.uniform1f(loopUniform, (now / 1000 / LOOP_SECONDS) % 1);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+
+      function tick(now) {
+        draw(now);
+        frame = requestAnimationFrame(tick);
+      }
+
+      // Run only while the gradient is visible and motion is welcome
+      function update() {
+        cancelAnimationFrame(frame);
+        if (stillMotion.matches) draw(0);
+        else if (onScreen) frame = requestAnimationFrame(tick);
+      }
+
+      function resize() {
+        const { clientWidth: width, clientHeight: height } = canvas;
+        const density = Math.min(devicePixelRatio || 1, 1.5);
+        canvas.width = Math.round(width * density);
+        canvas.height = Math.round(height * density);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(sizeUniform, width, height);
+        gl.uniform1f(densityUniform, density);
+        draw(stillMotion.matches ? 0 : performance.now());
+      }
+
+      canvas.addEventListener("webglcontextlost", () => {
+        cancelAnimationFrame(frame);
+        canvas.remove();
+      });
+      stillMotion.addEventListener("change", update);
+      new ResizeObserver(resize).observe(canvas);
+      new IntersectionObserver(([entry]) => {
+        onScreen = entry.isIntersecting;
+        update();
+      }).observe(canvas);
+    })();
+  </script>
+</body>
+</html>
