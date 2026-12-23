@@ -277,7 +277,7 @@ h3 {
   --pt: calc(var(--screen) / 402);
   position: relative;
   z-index: -1;
-  flex: 1 0 calc(545 * var(--pt) + 4rem);
+  flex: 1 0 calc(590 * var(--pt) + 4rem);
   align-self: center;
   width: calc(var(--screen) + 24 * var(--pt));
   margin-bottom: -4rem;
@@ -421,7 +421,7 @@ h3 {
 }
 
 .stamps svg,
-.map svg {
+.map > svg {
   display: block;
   width: 100%;
 }
@@ -474,16 +474,38 @@ h3 {
   stroke-width: 1.5;
 }
 
-.halo {
-  fill: var(--purple);
-  opacity: 0.25;
+/* Stamps on the map: small yellow squares, and a large purple one */
+.pin {
+  color: var(--charcoal);
+  fill: #FFC72E;
+  stroke: #FFF;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
 }
 
-.jet {
-  fill: var(--charcoal);
-  stroke: #FFF;
-  stroke-width: 4;
-  paint-order: stroke;
+.pin svg {
+  stroke-width: 2.2;
+}
+
+.pin.big {
+  color: #FFF;
+  fill: var(--purple);
+  stroke-width: 2;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3));
+}
+
+.pin.big svg {
+  stroke-width: 1.8;
+}
+
+/* The blue dot for your own position, as on Apple's maps */
+.here-ring {
+  fill: #FFF;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.4));
+}
+
+.here {
+  fill: #007AFF;
 }
 
 .map text {
@@ -553,19 +575,14 @@ h3 {
   margin-top: 0.5rem;
 }
 
-/* Closing card, with the name set large in the gradient */
+/* Closing card: the name set large in the gradient */
 footer {
   margin: var(--edge);
-  padding: 5rem 1.5rem 1.5rem;
+  padding: 4rem 1.5rem 1.5rem;
   overflow: hidden;
   border-radius: var(--radius);
-  background: linear-gradient(#E6E6E6, #DFDEE8 30%, #CDC8EF 60%, #9A8CF2);
+  background: linear-gradient(#CDC8EF, #B7AFF5 45%, #9A8CF2);
   text-align: center;
-}
-
-footer section p {
-  max-width: 28em;
-  margin: 1rem auto 0;
 }
 
 .wordmark {
@@ -573,7 +590,7 @@ footer section p {
   align-items: center;
   justify-content: center;
   gap: 0.15em;
-  margin: 4rem 0 2rem;
+  margin-bottom: 3rem;
   color: var(--cream);
   font-family: var(--heading);
   font-size: clamp(2.5rem, 17vw, 15rem);
@@ -684,10 +701,10 @@ footer section p {
   }
 
   footer {
-    padding-top: 3.5rem;
+    padding-top: 3rem;
   }
 
   .wordmark {
-    margin: 3rem 0 1.5rem;
+    margin-bottom: 2rem;
   }
 }
