@@ -612,7 +612,7 @@ h3 {
 
 /* How it works */
 .steps {
-  margin: 0 var(--edge);
+  margin: 0 var(--edge) var(--edge);
   padding: 1.5rem;
   border-radius: var(--radius);
   background: var(--lavender);
@@ -805,39 +805,6 @@ h3 {
   margin-top: 0.5rem;
 }
 
-/* Closing card: the name set large in the gradient */
-footer {
-  margin: var(--edge);
-  padding: 4rem 1.5rem 1.5rem;
-  overflow: hidden;
-  border-radius: var(--radius);
-  background: linear-gradient(#CDC8EF, #B7AFF5 45%, #9A8CF2);
-  text-align: center;
-}
-
-.wordmark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15em;
-  margin-bottom: 3rem;
-  color: var(--cream);
-  font-family: var(--heading);
-  font-size: clamp(2.5rem, 17vw, 15rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-.wordmark .logo {
-  flex: none;
-  width: 0.9em;
-  height: 0.9em;
-}
-
-.copyright {
-  font-size: 1rem;
-}
-
 @media (max-width: 900px) {
   :root {
     --radius: 1.75rem;
@@ -924,13 +891,5 @@ footer {
   .art {
     height: 11rem;
     margin-bottom: 1rem;
-  }
-
-  footer {
-    padding-top: 3rem;
-  }
-
-  .wordmark {
-    margin-bottom: 2rem;
   }
 }
