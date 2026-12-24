@@ -625,9 +625,10 @@ h3 {
   list-style: none;
 }
 
-/* The airport scene: WhatsApp on an iPhone. Everything in it is sized in --pt,
-   one point on a 402pt wide screen, so the measurements are the real ones. */
-.airport {
+/* The scenes on an iPhone. Everything in them is sized in --pt, one point on a
+   402pt wide screen, so the measurements are the real ones. The first scene is
+   WhatsApp at the airport. */
+.scene {
   container-type: inline-size;
   position: relative;
   margin-bottom: 1.5rem;
@@ -635,12 +636,12 @@ h3 {
   font-family: -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
 }
 
-.airport > * {
+.scene > * {
   --pt: calc(min(100cqw, 18.5rem) / 434);
   --u: calc(1.5 * var(--pt)); /* confetti only */
 }
 
-.airport svg {
+.scene svg {
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -652,7 +653,7 @@ h3 {
 /* The buttons on the sides are drawn in the 4pt left free there */
 .handset {
   width: calc(434 * var(--pt));
-  height: calc(716 * var(--pt));
+  height: calc(var(--tall, 716) * var(--pt));
   margin: 0 auto;
   padding: 0 calc(4 * var(--pt));
   background:
@@ -685,7 +686,7 @@ h3 {
   top: 0;
   left: calc(50% - 213 * var(--pt));
   width: calc(426 * var(--pt));
-  height: calc(716 * var(--pt));
+  height: calc(var(--tall, 716) * var(--pt));
   border: calc(2.5 * var(--pt)) solid #8D8B92;
   border-bottom: 0;
   border-radius: calc(67 * var(--pt)) calc(67 * var(--pt)) 0 0;
@@ -719,7 +720,7 @@ h3 {
   line-height: calc(22 * var(--pt));
 }
 
-.airport .signal {
+.scene .signal {
   top: calc(24 * var(--pt));
   right: calc(32 * var(--pt));
   width: calc(78 * var(--pt));
@@ -738,12 +739,12 @@ h3 {
   line-height: calc(20 * var(--pt));
 }
 
-.airport .chevron {
+.scene .chevron {
   width: calc(12 * var(--pt));
   stroke-width: 2.6;
 }
 
-.airport .avatar {
+.scene .avatar {
   width: calc(37 * var(--pt));
   margin: 0 calc(10 * var(--pt)) 0 calc(16 * var(--pt));
   stroke: none;
@@ -757,13 +758,13 @@ h3 {
   line-height: calc(15 * var(--pt));
 }
 
-.airport .video {
+.scene .video {
   width: calc(28 * var(--pt));
   margin: 0 calc(24 * var(--pt)) 0 auto;
   stroke-width: 1.8;
 }
 
-.airport .call {
+.scene .call {
   width: calc(23 * var(--pt));
   stroke-width: 1.8;
 }
@@ -784,7 +785,7 @@ h3 {
   line-height: calc(22 * var(--pt));
 }
 
-.airport .doodles {
+.scene .doodles {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -825,7 +826,7 @@ h3 {
   font-weight: 600;
 }
 
-.airport .encrypted svg {
+.scene .encrypted svg {
   width: calc(9 * var(--pt));
   margin-right: calc(1 * var(--pt));
   fill: #000;
@@ -856,7 +857,7 @@ h3 {
   letter-spacing: 0.01em;
 }
 
-.airport .bubble small svg {
+.scene .bubble small svg {
   width: calc(18 * var(--pt));
   margin-left: calc(4 * var(--pt));
   vertical-align: calc(-1.5 * var(--pt));
@@ -864,7 +865,7 @@ h3 {
   stroke-width: 1.7;
 }
 
-.airport .tail {
+.scene .tail {
   position: absolute;
   bottom: 0;
   left: calc(-5.7 * var(--pt));
@@ -874,7 +875,7 @@ h3 {
   transform: scaleX(-1);
 }
 
-.airport .mine .tail {
+.scene .mine .tail {
   right: calc(-5.7 * var(--pt));
   left: auto;
   fill: #D9FDD3;
@@ -897,7 +898,7 @@ h3 {
   font-size: calc(17 * var(--pt));
 }
 
-.airport .plus {
+.scene .plus {
   width: calc(21 * var(--pt));
 }
 
@@ -913,23 +914,23 @@ h3 {
   white-space: nowrap;
 }
 
-.airport .sticker {
+.scene .sticker {
   width: calc(23 * var(--pt));
   margin: 0 calc(12 * var(--pt)) 0 calc(-35 * var(--pt));
   stroke-width: 1.6;
 }
 
-.airport .idle {
+.scene .idle {
   width: calc(27 * var(--pt));
   margin-left: calc(6 * var(--pt));
   stroke-width: 1.7;
 }
 
-.airport .idle + .idle {
+.scene .idle + .idle {
   margin-left: calc(12 * var(--pt));
 }
 
-.airport .send {
+.scene .send {
   width: calc(33 * var(--pt));
   border-radius: 50%;
   background: #1DAA61;
@@ -1003,12 +1004,12 @@ kbd {
   margin-left: calc(8.5 * var(--pt));
 }
 
-.airport kbd svg {
+.scene kbd svg {
   width: calc(23 * var(--pt));
   stroke-width: 1.6;
 }
 
-.airport .shift svg {
+.scene .shift svg {
   fill: #000;
 }
 
@@ -1018,7 +1019,7 @@ kbd {
   background: #ACAFB7;
 }
 
-.airport .lower .shift svg {
+.scene .lower .shift svg {
   fill: none;
 }
 
@@ -1046,7 +1047,7 @@ kbd {
   opacity: 0;
 }
 
-.airport .splash svg {
+.scene .splash svg {
   width: calc(96 * var(--pt));
   fill: #25D366;
   stroke: none;
@@ -1094,8 +1095,8 @@ kbd {
   width: calc(40 * var(--pt));
 }
 
-.airport .sender svg,
-.airport .brand svg {
+.scene .sender svg,
+.scene .brand svg {
   stroke: none;
 }
 
@@ -1103,7 +1104,7 @@ kbd {
   border-radius: 50%;
 }
 
-.airport .messages {
+.scene .messages {
   position: absolute;
   right: calc(-5 * var(--pt));
   bottom: calc(-3 * var(--pt));
@@ -1163,7 +1164,7 @@ kbd {
   content: none;
 }
 
-.airport .go {
+.scene .go {
   order: 2;
   width: calc(28 * var(--pt));
   margin-left: auto;
@@ -1335,6 +1336,322 @@ kbd {
     opacity: 0;
     transform: translate(calc(var(--x) * 1.08 * var(--u)), calc((var(--y) + 130) * var(--u))) rotate(var(--spin));
   }
+}
+
+/* A story in light and dark. Standing still, it shows half of each. */
+.reader {
+  --tall: 566;
+}
+
+.page {
+  position: absolute;
+  z-index: 0; /* keeps each page's clock on its own page */
+  inset: 0;
+  padding: calc(66 * var(--pt)) calc(24 * var(--pt)) 0;
+  background: #FFF;
+  color: var(--charcoal);
+}
+
+.page.dark {
+  background: #121016;
+  color: #ECEAF2;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.reader[data-scene] .dark {
+  clip-path: circle(0px at calc(362 * var(--pt)) calc(86 * var(--pt)));
+  transition: clip-path 0.8s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.reader[data-scene="dark"] .dark {
+  clip-path: circle(calc(720 * var(--pt)) at calc(362 * var(--pt)) calc(86 * var(--pt)));
+  transition-duration: 1.2s;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(40 * var(--pt));
+}
+
+.tools > svg {
+  width: calc(24 * var(--pt));
+  margin-left: calc(-5 * var(--pt));
+}
+
+.switch {
+  width: calc(64 * var(--pt));
+  padding: calc(3 * var(--pt));
+  border-radius: calc(17 * var(--pt));
+  background: #E9E7F3;
+}
+
+.switch svg {
+  display: block;
+  width: calc(28 * var(--pt));
+  padding: calc(5 * var(--pt));
+  border-radius: 50%;
+  background: #FFF;
+  color: #E59A00;
+  box-shadow: 0 calc(1 * var(--pt)) calc(4 * var(--pt)) rgb(0 0 0 / 0.2);
+}
+
+.dark .switch {
+  background: var(--purple);
+}
+
+.dark .switch svg {
+  margin-left: auto;
+  color: var(--purple);
+}
+
+.stamp {
+  display: block;
+  width: calc(76 * var(--pt));
+  margin-top: calc(18 * var(--pt));
+  padding: calc(14 * var(--pt));
+  border-radius: 50%;
+  background: var(--purple);
+  color: #FFF;
+}
+
+.page strong {
+  display: block;
+  margin-top: calc(18 * var(--pt));
+  font-family: var(--heading);
+  font-size: calc(40 * var(--pt));
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.page small {
+  display: block;
+  margin-top: calc(6 * var(--pt));
+  font-size: calc(16 * var(--pt));
+  line-height: 1.4;
+  opacity: 0.6;
+}
+
+.steps .page p {
+  margin-top: calc(18 * var(--pt));
+  font-family: var(--heading);
+  font-size: calc(23 * var(--pt));
+  line-height: 1.42;
+}
+
+/* The cabin goes dark too */
+.steps .card {
+  transition: background-color 0.9s, color 0.9s;
+}
+
+.steps .card:has(.reader[data-scene="dark"]) {
+  background: #1C1926;
+  color: #ECEAF2;
+}
+
+/* The phone in use, or away */
+.quiet {
+  --tall: 440;
+}
+
+.quiet .display {
+  background: linear-gradient(160deg, #4B3FB5, #8E7FEA 55%, #E9B7D6);
+  color: #FFF;
+}
+
+.apps {
+  display: grid;
+  grid-template-columns: repeat(4, calc(60 * var(--pt)));
+  gap: calc(20 * var(--pt)) calc(29 * var(--pt));
+  justify-content: center;
+  padding-top: calc(78 * var(--pt));
+  font-size: calc(12 * var(--pt));
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.apps > svg {
+  position: absolute;
+}
+
+.apps div {
+  display: grid;
+  gap: calc(6 * var(--pt));
+  justify-items: center;
+}
+
+.scene .icon {
+  width: calc(60 * var(--pt));
+  border-radius: calc(14 * var(--pt));
+  stroke: none;
+}
+
+.icon text {
+  text-anchor: middle;
+}
+
+.off {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(115deg, #17161B 30%, #26242D 45%, #131217 46%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+[data-scene="away"] .off {
+  opacity: 1;
+}
+
+.quiet .notice {
+  height: calc(64 * var(--pt));
+}
+
+[data-scene="away"] .notice,
+[data-scene="awake"] .notice {
+  opacity: 0;
+  transform: translateY(calc(-120 * var(--pt))) scale(0.92);
+}
+
+.mood {
+  display: grid;
+  margin-top: 0.5rem;
+  color: var(--purple);
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.mood span {
+  grid-area: 1 / 1;
+  transition: opacity 0.3s;
+}
+
+.quiet:not([data-scene="away"]) .phone-down,
+.quiet[data-scene="away"] .phone-up {
+  opacity: 0;
+}
+
+.neighbor {
+  color: #72727A;
+  font-family: var(--body);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.neighbor span {
+  margin-right: 0.5em;
+  color: var(--purple);
+}
+
+.neighbor i {
+  display: inline-block;
+  font-family: var(--heading);
+}
+
+.neighbor i:nth-child(2) {
+  font-size: 1.2em;
+}
+
+.neighbor i:nth-child(3) {
+  font-size: 1.45em;
+}
+
+.quiet[data-scene] .neighbor i {
+  animation: snore 2.4s ease-in-out infinite;
+}
+
+.quiet[data-scene] .neighbor i:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.quiet[data-scene] .neighbor i:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes snore {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(0.15em);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateY(-0.15em);
+  }
+}
+
+/* The categories */
+.tastes {
+  container-type: inline-size;
+  align-self: center;
+  margin-bottom: 2rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4375rem 0.375rem;
+  justify-content: center;
+  font-size: clamp(0.6875rem, 4.4cqw, 0.9375rem);
+}
+
+.chips span {
+  padding: 0.3em 0.7em;
+  border: 1px solid #E3E0EE;
+  border-radius: 1rem;
+  background: #FFF;
+  color: #72727A;
+  line-height: 1.4;
+}
+
+.chips .yours {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: #FFF;
+}
+
+[data-scene="browsing"] .yours {
+  border-color: #E3E0EE;
+  background: #FFF;
+  color: #72727A;
+  transition: background-color 0.4s, color 0.4s, border-color 0.4s;
+}
+
+[data-scene="choosing"] .yours {
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+  transition-delay: calc(var(--n) * 0.55s);
+  animation: pop 0.4s calc(var(--n) * 0.55s);
+}
+
+@keyframes pop {
+  30% {
+    transform: scale(0.9);
+  }
+
+  65% {
+    transform: scale(1.08);
+  }
+}
+
+.picked {
+  margin-top: 1rem;
+  color: var(--purple);
+  text-align: center;
+  transition: opacity 0.4s;
+}
+
+[data-scene="browsing"] .picked {
+  opacity: 0;
+}
+
+[data-scene="choosing"] .picked {
+  transition-delay: 3.4s;
 }
 
 /* Loading dots, then the itinerary, on the same spot */
@@ -1594,7 +1911,7 @@ kbd {
     row-gap: 0;
   }
 
-  .airport {
+  .scene {
     align-self: center;
   }
 }
