@@ -1359,51 +1359,24 @@ kbd {
 }
 
 .reader[data-scene] .dark {
-  clip-path: circle(0px at calc(362 * var(--pt)) calc(86 * var(--pt)));
+  clip-path: circle(0px at 100% 0);
   transition: clip-path 0.8s cubic-bezier(0.5, 0, 0.3, 1);
 }
 
 .reader[data-scene="dark"] .dark {
-  clip-path: circle(calc(720 * var(--pt)) at calc(362 * var(--pt)) calc(86 * var(--pt)));
+  clip-path: circle(calc(860 * var(--pt)) at 100% 0);
   transition-duration: 1.2s;
 }
 
 .tools {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   height: calc(40 * var(--pt));
 }
 
 .tools > svg {
   width: calc(24 * var(--pt));
   margin-left: calc(-5 * var(--pt));
-}
-
-.switch {
-  width: calc(64 * var(--pt));
-  padding: calc(3 * var(--pt));
-  border-radius: calc(17 * var(--pt));
-  background: #E9E7F3;
-}
-
-.switch svg {
-  display: block;
-  width: calc(28 * var(--pt));
-  padding: calc(5 * var(--pt));
-  border-radius: 50%;
-  background: #FFF;
-  color: #E59A00;
-  box-shadow: 0 calc(1 * var(--pt)) calc(4 * var(--pt)) rgb(0 0 0 / 0.2);
-}
-
-.dark .switch {
-  background: var(--purple);
-}
-
-.dark .switch svg {
-  margin-left: auto;
-  color: var(--purple);
 }
 
 .stamp {
