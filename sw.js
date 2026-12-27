@@ -1,5 +1,5 @@
 // Keeps Strambo working without wifi. Raise VERSION when the list of files changes.
-const VERSION = 'strambo-2'
+const VERSION = 'strambo-3'
 const KEEP = [VERSION, 'strambo-photos', 'strambo-fonts', 'strambo-data-2']
 const PAGE = ['./', 'app/app.js', 'app/airports.js', 'app/map.js', 'app/wikipedia.js', 'app/geo.js', 'app/flights.js', 'app/likes.js', 'app/score.js', 'app/classes.js', 'app/worker.js', 'vendor/geo-map.js', 'manifest.webmanifest', 'icon.png']
 const DATA = ['data/countries.json', 'data/doodles.svg', 'data/airports.json'] // the places join on your first search

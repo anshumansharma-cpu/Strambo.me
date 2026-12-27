@@ -8,6 +8,8 @@
   --quiet: #6E6D75;
   --faint: #8C8A93;
   --paper: #FBFAF4;
+  --panel: #F1EFF7;
+  --side: clamp(13rem, 21.6vw, 22rem);
   --field: #FFF;
   --line: #E3E0EE;
   --land: #EDEDEE;
@@ -25,6 +27,7 @@
   --quiet: #A9A5B5;
   --faint: #8F8B9C;
   --paper: #17151D;
+  --panel: #1F1C28;
   --field: #24212D;
   --line: #3A3647;
   --land: #3A3842;
@@ -43,7 +46,7 @@
 }
 
 html {
-  scroll-padding-top: 4rem;
+  scroll-padding-top: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -85,16 +88,16 @@ button {
   outline-offset: 3px;
 }
 
-/* The questions stay on the left while the answers scroll by */
+/* The questions stay on the left, beside the map and beside the answers */
 .side {
+  --indent: clamp(1.5rem, 6vw - 1.5rem, 6rem);
   position: fixed;
   z-index: 2;
   inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  width: 19rem;
-  padding: 2.25rem 0 2rem 2.5rem;
+  width: var(--side);
+  padding: 7vh 0 2rem var(--indent);
 }
 
 .home {
@@ -114,9 +117,13 @@ button {
   height: 1.5em;
 }
 
+.side nav {
+  margin: 15vh 0 auto;
+}
+
 .side ul {
   display: grid;
-  gap: 0.625rem;
+  gap: 0.375rem;
   padding: 0;
   list-style: none;
 }
@@ -201,22 +208,60 @@ button {
 }
 
 main {
-  width: min(48rem, 100vw - 21rem);
-  margin-left: max(19rem, 29vw);
-  padding-bottom: 30vh;
+  margin-left: var(--side);
 }
 
-section {
+/* The app fills the window: map in the middle, panel on the right */
+#app {
+  display: grid;
+  grid-template-columns: 59fr 41fr;
+  height: 100vh;
+  height: 100svh;
+}
+
+.map-area {
+  position: relative;
+  min-width: 0;
+  background: var(--sea);
+}
+
+#panel {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 7vh clamp(1.5rem, 3vw, 3rem) 3rem;
+  background: var(--panel);
+}
+
+#panel h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+#panel h2:focus {
+  outline: none;
+}
+
+.note {
+  margin-top: 0.5rem;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* The answers, further down the page */
+.answers {
+  max-width: 58rem;
+  padding: 0 clamp(1.5rem, 5vw, 5rem) 20vh;
+}
+
+.answers section {
   padding-top: 7rem;
 }
 
-#what {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 100vh;
-  min-height: 100svh;
-  padding-top: 11rem;
+.answers section > .button {
+  margin-top: 1.5rem;
 }
 
 h1 {
@@ -265,10 +310,6 @@ h2 {
 
 .button.second:hover {
   border-color: var(--link);
-}
-
-#what .button {
-  margin-top: 3.5rem;
 }
 
 .plain {
@@ -355,30 +396,13 @@ h2 {
   }
 }
 
-/* The web app: a card resting on the gradient */
-.flight {
-  position: relative;
-  isolation: isolate;
-  margin-top: 1.25rem;
-  padding: 1.5rem;
-  border-radius: 1.75rem;
-}
-
-.gradient {
+/* Behind the phone among the demonstrations */
+.demo .gradient {
   position: absolute;
   z-index: -1;
   inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
+  max-width: none;
   background: linear-gradient(170deg, #E6E6E6 25%, #DFDEE8 55%, #CDC8EF 80%, #B7AFF5);
-}
-
-[data-theme="dark"] .gradient::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #453A8C;
-  mix-blend-mode: multiply;
 }
 
 #wave {
@@ -393,10 +417,8 @@ h2 {
   opacity: 1;
 }
 
-.sheet-card {
-  padding: 2rem;
-  border-radius: 1.25rem;
-  background: var(--paper);
+#finder {
+  margin: 1.25rem 0 3rem;
 }
 
 .ends {
@@ -496,7 +518,7 @@ legend {
 
 fieldset {
   min-width: 0;
-  margin: 1.75rem 0;
+  margin: 1.25rem 0;
   padding: 0;
   border: 0;
 }
@@ -504,8 +526,8 @@ fieldset {
 #likes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.625rem;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
 }
 
 #likes label {
@@ -522,11 +544,11 @@ fieldset {
 
 #likes span {
   display: block;
-  padding: 0.375rem 0.875rem;
+  padding: 0.25rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 2rem;
   background: var(--field);
-  font-size: 1rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   transition: background-color 0.2s, color 0.2s;
 }
@@ -551,25 +573,12 @@ fieldset {
   color: #FF9C86;
 }
 
-.examples {
-  margin-top: 1.25rem;
-  color: var(--quiet);
-  font-size: 1rem;
-}
-
-.examples button {
-  color: var(--link);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 0.2em;
-}
-
-#searching {
+[data-view="searching"] {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 1.25rem;
-  min-height: 24rem;
+  min-height: 70%;
   color: var(--link);
   text-align: center;
 }
@@ -594,42 +603,118 @@ fieldset {
   }
 }
 
-.trip-head {
+/* Back to where you came from */
+.back-row {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.trip-head h3 {
-  font-size: clamp(1.625rem, 3vw, 2.25rem);
-  line-height: 1.2;
-}
-
-.trip-head h3:focus {
-  outline: none;
-}
-
-.trip-head button {
-  flex: none;
-  font-size: 1rem;
-}
-
-#trip-facts {
-  margin-top: 0.5rem;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  margin: -0.75rem 0 0.5rem -0.375rem;
   color: var(--quiet);
   font-size: 1rem;
 }
 
+.back-row:hover {
+  color: var(--text);
+}
+
+.back-row svg,
+#bookmark svg,
+.zoom svg {
+  width: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back-row svg {
+  width: 1.125rem;
+}
+
 /* The route map */
 #map {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: 24rem;
-  margin-top: 1.25rem;
+  height: 100%;
   overflow: hidden;
-  border-radius: 1rem;
-  background: var(--sea);
+  cursor: grab;
+}
+
+#map.dragging {
+  cursor: grabbing;
+}
+
+/* Before a flight is picked */
+#map.globe {
+  cursor: default;
+}
+
+#map .water {
+  fill: color-mix(in srgb, var(--sea) 82%, #FFF);
+}
+
+[data-theme="dark"] #map .water {
+  fill: #2B2836;
+}
+
+#map .grid {
+  fill: none;
+  stroke: var(--land);
+  stroke-width: 0.6;
+  opacity: 0.6;
+}
+
+#map .arc {
+  cursor: pointer;
+}
+
+#map .arc path {
+  fill: none;
+  stroke: var(--link);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke-width 0.2s, opacity 0.2s;
+}
+
+#map .arc .reach {
+  stroke-width: 18;
+  opacity: 0;
+}
+
+#map .arc .dot {
+  fill: var(--link);
+  stroke: none;
+}
+
+#map .arc.on .route,
+#map .arc:hover .route {
+  stroke-width: 4.5;
+}
+
+.zoom {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  display: grid;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--paper);
+  box-shadow: 0 0.125rem 0.75rem rgb(49 49 49 / 0.16);
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.zoom button + button {
+  border-top: 1px solid var(--line);
 }
 
 #map .land {
@@ -707,6 +792,21 @@ fieldset {
   display: inline;
 }
 
+#map .active circle {
+  fill: var(--purple);
+  stroke: #FFF;
+  stroke-width: 2.5;
+}
+
+#map .active text {
+  display: none;
+}
+
+#map .active use {
+  display: inline;
+  stroke-width: 1.8;
+}
+
 /* The blue dot for your own position, as on Apple's maps */
 #map .here {
   pointer-events: none;
@@ -722,7 +822,12 @@ fieldset {
 }
 
 .fly-bar {
-  margin-top: 1rem;
+  position: absolute;
+  inset: auto 1.25rem 1.25rem;
+  padding: 1rem 1.25rem 1.25rem;
+  border-radius: 1.25rem;
+  background: var(--paper);
+  box-shadow: 0 0.25rem 1.5rem rgb(49 49 49 / 0.18);
 }
 
 #next {
@@ -744,12 +849,6 @@ fieldset {
   margin-top: 0.5rem;
 }
 
-#path-note {
-  margin-top: 0.75rem;
-  color: var(--quiet);
-  font-size: 0.9375rem;
-}
-
 #by-number {
   margin-bottom: 1rem;
 }
@@ -760,185 +859,133 @@ fieldset {
   font-size: 1rem;
 }
 
-#gps,
-#missing,
-#ocean {
-  margin-top: 1rem;
+#gps {
+  margin-top: 0.75rem;
   color: var(--quiet);
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
-/* The itinerary */
-.stops {
-  margin-top: 1.5rem;
+/* Lists: flights to browse, places on the way, bookmarks */
+.rows {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
   padding: 0;
   list-style: none;
 }
 
-.stops li {
-  position: relative;
-}
-
-.stops button {
+.rows button {
   display: grid;
-  grid-template-columns: 3rem 1fr auto;
-  column-gap: 1rem;
-  align-items: center;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  column-gap: 0.875rem;
   width: 100%;
-  padding: 0.625rem 0.5rem;
-  border-radius: 0.75rem;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.875rem;
+  background: var(--paper);
   text-align: left;
+  transition: border-color 0.2s;
 }
 
-.stops button:hover {
-  background: color-mix(in srgb, var(--purple) 9%, transparent);
+#flights button {
+  grid-template-columns: minmax(0, 1fr);
+  padding-left: 1rem;
 }
 
-.stops svg {
+.rows button:hover,
+.rows .next button {
+  border-color: var(--link);
+}
+
+.rows svg {
   grid-row: 1 / 3;
-  width: 3rem;
-  height: 3rem;
-  padding: 0.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.4375rem;
   border-radius: 50%;
-  background: var(--field);
+  background: var(--panel);
   color: var(--link);
 }
 
-/* The route, dotted from one stop to the next */
-#stops li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  bottom: -0.375rem;
-  left: calc(2rem - 1px);
-  height: 0.75rem;
-  border-left: 2px dotted var(--link);
-}
-
-.stops strong {
-  align-self: end;
+.rows strong {
   font-family: var(--heading);
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   font-weight: 400;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
-.stops em {
-  grid-column: 2;
-  align-self: start;
+.rows em {
+  display: -webkit-box;
+  overflow: hidden;
   color: var(--quiet);
   font-size: 0.9375rem;
   font-style: normal;
-  line-height: 1.4;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.stops .when {
-  grid-row: 1 / 3;
+.rows svg ~ em {
+  grid-column: 2 / 4;
+}
+
+.rows .when {
+  grid-row: 1;
   grid-column: 3;
   color: var(--quiet);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+  line-height: 1.75;
 }
 
-.stops .open svg {
+.rows .open svg {
   background: var(--purple);
   color: #FFF;
 }
 
-.stops .open .when {
+.rows .open .when {
   color: var(--link);
 }
 
-/* Reading a place */
-dialog {
-  width: min(38rem, 100vw - 2rem);
-  max-width: none;
-  max-height: min(52rem, 100dvh - 3rem);
-  margin: auto;
-  padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 0;
-  border-radius: 1.5rem;
-  background: var(--paper);
-  color: var(--text);
+#path-note {
+  margin-top: 1.25rem;
 }
 
-dialog::backdrop {
-  background: rgb(30 27 42 / 0.5);
-}
-
-.reader-bar {
-  position: sticky;
-  z-index: 1;
-  top: 0;
+/* One place: a large picture, then the text around a small one */
+.place-bar {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.25rem;
-  background: var(--paper);
+  align-items: flex-start;
 }
 
-.reader-bar button {
+#bookmark {
   display: flex;
   align-items: center;
   gap: 0.375rem;
   min-height: 2.75rem;
+  margin-top: -0.75rem;
   color: var(--link);
-}
-
-.reader-bar .close {
-  justify-content: center;
-  width: 2.75rem;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  color: var(--text);
-}
-
-.reader-bar svg {
-  width: 1.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  font-size: 1rem;
 }
 
 #bookmark[aria-pressed="true"] svg {
   fill: currentColor;
 }
 
-#place-photo {
-  display: block;
-  width: 100%;
-  height: 18rem;
-  object-fit: cover;
-}
-
-.reader-text {
-  padding: 1.5rem 2rem 2rem;
-}
-
-#place-stamp svg {
-  display: block;
-  width: 4rem;
-  height: 4rem;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  border-radius: 50%;
-  background: var(--purple);
-  color: #FFF;
-}
-
-.reader-text h3 {
+#panel #place-name {
   font-size: 2.25rem;
   line-height: 1.15;
 }
 
-#place-about,
-#shelf-empty {
-  margin-top: 0.375rem;
-  color: var(--quiet);
-  font-size: 1rem;
+#place-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  margin-top: 1.25rem;
+  border-radius: 1rem;
+  background: var(--sea);
+  object-fit: cover;
 }
 
 #lock {
@@ -946,7 +993,7 @@ dialog::backdrop {
   align-items: center;
   gap: 0.625rem;
   width: fit-content;
-  margin-top: 1.25rem;
+  margin-top: 1rem;
   padding: 0.5rem 1rem;
   border: 1px solid var(--line);
   border-radius: 0.625rem;
@@ -964,28 +1011,47 @@ dialog::backdrop {
 }
 
 #place-text {
+  display: flow-root;
   margin-top: 1.25rem;
   font-family: var(--heading);
-  font-size: 1.3125rem;
-  line-height: 1.55;
+  font-size: 1.25rem;
+  line-height: 1.5;
 }
 
 #place-text p + p {
-  margin-top: 1em;
+  margin-top: 0.9em;
 }
 
-/* The large first letter, as in a storybook */
-#place-text.unlocked p:first-child::first-letter {
+.corner {
   float: left;
-  margin: 0.06em 0.08em 0 0;
-  font-size: 3.6em;
-  line-height: 0.8;
+  width: 38%;
+  max-width: 11rem;
+  aspect-ratio: 6 / 5;
+  margin: 0.375rem 1rem 0.5rem 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--purple);
+  color: #FFF;
+}
+
+.corner svg,
+.corner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.corner svg {
+  padding: 14%;
+}
+
+.corner img {
+  background: var(--sea);
+  object-fit: cover;
 }
 
 #source {
-  margin-top: 1.5rem;
-  color: var(--quiet);
-  font-size: 0.9375rem;
+  margin-top: 1.25rem;
 }
 
 #source a {
@@ -995,7 +1061,7 @@ dialog::backdrop {
 .turn {
   display: flex;
   justify-content: space-between;
-  margin-top: 1.5rem;
+  margin-top: 1rem;
 }
 
 .turn button {
@@ -1047,11 +1113,12 @@ dialog::backdrop {
 
 /* The demonstrations. They keep their own light colors in dark mode. */
 .demo {
+  position: relative;
   isolation: isolate;
   display: grid;
   align-items: center;
-  margin-top: 2rem;
-  padding: 2.5rem 2rem;
+  margin-top: 1rem;
+  padding: 2.5rem 1.5rem;
   overflow: hidden;
   border-radius: 1.75rem;
   background: var(--lavender);
@@ -1061,7 +1128,23 @@ dialog::backdrop {
 .demos {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
+  gap: 3rem 1.5rem;
+  margin-top: 3rem;
+}
+
+.demos article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.demos article > .demo {
+  flex: 1;
+}
+
+.demos article > p {
+  margin-top: 0.25rem;
+  font-size: 1.0625rem;
 }
 
 .demo > * {
@@ -2133,8 +2216,16 @@ details p {
   margin-bottom: 0;
 }
 
-/* On narrower screens the questions become a row along the top */
-@media (max-width: 1000px) {
+/* On a phone: the questions along the top, then the map, then the panel */
+@media (max-width: 900px) {
+  :root {
+    --side: 0;
+  }
+
+  html {
+    scroll-padding-top: 4rem;
+  }
+
   .side {
     position: sticky;
     inset: 0 0 auto;
@@ -2142,31 +2233,24 @@ details p {
     grid-template-columns: 1fr auto;
     align-items: center;
     width: auto;
-    padding: 0.625rem 1.25rem 0;
+    padding: 0.5rem 1.25rem 0;
     background: var(--paper);
   }
 
   .side nav {
     grid-row: 2;
     grid-column: 1 / 3;
-    min-width: 0;
-    margin: 0 -1.25rem;
-    border-bottom: 1px solid var(--line);
+    margin: 0;
   }
 
   .side ul {
-    position: relative;
     display: flex;
     gap: 1.5rem;
-    padding: 0 1.25rem;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   .side nav a {
     min-height: 2.75rem;
     font-size: 1.125rem;
-    white-space: nowrap;
   }
 
   .side nav [aria-current] {
@@ -2186,38 +2270,69 @@ details p {
     font-size: 1.125rem;
   }
 
-  html {
-    scroll-padding-top: 5.5rem;
-  }
-
   main {
-    width: auto;
-    max-width: 48rem;
-    margin: 0 auto;
-    padding: 0 1.25rem 6rem;
+    margin: 0;
   }
 
-  section {
-    padding-top: 3.5rem;
+  #app {
+    display: block;
+    height: auto;
   }
 
-  #what {
-    min-height: 0;
-    padding-top: 3rem;
+  #map {
+    position: static;
+    height: 44vh;
+    height: 44svh;
   }
 
-  h1 {
-    margin-bottom: 2.5rem;
+  .fly-bar {
+    position: static;
+    padding: 0.875rem 1.25rem 1.125rem;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* While choosing a flight the map can be smaller */
+  #app[data-showing="start"] #map {
+    height: 34vh;
+    height: 34svh;
+  }
+
+  #panel {
+    padding: 1.75rem 1.25rem 2.5rem;
+    overflow: visible;
+  }
+
+  [data-view="searching"] {
+    min-height: 18rem;
+  }
+
+  .answers {
+    padding: 0 1.25rem 5rem;
+  }
+
+  .answers section {
+    padding-top: 4rem;
   }
 }
 
 @media (max-width: 700px) {
-  /* One phrase per line */
+  .columns,
+  .demos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columns {
+    gap: 1rem;
+  }
+
   h1 {
+    margin-bottom: 2.5rem;
     font-size: clamp(2.25rem, 11vw, 4rem);
     line-height: 1.15;
   }
 
+  /* One phrase per line */
   h1 span {
     display: block;
   }
@@ -2230,40 +2345,24 @@ details p {
     margin-right: -0.302em;
   }
 
-  #what .button {
-    margin-top: 2rem;
+  .fly-buttons {
+    gap: 0.5rem;
   }
 
-  .columns,
-  .demos {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+  .fly-buttons .button {
+    flex: 1 1 auto;
+    padding-inline: 0.5rem;
+    font-size: 1rem;
+    white-space: nowrap;
   }
 
-  .demo {
-    padding: 2rem 1.25rem;
-    border-radius: 1.5rem;
+  #notice {
+    top: max(1rem, env(safe-area-inset-top));
   }
+}
 
-  .demo.tall {
-    padding-bottom: 0;
-  }
-
-  .demos .demo + .demo {
-    margin-top: 0;
-  }
-
-  .flight {
-    margin-inline: -0.5rem;
-    padding: 0.625rem;
-    border-radius: 1.5rem;
-  }
-
-  .sheet-card {
-    padding: 1.25rem;
-    border-radius: 1rem;
-  }
-
+/* Between a phone and a laptop there is no room for the two airports side by side */
+@media (max-width: 1250px) {
   .ends {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5rem;
@@ -2289,44 +2388,5 @@ details p {
     right: auto;
     left: 0;
     width: calc(100% + 3.25rem);
-  }
-
-  #map {
-    height: 19rem;
-  }
-
-  .fly-buttons {
-    gap: 0.5rem;
-  }
-
-  .fly-buttons .button {
-    flex: 1 1 auto;
-    padding-inline: 0.5rem;
-    font-size: 1rem;
-    white-space: nowrap;
-  }
-
-  /* The story fills the phone */
-  dialog {
-    width: 100vw;
-    height: 100dvh;
-    max-height: none;
-    border-radius: 0;
-  }
-
-  .reader-bar {
-    padding-top: max(0.75rem, env(safe-area-inset-top));
-  }
-
-  .reader-text {
-    padding: 1.25rem 1.25rem 2rem;
-  }
-
-  #place-photo {
-    height: 15rem;
-  }
-
-  #notice {
-    top: max(1rem, env(safe-area-inset-top));
   }
 }

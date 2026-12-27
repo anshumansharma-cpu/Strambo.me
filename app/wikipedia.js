@@ -24,6 +24,28 @@ export async function addStories(places) {
   return places.filter((place) => !place.long).length
 }
 
+/** A second photo for each place, from further down its article. The first may be the only one. */
+export async function addSecondPhotos(places) {
+  const waiting = places.filter((place) => place.long && place.photo2 === undefined)
+  const next = async () => {
+    for (let place; (place = waiting.shift());) {
+      try {
+        const response = await fetch(`https://en.wikipedia.org/api/rest_v1/page/media-list/${encodeURIComponent(place.title.replaceAll(' ', '_'))}`, { signal: AbortSignal.timeout(12000) })
+        if (response.status === 429) return // enough for now, the rest can wait for another visit
+        if (!response.ok) continue
+        const { items = [] } = await response.json()
+        const photo = items.find(({ type, title, srcset }) => type === 'image' && srcset?.length && /\.jpe?g$/i.test(title)
+          && !/map|mapa|karte|locat|flag|coat|logo|portrait|plan/i.test(title) && !place.photo?.includes(fileName(srcset[0].src)))
+        place.photo2 = photo ? new URL(photo.srcset[0].src, 'https://en.wikipedia.org').href : null
+      } catch { return }
+    }
+  }
+  await Promise.all([next(), next(), next()])
+}
+
+// The part of a photo's address that stays the same in every size, such as /4/49/The_Temple.jpg/
+const fileName = (address) => address.match(/\/thumb(\/\w\/\w\w\/[^/]+)\//)?.[1] ?? address
+
 async function fetchPages(titles) {
   const query = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '2', redirects: '1', origin: '*',

@@ -2,7 +2,7 @@
 
 The Strambo web app: type in a flight, see the places below it, and read each story as you pass over. Plain HTML, CSS and JavaScript with no build step, served by GitHub Pages from `main`.
 
-- `index.html`, `style.css`: the page, with the questions on the left and an answer or demonstration for each
+- `index.html`, `style.css`: the page. The first screen is the questions on the left, the map, and a panel that shows the flight form, the list of places or one place. The answers and demonstrations are below it
 - `app/`: the web app (`app.js` runs it, `worker.js` picks the places, `map.js` draws the route, `wikipedia.js` fetches the stories)
 - `flight-service/`: the small service that holds the FlightAware key and gives the path a flight really flew
 - `data/`: airports (OurAirports), 148,509 places (Wikidata), country outlines (Natural Earth), the doodle stamps

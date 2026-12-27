@@ -1,11 +1,15 @@
 // Strambo's flight service. It keeps the FlightAware key out of the website and answers one question:
 //   GET /?flight=ME213          the path that flight flew last
 //   GET /?from=OLBA&to=LSGG     the path the last flight between two airports flew (ICAO codes)
+//   GET /?current=1             a few long flights that are in the air now
 // Answer: { flight, from, to, date, source: 'flown' | 'filed', minutes, path: [[lon, lat], ...] }
 const API = 'https://aeroapi.flightaware.com/aeroapi'
-const COST = { flight: 0.005, pair: 0.05, track: 0.012, route: 0.01 } // dollars a call, from FlightAware's price list
+const COST = { flight: 0.005, pair: 0.05, departures: 0.005, track: 0.012, route: 0.01 } // dollars a call, from FlightAware's price list
 const KEEP_SECONDS = 12 * 3600
 const DAY = 86400e3
+const WINDOW = 3 * 3600e3 // the list of current flights is looked up again this often
+// Busy airports where long flights leave from, by the time of day (UTC) they do
+const HUBS = ['EGLL', 'OMDB', 'VIDP', 'WSSS', 'EDDF', 'EGLL', 'LFPG', 'KJFK']
 const STEP_KM = 8 // plenty for a map, and small enough to keep on a phone
 
 class Problem extends Error {
@@ -26,6 +30,7 @@ export default {
     if (!env.AEROAPI_KEY) return answer({ error: 'The FlightAware key is missing' }, 500)
 
     try {
+      if (new URL(request.url).searchParams.has('current')) return answer(await currentFlights(env, ctx))
       const query = readQuery(new URL(request.url).searchParams)
       // The same question again within half a day costs nothing
       const cacheKey = new Request(`https://cache.strambo/${query.flight ?? `${query.from}-${query.to}`}`)
@@ -51,6 +56,24 @@ function readQuery(params) {
   const [from, to] = ['from', 'to'].map((name) => params.get(name)?.toUpperCase())
   if (![from, to].every((code) => /^[A-Z0-9]{3,4}$/.test(code ?? ''))) throw new Problem(400, 'Give a flight number or two airports')
   return { from, to }
+}
+
+async function currentFlights(env, ctx) {
+  const part = Math.floor(Date.now() / WINDOW)
+  const cacheKey = new Request(`https://cache.strambo/current-${part}`)
+  const kept = await caches.default.match(cacheKey)
+  let flights = kept && (await kept.json()).flights
+  if (!flights) {
+    const { departures = [] } = await callApi(`/airports/${HUBS[part % HUBS.length]}/flights/departures?type=Airline`, COST.departures, env)
+    const seen = new Set()
+    flights = departures
+      .map((f) => ({ flight: f.ident_iata, from: f.origin?.code_iata, to: f.destination?.code_iata, off: f.actual_off, on: f.estimated_on ?? f.scheduled_on, cancelled: f.cancelled }))
+      // Long enough to still be flying when the next person looks, and each destination once
+      .filter((f) => f.flight && f.from && f.to && f.off && !f.cancelled && Date.parse(f.on) - Date.parse(f.off) > 4 * 3600e3 && !seen.has(f.to) && seen.add(f.to))
+      .slice(0, 6)
+    ctx.waitUntil(caches.default.put(cacheKey, Response.json({ flights }, { headers: { 'Cache-Control': `max-age=${WINDOW / 1000}` } })))
+  }
+  return { flights: flights.filter((f) => Date.parse(f.on) > Date.now()) }
 }
 
 async function lookUp(query, env) {

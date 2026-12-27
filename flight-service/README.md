@@ -6,4 +6,4 @@ A small Cloudflare Worker that holds the FlightAware AeroAPI key and gives stram
 
 After it is deployed, put its address in `SERVICE` in `app/flights.js`.
 
-It only answers strambo.me, keeps each answer for 12 hours, and stops for the month at `MONTHLY_BUDGET_USD`. A flight number costs about $0.017 to look up and a pair of airports about $0.062.
+It only answers strambo.me, keeps each answer for 12 hours, and stops for the month at `MONTHLY_BUDGET_USD`. A flight number costs about $0.017 to look up and a pair of airports about $0.062. The list of current flights is looked up at most every three hours, for $0.005.

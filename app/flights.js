@@ -10,3 +10,10 @@ export async function realPath(query) {
   if (response.status === 404 || response.status === 400) return null
   throw new Error(answer.error)
 }
+
+/** Airline flights that are in the air now: [{ flight, from, to, off, on }], with IATA codes and times */
+export async function currentFlights() {
+  if (!SERVICE) return []
+  const response = await fetch(`${SERVICE}/?current=1`, { signal: AbortSignal.timeout(20000) })
+  return response.ok ? (await response.json()).flights : []
+}

@@ -2,7 +2,7 @@
   "name": "Strambo",
   "short_name": "Strambo",
   "description": "Every flight passes over something remarkable",
-  "start_url": "./#try",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FBFAF4",
