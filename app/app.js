@@ -3,7 +3,7 @@ import { airport, airportPicker } from './airports.js'
 import { RouteMap } from './map.js'
 import { addStories, addSecondPhotos } from './wikipedia.js'
 import { tripLine, cumulativeKm, haversineKm, locateOnLine } from './geo.js'
-import { SERVICE, realPath, currentFlights } from './flights.js'
+import { SERVICE, realPath, currentFlights, flightOptions, airlineName } from './flights.js'
 import { LIKES } from './likes.js'
 
 const OPENS_KM = 20 // a story opens this far ahead of the place
@@ -20,6 +20,7 @@ const store = {
 
 let trip = null
 let km = 0
+let minute = 0 // of the trip
 let mode = 'still' // 'still', 'preview' or 'flying'
 let saved = store.get('saved', [])
 let shown = null // the place in the panel
@@ -48,10 +49,20 @@ function stamp(name) {
   svg.append(use)
   return svg
 }
-const minutesFor = (distance) => Math.round(distance / speed())
 const flightMinutes = (distance) => Math.round(distance / 14 + 30) // about 840 km/h, plus climb and descent
-const airMinutes = () => trip.minutes ?? flightMinutes(trip.km)
-const speed = () => trip.km / airMinutes() // km a minute, over the whole flight
+
+// How the kilometres and the minutes of a trip go together: [km, minute] pairs. A change of planes is
+// two pairs with the same kilometre.
+const times = () => trip.times ?? [[0, 0], [trip.km, trip.minutes ?? flightMinutes(trip.km)]]
+const airMinutes = () => times().at(-1)[1] - (trip.stop?.wait ?? 0)
+function between(pairs, value, x, y) {
+  const i = Math.max(1, pairs.findIndex((pair, n) => n && pair[x] >= value))
+  const [a, b] = [pairs[i - 1], pairs[i]]
+  return a[y] + ((b[y] - a[y]) * (Math.min(value, b[x]) - a[x])) / (b[x] - a[x] || 1)
+}
+const minuteAt = (position) => between(times(), position, 0, 1)
+const kmAt = (time) => (time >= times().at(-1)[1] ? trip.km : between(times(), time, 1, 0))
+const minutesUntil = (position) => Math.round(minuteAt(position) - minute)
 function duration(minutes) {
   if (minutes < 60) return `${Math.max(1, minutes)}\u00A0min`
   const rest = minutes % 60
@@ -86,7 +97,7 @@ form.addEventListener('submit', (event) => {
     to.input.reportValidity()
     return
   }
-  find(from.value, to.value, likes())
+  pickFlight(from.value, to.value)
 })
 
 $('swap').addEventListener('click', () => {
@@ -96,7 +107,7 @@ $('swap').addEventListener('click', () => {
 })
 
 /* Browsing: flights in the air right now when the flight service is on, otherwise a few to try */
-const ROUTES = ['BEY-GVA', 'LHR-IST', 'LAX-JFK', 'DEL-LHR', 'CAI-FCO', 'LIM-GRU']
+const ROUTES = ['BEY-GVA', 'LHR-IST', 'LAX-JFK', 'DEL-SFO', 'CAI-FCO', 'LIM-GRU']
 
 function listFlights(flights) {
   $('flights').replaceChildren(...flights.map((flight, i) => {
@@ -119,7 +130,7 @@ async function browse() {
     const distance = Math.round(haversineKm(a.coord, b.coord))
     return {
       from: a, to: b, note: `${distance.toLocaleString('en')} km, about ${duration(flightMinutes(distance))}`,
-      open: () => { from.set(a); to.set(b); find(a, b, likes()) },
+      open: () => { from.set(a); to.set(b); pickFlight(a, b) },
     }
   }))
   if (!browsing.length) listFlights(examples)
@@ -141,7 +152,8 @@ const likes = () => new FormData(form).getAll('like')
 $('run-example').addEventListener('click', async () => {
   scrollTo({ top: 0 })
   const [a, b] = await Promise.all(['LHR', 'IST'].map(airport))
-  if (await find(a, b, likes())) $('play').click()
+  const flight = await realPath({ flight: 'TK1980', from: 'LHR', to: 'IST' }).catch(() => null)
+  if (await find(a, b, likes(), flight)) $('play').click()
 })
 
 let worker
@@ -199,12 +211,6 @@ async function find(a, b, likes, flight = null) {
   scrollTo({ top: 0 }) // on a phone the map is above the panel
   $('progress').textContent = 'Loading the places…'
   try {
-    if (SERVICE && !flight) {
-      $('progress').textContent = 'Finding the path planes fly…'
-      // Without an answer the shortest path has to do
-      flight = await realPath({ from: a.icao, to: b.icao }).catch((error) => console.warn(error.message)) ?? null
-      if (turn !== search) return
-    }
     const path = flight?.path ?? null
     const wait = new Promise((resolve) => setTimeout(resolve, 1600)) // long enough to read
     const result = await choose({ from: a.coord, to: b.coord, path, likes }, (count) => {
@@ -216,6 +222,7 @@ async function find(a, b, likes, flight = null) {
     await addStories(result.places)
     if (turn !== search) return
     trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), reached: 0 }
+    if (flight?.legs) planStop(flight)
     km = 0
     store.set('trip', trip)
     history.replaceState(null, '', `?from=${a.code}&to=${b.code}`)
@@ -231,20 +238,92 @@ async function find(a, b, likes, flight = null) {
   }
 }
 
-/** What the panel shows: 'start', 'searching', 'trip', 'place' or 'shelf' */
+/* Two airports: list the flights between them, and look up the path of the one you pick */
+const clockTime = (time, zone) => new Date(time).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit', timeZone: zone ?? 'UTC' })
+const dayIn = (time, zone) => Date.parse(new Date(time).toLocaleDateString('en-CA', { timeZone: zone ?? 'UTC' })) / 86400e3
+
+let choices = [] // the flights on the list
+async function pickFlight(a, b) {
+  const turn = ++search
+  stop()
+  say('')
+  scrollTo({ top: 0 })
+  stage('searching')
+  $('progress').textContent = 'Finding the flights…'
+  const found = await flightOptions(a, b).catch((error) => { console.warn(error.message); return [] })
+  const options = await Promise.all(found.map(async (option) => ({
+    ...option, from: a, to: b,
+    via: option.segments[1] && await airport(option.segments[0].to),
+    names: await Promise.all(option.segments.map((s) => airlineName(s.airline))),
+  })))
+  if (turn !== search) return
+  choices = options.filter((option) => option.segments.length === 1 || option.via)
+  // Without a list the shortest path has to do
+  if (!choices.length) return find(a, b, likes())
+
+  for (const option of choices) option.open = () => follow(option)
+  $('options-title').textContent = `${a.city} to ${b.city}`
+  $('options').replaceChildren(...choices.map((option, i) => {
+    const [first, last] = [option.segments[0], option.segments.at(-1)]
+    const days = dayIn(last.in, last.zones[1]) - dayIn(first.out, first.zones[0])
+    const button = make('button', { type: 'button' },
+      make('strong', { textContent: [...new Set(option.names)].join(' and ') }),
+      make('span', { className: 'when', textContent: duration(option.minutes) }),
+      make('em', { textContent: `${clockTime(first.out, first.zones[0])} to ${clockTime(last.in, last.zones[1])}${days ? ` (${days > 0 ? '+' : ''}${days} day${days > 1 ? 's' : ''})` : ''}` }),
+      make('em', { textContent: `${option.segments.map((s) => s.flight).join(', ')} · ${option.via ? `${duration(option.wait)} in ${option.via.city}` : 'Nonstop'}` }))
+    button.addEventListener('click', option.open)
+    for (const type of ['pointerenter', 'focus']) button.addEventListener(type, () => map.highlight(i))
+    for (const type of ['pointerleave', 'blur']) button.addEventListener(type, () => map.highlight(-1))
+    return make('li', {}, button)
+  }))
+  history.replaceState(null, '', `?from=${a.code}&to=${b.code}`)
+  stage('options')
+  $('options-title').focus({ preventScroll: true })
+}
+
+$('shortest').addEventListener('click', () => find(from.value ?? choices[0].from, to.value ?? choices[0].to, likes()))
+
+/** Puts the paths of an option's flights together into one trip */
+async function follow(option) {
+  const turn = ++search
+  stage('searching')
+  $('progress').textContent = option.via ? 'Finding the paths these planes fly…' : 'Finding the path this plane flies…'
+  const paths = await Promise.all(option.segments.map((s) => realPath({ flight: s.flight, from: s.from, to: s.to }).catch((error) => console.warn(error.message))))
+  if (turn !== search) return
+  const number = option.segments.map((s, i) => `${option.names[i]} ${s.flight}`).join(', then ')
+  if (!option.via) return find(option.from, option.to, likes(), { ...(paths[0] ?? { minutes: option.minutes }), flight: number })
+  const stops = [option.from, option.via, option.to]
+  const lines = paths.map((path, i) => tripLine({ from: stops[i].coord, to: stops[i + 1].coord, path: path?.path }))
+  return find(option.from, option.to, likes(), {
+    flight: number,
+    path: lines.flat(),
+    legs: option.segments.map((s, i) => ({ number: s.flight, known: Boolean(paths[i]), minutes: paths[i]?.minutes ?? s.minutes, km: cumulativeKm(lines[i]).at(-1) })),
+    stop: { airport: option.via, wait: option.wait },
+  })
+}
+
+function planStop({ legs, stop }) {
+  const at = legs[0].km
+  trip.legs = legs
+  trip.stop = { ...stop, at }
+  trip.times = [[0, 0], [at, legs[0].minutes], [at, legs[0].minutes + stop.wait], [trip.km, legs[0].minutes + stop.wait + legs[1].minutes]]
+}
+
+/** What the panel shows: 'start', 'searching', 'options', 'trip', 'place' or 'shelf' */
 const scrolled = {}
 function stage(name) {
   scrolled[view] = $('panel').scrollTop
   const before = view
   view = name === 'form' ? 'start' : name
   for (const part of document.querySelectorAll('[data-view]')) part.hidden = part.dataset.view !== view
-  const onFlight = Boolean(trip) && view !== 'start' && view !== 'searching'
+  const onFlight = Boolean(trip) && !['start', 'searching', 'options'].includes(view)
   document.querySelector('.fly-bar').hidden = !onFlight
   document.querySelector('.zoom').hidden = !onFlight
   $('app').dataset.showing = view
   // Going back to the list keeps your place in it
   $('panel').scrollTop = view === 'trip' && before === 'place' ? scrolled.trip : 0
   if (view === 'start') map.browse(browsing)
+  if (view === 'options') map.browse(choices)
   fitMap()
 }
 
@@ -255,10 +334,20 @@ function fitMap() {
 }
 addEventListener('resize', fitMap)
 
+// From a flight you picked, back goes to the others on the list
+const others = () => choices.some((option) => option.from.code === trip?.from.code && option.to.code === trip?.to.code)
 $('new-flight').addEventListener('click', () => {
+  const list = others()
   stop()
   trip = null
   store.set('trip', null)
+  if (list) return stage('options')
+  history.replaceState(null, '', location.pathname)
+  stage('form')
+})
+
+$('options-back').addEventListener('click', () => {
+  choices = []
   history.replaceState(null, '', location.pathname)
   stage('form')
 })
@@ -269,7 +358,10 @@ $('zoom-out').addEventListener('click', () => map.zoom(1 / 1.8))
 /* The flight */
 function showTrip() {
   stage('trip')
+  $('new-flight-text').textContent = others() ? 'Other flights' : 'New flight'
   $('trip-title').textContent = `${trip.from.city} to ${trip.to.city}`
+  $('trip-flight').textContent = trip.number ? trip.number + '.' : ''
+  $('trip-flight').hidden = !trip.number
   $('trip-facts').textContent = `${trip.km.toLocaleString('en')} km, about ${duration(airMinutes())} in the air. ` +
     `${trip.places.length} places picked from ${trip.nearby.toLocaleString('en')} near your route.`
   $('path-note').textContent = pathNote()
@@ -282,6 +374,10 @@ function showTrip() {
     button.addEventListener('click', () => { fromShelf = false; openPlace(place) })
     return make('li', { value: i + 1 }, button)
   }))
+  if (trip.stop) {
+    const after = trip.places.findIndex((place) => place.at > trip.stop.at)
+    $('stops').insertBefore(make('li', { className: 'change', textContent: `Change planes in ${trip.stop.airport.city}, ${duration(trip.stop.wait)}` }), $('stops').children[after] ?? null)
+  }
   storiesMissing()
   map.show(trip)
   moveTo(km)
@@ -289,6 +385,13 @@ function showTrip() {
 
 function pathNote() {
   if (!trip.path) return 'The line is the shortest path. Real flights bend around weather and traffic.'
+  if (trip.legs) {
+    const [known, unknown] = [true, false].map((is) => trip.legs.filter((leg) => leg.known === is).map((leg) => leg.number).join(' and '))
+    return [
+      known && `The line follows the paths planes really take, from recent flights of ${known}. Yours may differ a little. Flight data from FlightAware.`,
+      unknown && `We have no path for ${unknown}, so that part is the shortest way.`,
+    ].filter(Boolean).join(' ')
+  }
   const day = new Date(trip.flown + 'T12:00:00Z').toLocaleDateString('en', { day: 'numeric', month: 'long', timeZone: 'UTC' })
   // Far from land nothing tracks the plane, which leaves a long gap
   const gap = trip.path.slice(1).some((point, i) => haversineKm(trip.path[i], point) > 400)
@@ -319,21 +422,22 @@ $('download').addEventListener('click', async () => {
   morePhotos(trip)
 })
 
-function moveTo(next) {
+function moveTo(next, time) {
   km = Math.max(0, Math.min(trip.km, next))
+  minute = time ?? minuteAt(km)
   trip.reached = Math.max(trip.reached, km)
   map.move(km, trip.reached + OPENS_KM)
   $('position').value = km
   $('position').setAttribute('aria-valuetext', `${Math.round(km)} of ${trip.km} km`)
   const ahead = trip.places.find((place) => place.at > km)
-  const left = ahead && minutesFor(ahead.at - km)
+  const left = ahead && minutesUntil(ahead.at)
   $('next').textContent = ahead ? `Next: ${ahead.name}, ${where(ahead)}, in ${duration(left)}` : `Next: ${trip.to.city}`
-  ;[...$('stops').children].forEach((item, i) => {
+  ;[...$('stops').querySelectorAll('li:not(.change)')].forEach((item, i) => {
     const place = trip.places[i]
     const open = opened(place)
     item.classList.toggle('open', open)
     item.classList.toggle('next', place === ahead)
-    const when = open ? 'Read' : duration(minutesFor(place.at - OPENS_KM - km))
+    const when = open ? 'Read' : duration(minutesUntil(place.at - OPENS_KM))
     const label = item.querySelector('.when')
     if (label.textContent !== when) label.textContent = when
   })
@@ -394,7 +498,8 @@ function fly({ aboard = true } = {}) {
   buttons()
   $('gps').textContent = aboard ? 'Going by the clock. If we are off, drag the slider to where you are.' : `About where ${trip.number} is right now.`
   const tick = () => {
-    moveTo(trip.flight.km + ((Date.now() - trip.flight.time) / 60000) * speed())
+    const time = minuteAt(trip.flight.km) + (Date.now() - trip.flight.time) / 60000
+    moveTo(kmAt(time), time)
     tell()
   }
   tick()
@@ -412,6 +517,8 @@ function fly({ aboard = true } = {}) {
       return
     }
     $('gps').textContent = 'Following your location.'
+    // While you change planes the clock keeps count of the wait
+    if (trip.stop && km === trip.stop.at && Math.abs(at.alongKm - km) < 15) return
     correct(at.alongKm)
     tick()
   }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 })
@@ -526,7 +633,7 @@ function fillPlace(place) {
 }
 
 function lockTime(place) {
-  $('lock-time').textContent = `The full story opens in ${duration(minutesFor(Math.max(0, place.at - OPENS_KM - km)))}`
+  $('lock-time').textContent = `The full story opens in ${duration(minutesUntil(place.at - OPENS_KM))}`
 }
 
 $('place-photo').addEventListener('error', () => { $('place-photo').hidden = true })
@@ -599,6 +706,8 @@ async function keepPhoto(cache, url) {
 }
 
 if ('serviceWorker' in navigator) {
+  // A new version of the site took over: start again with all of its files
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true })
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => {
     // The fonts load before the service worker does, so hand them over once
     const fonts = performance.getEntriesByType('resource').map((r) => r.name).filter((url) => /fonts\.g(oogleapis|static)\.com/.test(url))
@@ -629,6 +738,6 @@ if (last?.places && (!link.has('from') || (link.get('from') === last.from.code &
     if (!a || !b || a.code === b.code) return
     from.set(a)
     to.set(b)
-    find(a, b, [])
+    pickFlight(a, b)
   }).catch(() => {})
 }

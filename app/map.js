@@ -24,7 +24,7 @@ const text = (words, attributes) => {
   element.textContent = words
   return element
 }
-const arc = ({ from, to }) => ({ type: 'LineString', coordinates: [from.coord, to.coord] })
+const arc = ({ from, via, to }) => ({ type: 'LineString', coordinates: [from, via, to].filter(Boolean).map((airport) => airport.coord) })
 
 export class RouteMap {
   constructor(svg, { onPlace, onFlight }) {
@@ -103,7 +103,7 @@ export class RouteMap {
     this.arcs = this.flights.map((flight) => {
       const d = path(arc(flight)) ?? ''
       const group = draw('g', { class: 'arc' }, draw('path', { class: 'reach', d }), draw('path', { class: 'route', d }))
-      for (const end of [flight.from, flight.to]) {
+      for (const end of [flight.from, flight.via, flight.to].filter(Boolean)) {
         const dot = path({ type: 'Point', coordinates: end.coord })
         if (dot) group.append(draw('path', { class: 'dot', d: dot }))
       }
@@ -134,7 +134,7 @@ export class RouteMap {
     this.path = path
 
     const land = draw('g')
-    const ends = [[trip.from, line[0]], [trip.to, line.at(-1)]].map(([airport, coord]) => {
+    const ends = [[trip.from, line[0]], ...(trip.stop ? [[trip.stop.airport, trip.stop.airport.coord]] : []), [trip.to, line.at(-1)]].map(([airport, coord]) => {
       const [x, y] = projection(coord)
       const low = y > (height - foot) / 2
       return draw('g', { class: 'end' }, draw('circle', { cx: x, cy: y, r: 4.5 }),

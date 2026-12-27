@@ -1,10 +1,13 @@
 // Strambo's flight service. It keeps the FlightAware key out of the website and answers one question:
 //   GET /?flight=ME213          the path that flight flew last
-//   GET /?from=OLBA&to=LSGG     the path the last flight between two airports flew (ICAO codes)
+//   GET /?flight=AI111&from=DEL&to=LHR   the same, for one leg of a flight that makes several
+//   GET /?options=1&from=VIDP&to=KSFO    the flights between two airports, nonstop and with one stop (ICAO codes)
 //   GET /?current=1             a few long flights that are in the air now
-// Answer: { flight, from, to, date, source: 'flown' | 'filed', minutes, path: [[lon, lat], ...] }
+// A path is { flight, from, to, date, source: 'flown' | 'filed', minutes, path: [[lon, lat], ...] }
 const API = 'https://aeroapi.flightaware.com/aeroapi'
 const COST = { flight: 0.005, pair: 0.05, departures: 0.005, track: 0.012, route: 0.01 } // dollars a call, from FlightAware's price list
+const OPTIONS = 12 // the longest list worth reading
+const SHORTEST_CHANGE = 45 // minutes
 const KEEP_SECONDS = 12 * 3600
 const DAY = 86400e3
 const WINDOW = 3 * 3600e3 // the list of current flights is looked up again this often
@@ -33,7 +36,7 @@ export default {
       if (new URL(request.url).searchParams.has('current')) return answer(await currentFlights(env, ctx))
       const query = readQuery(new URL(request.url).searchParams)
       // The same question again within half a day costs nothing
-      const cacheKey = new Request(`https://cache.strambo/${query.flight ?? `${query.from}-${query.to}`}`)
+      const cacheKey = new Request(`https://cache.strambo/${[query.options && 'options', query.flight, query.from, query.to].filter(Boolean).join('-')}`)
       const kept = await caches.default.match(cacheKey)
       if (kept) return answer(await kept.json())
       const found = await lookUp(query, env)
@@ -49,13 +52,50 @@ export default {
 
 function readQuery(params) {
   const flight = params.get('flight')?.toUpperCase().replace(/\s/g, '')
-  if (flight) {
-    if (!/^(?=.{0,2}[A-Z])[A-Z0-9]{2}[A-Z]?\d{1,4}[A-Z]?$/.test(flight)) throw new Problem(400, 'That is not a flight number')
-    return { flight }
+  const from = params.get('from')?.toUpperCase()
+  const to = params.get('to')?.toUpperCase()
+  if (params.has('options')) {
+    if (!/^[A-Z0-9]{4}$/.test(from) || !/^[A-Z0-9]{4}$/.test(to) || from === to) throw new Problem(400, 'Ask for two different airports')
+    return { options: true, from, to }
   }
-  const [from, to] = ['from', 'to'].map((name) => params.get(name)?.toUpperCase())
-  if (![from, to].every((code) => /^[A-Z0-9]{3,4}$/.test(code ?? ''))) throw new Problem(400, 'Give a flight number or two airports')
-  return { from, to }
+  if (!/^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/.test(flight ?? '')) throw new Problem(400, 'That is not a flight number')
+  if (!from || !to) return { flight }
+  if (!/^[A-Z0-9]{3}$/.test(from) || !/^[A-Z0-9]{3}$/.test(to)) throw new Problem(400, 'Those are not airports')
+  return { flight, from, to }
+}
+
+/** The flights between two airports. Each is a list of one or two segments, the quickest first and nonstop before that. */
+async function findOptions({ from, to }, env) {
+  const { flights = [] } = await callApi(`/airports/${from}/flights/to/${to}?type=Airline&max_pages=1`, COST.pair, env)
+  const minutes = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
+  const best = new Map()
+  for (const { segments = [] } of flights) {
+    if (!segments.length || segments.length > 2) continue
+    if (segments.some((s) => s.cancelled || s.diverted || !s.scheduled_out || !s.scheduled_in || !s.origin?.code_iata || !s.destination?.code_iata)) continue
+    const wait = segments[1] ? minutes(segments[0].scheduled_in, segments[1].scheduled_out) : null
+    if (wait !== null && wait < SHORTEST_CHANGE) continue
+    const option = {
+      minutes: minutes(segments[0].scheduled_out, segments.at(-1).scheduled_in),
+      wait,
+      segments: segments.map((s) => ({
+        flight: s.ident_iata ?? s.ident,
+        airline: s.operator_iata ?? s.operator,
+        from: s.origin.code_iata,
+        to: s.destination.code_iata,
+        out: s.scheduled_out,
+        in: s.scheduled_in,
+        zones: [s.origin.timezone, s.destination.timezone],
+        minutes: minutes(s.scheduled_out, s.scheduled_in),
+      })),
+    }
+    // The same flight on several days, or with several flights to change to, is listed once
+    const key = option.segments[0].flight + (wait === null ? '' : option.segments[0].to)
+    const other = best.get(key)
+    if (!other || (wait === null ? option.segments[0].out > other.segments[0].out : option.minutes < other.minutes)) best.set(key, option)
+  }
+  const options = [...best.values()].sort((a, b) => a.segments.length - b.segments.length || a.minutes - b.minutes).slice(0, OPTIONS)
+  if (!options.length) throw new Problem(404, 'No flights found')
+  return { options }
 }
 
 async function currentFlights(env, ctx) {
@@ -77,19 +117,14 @@ async function currentFlights(env, ctx) {
 }
 
 async function lookUp(query, env) {
+  if (query.options) return findOptions(query, env)
   const ask = (path, kind) => callApi(path, COST[kind], env)
   const now = Date.now()
   const at = (time) => new Date(time).toISOString().slice(0, 19) + 'Z'
 
-  let flights
-  if (query.flight) {
-    const range = `start=${at(now - 9 * DAY)}&end=${at(now + DAY)}`
-    flights = (await ask(`/flights/${query.flight}?ident_type=designator&${range}`, 'flight')).flights ?? []
-  } else {
-    const range = `type=Airline&start=${at(now - 5 * DAY)}&end=${at(now)}`
-    const trips = (await ask(`/airports/${query.from}/flights/to/${query.to}?connection=nonstop&${range}`, 'pair')).flights ?? []
-    flights = trips.map((trip) => trip.segments?.[0] ?? trip)
-  }
+  const range = `start=${at(now - 9 * DAY)}&end=${at(now + DAY)}`
+  let { flights = [] } = await ask(`/flights/${query.flight}?ident_type=designator&${range}`, 'flight')
+  if (query.from) flights = flights.filter((f) => f.origin?.code_iata === query.from && f.destination?.code_iata === query.to)
   flights = flights.filter((f) => !f.cancelled && !f.diverted && f.fa_flight_id && f.origin && f.destination)
   if (!flights.length) throw new Problem(404, 'No recent flight found')
 
@@ -140,7 +175,14 @@ async function callApi(path, cost, env) {
   const spent = Number(await env.BUDGET.get(month)) || 0
   if (spent + cost > Number(env.MONTHLY_BUDGET_USD)) throw new Problem(429, 'The flight lookups for this month are used up')
   await env.BUDGET.put(month, String(Math.round((spent + cost) * 1e4) / 1e4), { expirationTtl: 40 * 86400 })
-  const response = await fetch(API + path, { headers: { 'x-apikey': env.AEROAPI_KEY } })
+    .catch(() => {}) // two lookups in the same second: the next one counts again
+  let response
+  // The personal plan allows ten lookups a minute, so wait for a turn when they are used up
+  for (const wait of [0, 8, 14, 20]) {
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait * 1000))
+    response = await fetch(API + path, { headers: { 'x-apikey': env.AEROAPI_KEY } })
+    if (response.status !== 429) break
+  }
   if (response.status === 404 || response.status === 400) throw new Problem(404, 'No recent flight found')
   if (response.status === 401 || response.status === 403) throw new Problem(502, 'FlightAware did not accept the key')
   if (response.status === 429) throw new Problem(429, 'Too many lookups at once, try again in a minute')

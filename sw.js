@@ -1,12 +1,12 @@
 // Keeps Strambo working without wifi. Raise VERSION when the list of files changes.
-const VERSION = 'strambo-3'
+const VERSION = 'strambo-4'
 const KEEP = [VERSION, 'strambo-photos', 'strambo-fonts', 'strambo-data-2']
 const PAGE = ['./', 'app/app.js', 'app/airports.js', 'app/map.js', 'app/wikipedia.js', 'app/geo.js', 'app/flights.js', 'app/likes.js', 'app/score.js', 'app/classes.js', 'app/worker.js', 'vendor/geo-map.js', 'manifest.webmanifest', 'icon.png']
-const DATA = ['data/countries.json', 'data/doodles.svg', 'data/airports.json'] // the places join on your first search
+const DATA = ['data/countries.json', 'data/doodles.svg', 'data/airports.json', 'data/airlines.json'] // the places join on your first search
 
 self.addEventListener('install', (event) => {
   event.waitUntil(Promise.all([
-    caches.open(VERSION).then((cache) => cache.addAll(PAGE)),
+    caches.open(VERSION).then((cache) => cache.addAll(PAGE.map((file) => new Request(file, { cache: 'reload' })))),
     caches.open('strambo-data-2').then((cache) => cache.addAll(DATA)),
   ]).then(() => self.skipWaiting()))
 })
@@ -48,7 +48,8 @@ async function networkFirst(event) {
   const { request } = event
   const cache = await caches.open(VERSION)
   const key = request.mode === 'navigate' ? new URL('./', self.registration.scope).href : request.url
-  const fresh = fetch(request).then((response) => {
+  // Ask the server every time, or the browser could mix files of two versions of the site
+  const fresh = fetch(request.url, { cache: 'no-cache' }).then((response) => {
     if (response.ok && !response.redirected) keep(cache, key, response)
     return response
   })
