@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&family=Inter:wght@400;600&family=Poppins:wght@500&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -70,30 +70,34 @@
         <div data-view="start">
           <h2>Insert flight details</h2>
           <form id="finder" novalidate>
-            <div id="by-number" class="end" hidden>
-              <label for="number">Flight number</label>
-              <input id="number" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Such as ME213">
-              <p>Or pick your airports</p>
+            <div class="by" id="by" role="radiogroup" aria-label="Look up by">
+              <label><input type="radio" name="by" value="route" checked><span>Route</span></label>
+              <label><input type="radio" name="by" value="number"><span>Flight number</span></label>
             </div>
-            <div class="ends">
+            <div class="ends" id="by-route">
               <div class="end">
                 <label for="from">From</label>
-                <input id="from" type="text" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="City or airport">
+                <input id="from" type="text" role="combobox" aria-expanded="false" aria-controls="from-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Where from?">
+                <p class="picked" aria-hidden="true"><b></b><span></span></p>
                 <ul id="from-list" role="listbox" aria-label="Airports" hidden></ul>
               </div>
               <button type="button" id="swap" aria-label="Swap the airports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500H19M15 4.500L19 8.500L15 12.500M20 15.500H5M9 11.500L5 15.500L9 19.500"/></svg></button>
               <div class="end">
                 <label for="to">To</label>
-                <input id="to" type="text" role="combobox" aria-expanded="false" aria-controls="to-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="City or airport">
+                <input id="to" type="text" role="combobox" aria-expanded="false" aria-controls="to-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Where to?">
+                <p class="picked" aria-hidden="true"><b></b><span></span></p>
                 <ul id="to-list" role="listbox" aria-label="Airports" hidden></ul>
               </div>
             </div>
-            <fieldset>
-              <legend>Pick what you love, or leave it to us</legend>
-              <div id="likes"></div>
-            </fieldset>
+            <div class="ends" id="by-number" hidden>
+              <div class="end">
+                <label for="number">Flight number</label>
+                <input id="number" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ME213" aria-describedby="number-hint">
+                <p id="number-hint">It is on your boarding pass</p>
+              </div>
+            </div>
             <p id="problem" role="alert" hidden></p>
-            <button class="button" type="submit">See what is below</button>
+            <button class="button" type="submit">Find my flight</button>
           </form>
 
           <h2 id="browse-title">Browse flights</h2>
@@ -112,6 +116,17 @@
           <ul id="options" class="rows"></ul>
           <p class="note">Not here? <button type="button" id="shortest" class="plain">Use the shortest path</button></p>
         </div>
+
+        <form data-view="likes" id="taste" hidden>
+          <div class="place-bar">
+            <button type="button" class="back-row" id="likes-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg>Back</button>
+            <button type="button" id="skip">Skip</button>
+          </div>
+          <h2 id="likes-title" tabindex="-1">What do you love?</h2>
+          <p class="note">You don’t have to pick anything. Skip this and we will mix the best of everything on your route.</p>
+          <div id="likes" role="group" aria-labelledby="likes-title"></div>
+          <div class="done"><button class="button" type="submit" id="likes-done">Surprise me</button></div>
+        </form>
 
         <div data-view="trip" hidden>
           <button type="button" class="back-row" id="new-flight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg><span id="new-flight-text">New flight</span></button>

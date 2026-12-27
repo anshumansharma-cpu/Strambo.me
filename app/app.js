@@ -74,17 +74,32 @@ const kept = (place) => saved.some((s) => s.id === place.id)
 
 /* Finding the places */
 for (const [key, { label }] of Object.entries(LIKES)) {
-  const box = make('input', { type: 'checkbox', name: 'like', value: key })
+  const box = make('input', { type: 'checkbox', name: 'like', value: key, checked: store.get('likes', []).includes(key) })
   $('likes').append(make('label', {}, box, make('span', { textContent: label })))
 }
 
-$('by-number').hidden = !SERVICE
+const by = () => new FormData(form).get('by')
+$('by').hidden = !SERVICE
+function showBy() {
+  $('by-route').hidden = by() !== 'route'
+  $('by-number').hidden = by() !== 'number'
+}
+showBy() // some browsers bring back the last choice
+$('by').addEventListener('change', () => {
+  say('')
+  showBy()
+})
 $('number').addEventListener('input', () => $('number').setCustomValidity(''))
 
 form.addEventListener('submit', (event) => {
   event.preventDefault()
-  const number = SERVICE && $('number').value.toUpperCase().replace(/\s/g, '')
-  if (number) return findNumber(number)
+  if (by() === 'number') {
+    const number = $('number').value.toUpperCase().replace(/\s/g, '')
+    if (/^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/.test(number)) return findNumber(number)
+    $('number').setCustomValidity('Type the airline and the number, such as ME213')
+    $('number').reportValidity()
+    return
+  }
   for (const picker of [from, to]) {
     if (!picker.value) {
       picker.input.setCustomValidity('Pick an airport from the list')
@@ -147,13 +162,46 @@ async function browse() {
   listFlights(flights)
 }
 
-const likes = () => new FormData(form).getAll('like')
+/* What you love: a step of its own that you can skip. The paths load behind it. */
+const likes = () => new FormData($('taste')).getAll('like')
+let answer = () => {}
+let asked = null // the flight on the map meanwhile
+function askLikes(flight) {
+  asked = { open: () => {}, ...flight }
+  countLikes()
+  stage('likes')
+  $('likes-title').focus({ preventScroll: true })
+  return new Promise((resolve) => { answer = resolve })
+}
+function countLikes() {
+  const count = likes().length
+  $('likes-done').textContent = count ? `Show my places (${count} picked)` : 'Surprise me'
+}
+$('likes').addEventListener('change', countLikes)
+function doneLiking() {
+  store.set('likes', likes())
+  answer(likes())
+}
+$('taste').addEventListener('submit', (event) => {
+  event.preventDefault()
+  doneLiking()
+})
+$('skip').addEventListener('click', () => {
+  $('taste').reset()
+  for (const box of $('likes').querySelectorAll('input')) box.checked = false
+  doneLiking()
+})
+$('likes-back').addEventListener('click', () => {
+  search++ // whatever is loading is no longer wanted
+  stage(choices.length ? 'options' : 'form')
+})
+
 
 $('run-example').addEventListener('click', async () => {
   scrollTo({ top: 0 })
   const [a, b] = await Promise.all(['LHR', 'IST'].map(airport))
   const flight = await realPath({ flight: 'TK1980', from: 'LHR', to: 'IST' }).catch(() => null)
-  if (await find(a, b, likes(), flight)) $('play').click()
+  if (await find(a, b, [], flight)) $('play').click()
 })
 
 let worker
@@ -190,12 +238,15 @@ async function findNumber(number, progress) {
   if (turn !== search) return
   if (!a || !b) {
     stage('form')
-    say(navigator.onLine ? `We could not find a recent ${number}. Pick your two airports instead.` : 'You are offline. Look up your flight before you board.')
+    say(navigator.onLine ? `We could not find a recent ${number}. Try the route instead.` : 'You are offline. Look up your flight before you board.')
     return
   }
   from.set(a)
   to.set(b)
-  if (!(await find(a, b, likes(), flight)) || progress === undefined) return
+  choices = []
+  const liked = await askLikes({ from: a, to: b })
+  if (turn !== search) return
+  if (!(await find(a, b, liked, flight)) || progress === undefined) return
   // This one is in the air now, so join it where it is
   trip.told = []
   correct(trip.km * Math.min(1, Math.max(0, progress)))
@@ -259,7 +310,7 @@ async function pickFlight(a, b) {
   if (turn !== search) return
   choices = options.filter((option) => option.segments.length === 1 || option.via)
   // Without a list the shortest path has to do
-  if (!choices.length) return find(a, b, likes())
+  if (!choices.length) return shortest(a, b)
 
   for (const option of choices) option.open = () => follow(option)
   $('options-title').textContent = `${a.city} to ${b.city}`
@@ -281,20 +332,28 @@ async function pickFlight(a, b) {
   $('options-title').focus({ preventScroll: true })
 }
 
-$('shortest').addEventListener('click', () => find(from.value ?? choices[0].from, to.value ?? choices[0].to, likes()))
+async function shortest(a, b) {
+  const turn = ++search
+  const liked = await askLikes({ from: a, to: b })
+  if (turn === search) find(a, b, liked)
+}
+$('shortest').addEventListener('click', () => shortest(choices[0].from, choices[0].to))
 
 /** Puts the paths of an option's flights together into one trip */
 async function follow(option) {
   const turn = ++search
+  const loading = Promise.all(option.segments.map((s) => realPath({ flight: s.flight, from: s.from, to: s.to }).catch((error) => console.warn(error.message))))
+  const liked = await askLikes(option)
+  if (turn !== search) return
   stage('searching')
   $('progress').textContent = option.via ? 'Finding the paths these planes fly…' : 'Finding the path this plane flies…'
-  const paths = await Promise.all(option.segments.map((s) => realPath({ flight: s.flight, from: s.from, to: s.to }).catch((error) => console.warn(error.message))))
+  const paths = await loading
   if (turn !== search) return
   const number = option.segments.map((s, i) => `${option.names[i]} ${s.flight}`).join(', then ')
-  if (!option.via) return find(option.from, option.to, likes(), { ...(paths[0] ?? { minutes: option.minutes }), flight: number })
+  if (!option.via) return find(option.from, option.to, liked, { ...(paths[0] ?? { minutes: option.minutes }), flight: number })
   const stops = [option.from, option.via, option.to]
   const lines = paths.map((path, i) => tripLine({ from: stops[i].coord, to: stops[i + 1].coord, path: path?.path }))
-  return find(option.from, option.to, likes(), {
+  return find(option.from, option.to, liked, {
     flight: number,
     path: lines.flat(),
     legs: option.segments.map((s, i) => ({ number: s.flight, known: Boolean(paths[i]), minutes: paths[i]?.minutes ?? s.minutes, km: cumulativeKm(lines[i]).at(-1) })),
@@ -309,14 +368,14 @@ function planStop({ legs, stop }) {
   trip.times = [[0, 0], [at, legs[0].minutes], [at, legs[0].minutes + stop.wait], [trip.km, legs[0].minutes + stop.wait + legs[1].minutes]]
 }
 
-/** What the panel shows: 'start', 'searching', 'options', 'trip', 'place' or 'shelf' */
+/** What the panel shows: 'start', 'searching', 'options', 'likes', 'trip', 'place' or 'shelf' */
 const scrolled = {}
 function stage(name) {
   scrolled[view] = $('panel').scrollTop
   const before = view
   view = name === 'form' ? 'start' : name
   for (const part of document.querySelectorAll('[data-view]')) part.hidden = part.dataset.view !== view
-  const onFlight = Boolean(trip) && !['start', 'searching', 'options'].includes(view)
+  const onFlight = Boolean(trip) && !['start', 'searching', 'options', 'likes'].includes(view)
   document.querySelector('.fly-bar').hidden = !onFlight
   document.querySelector('.zoom').hidden = !onFlight
   $('app').dataset.showing = view
@@ -324,6 +383,7 @@ function stage(name) {
   $('panel').scrollTop = view === 'trip' && before === 'place' ? scrolled.trip : 0
   if (view === 'start') map.browse(browsing)
   if (view === 'options') map.browse(choices)
+  if (view === 'likes') map.browse([asked])
   fitMap()
 }
 

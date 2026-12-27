@@ -44,9 +44,14 @@ export function airportPicker(input) {
   const show = (a) => `${a.city} (${a.code})`
   const close = () => { list.hidden = true; active = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant') }
 
+  // The large code and the city lie over the box until you type again
+  const card = input.parentElement.querySelector('.picked')
   function set(a) {
     picked = a
     input.value = a ? show(a) : ''
+    input.classList.toggle('filled', Boolean(a))
+    card.firstElementChild.textContent = a?.code ?? ''
+    card.lastElementChild.textContent = a?.city ?? ''
     input.setCustomValidity('')
     close()
   }
@@ -85,7 +90,7 @@ export function airportPicker(input) {
   }
 
   input.addEventListener('focus', () => { load().catch(() => {}); input.select() })
-  input.addEventListener('input', () => { picked = null; input.setCustomValidity(''); open() })
+  input.addEventListener('input', () => { picked = null; input.classList.remove('filled'); input.setCustomValidity(''); open() })
   input.addEventListener('blur', () => {
     latest++
     if (!picked && !list.hidden && options.length) set(options[Math.max(0, active)])
