@@ -2,11 +2,13 @@
 import { airport, airportPicker } from './airports.js'
 import { RouteMap } from './map.js'
 import { addStories } from './wikipedia.js'
-import { greatCircle, cumulativeKm, locateOnLine } from './geo.js'
+import { tripLine, cumulativeKm, locateOnLine } from './geo.js'
+import { SERVICE, realPath } from './flights.js'
 import { LIKES } from './likes.js'
 
 const OPENS_KM = 20 // a story opens this far ahead of the place
 const NOTICE_KM = 60 // and a quiet notice says it is coming up this far ahead
+const PATH_DAYS = 30 // FlightAware's data may be kept this long
 const OFF_ROUTE_KM = 250 // farther than this from the route, the location is not from this flight
 const PREVIEW_SECONDS = 40
 
@@ -45,7 +47,8 @@ function stamp(name) {
 }
 const minutesFor = (distance) => Math.round(distance / speed())
 const flightMinutes = (distance) => Math.round(distance / 14 + 30) // about 840 km/h, plus climb and descent
-const speed = () => trip.km / flightMinutes(trip.km) // km a minute, over the whole flight
+const airMinutes = () => trip.minutes ?? flightMinutes(trip.km)
+const speed = () => trip.km / airMinutes() // km a minute, over the whole flight
 function duration(minutes) {
   if (minutes < 60) return `${Math.max(1, minutes)}\u00A0min`
   const rest = minutes % 60
@@ -61,8 +64,13 @@ for (const [key, { label }] of Object.entries(LIKES)) {
   $('likes').append(make('label', {}, box, make('span', { textContent: label })))
 }
 
+$('by-number').hidden = !SERVICE
+$('number').addEventListener('input', () => $('number').setCustomValidity(''))
+
 form.addEventListener('submit', (event) => {
   event.preventDefault()
+  const number = SERVICE && $('number').value.toUpperCase().replace(/\s/g, '')
+  if (number) return findNumber(number)
   for (const picker of [from, to]) {
     if (!picker.value) {
       picker.input.setCustomValidity('Pick an airport from the list')
@@ -112,15 +120,47 @@ function choose(request, onCount) {
 
 const say = (text) => { $('problem').textContent = text; $('problem').hidden = !text }
 
-async function find(a, b, likes) {
+/** Starts from a flight number: the path comes first, and it says which airports */
+async function findNumber(number) {
+  const turn = ++search
+  stop()
+  say('')
+  stage('searching')
+  $('progress').textContent = `Looking up ${number}…`
+  let flight = null
+  let a = null
+  let b = null
+  try {
+    flight = await realPath({ flight: number })
+    if (flight) [a, b] = await Promise.all([airport(flight.from), airport(flight.to)])
+  } catch (error) { console.warn(error.message) }
+  if (turn !== search) return
+  if (!a || !b) {
+    stage('form')
+    say(navigator.onLine ? `We could not find a recent ${number}. Pick your two airports instead.` : 'You are offline. Look up your flight before you board.')
+    return
+  }
+  from.set(a)
+  to.set(b)
+  find(a, b, new FormData(form).getAll('like'), flight)
+}
+
+async function find(a, b, likes, flight = null) {
   const turn = ++search
   stop()
   say('')
   stage('searching')
   $('progress').textContent = 'Loading the places…'
   try {
+    if (SERVICE && !flight) {
+      $('progress').textContent = 'Finding the path planes fly…'
+      // Without an answer the shortest path has to do
+      flight = await realPath({ from: a.icao, to: b.icao }).catch((error) => console.warn(error.message)) ?? null
+      if (turn !== search) return
+    }
+    const path = flight?.path ?? null
     const wait = new Promise((resolve) => setTimeout(resolve, 1600)) // long enough to read
-    const result = await choose({ from: a.coord, to: b.coord, likes }, (count) => {
+    const result = await choose({ from: a.coord, to: b.coord, path, likes }, (count) => {
       $('progress').textContent = `Sorting through ${count.toLocaleString('en')} places…`
     })
     await wait
@@ -128,7 +168,7 @@ async function find(a, b, likes) {
     $('progress').textContent = `Fetching ${result.places.length} stories…`
     await addStories(result.places)
     if (turn !== search) return
-    trip = { from: a, to: b, likes, ...result, reached: 0 }
+    trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), reached: 0 }
     km = 0
     store.set('trip', trip)
     history.replaceState(null, '', `?from=${a.code}&to=${b.code}#try`)
@@ -163,8 +203,9 @@ $('new-flight').addEventListener('click', () => {
 function showTrip() {
   stage('trip')
   $('trip-title').textContent = `${trip.from.city} to ${trip.to.city}`
-  $('trip-facts').textContent = `${trip.km.toLocaleString('en')} km, about ${duration(flightMinutes(trip.km))} in the air. ` +
+  $('trip-facts').textContent = `${trip.km.toLocaleString('en')} km, about ${duration(airMinutes())} in the air. ` +
     `${trip.places.length} places picked from ${trip.nearby.toLocaleString('en')} near your route.`
+  $('path-note').textContent = pathNote()
   $('ocean').hidden = longestGap() < 1500
   $('position').max = trip.km
   $('stops').replaceChildren(...trip.places.map((place, i) => {
@@ -177,6 +218,14 @@ function showTrip() {
   storiesMissing()
   map.show(trip)
   moveTo(km)
+}
+
+function pathNote() {
+  if (!trip.path) return 'The line is the shortest path. Real flights bend around weather and traffic.'
+  const day = new Date(trip.flown + 'T12:00:00Z').toLocaleDateString('en', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  return trip.source === 'flown'
+    ? `The line is the path ${trip.number} really flew on ${day}. Today’s may differ a little. Flight data from FlightAware.`
+    : `The line is the route planned for ${trip.number} on ${day}. Flight data from FlightAware.`
 }
 
 function longestGap() {
@@ -281,7 +330,7 @@ function fly() {
   tick()
   clock = setInterval(tick, 5000)
 
-  const line = greatCircle(trip.from.coord, trip.to.coord)
+  const line = tripLine({ from: trip.from.coord, to: trip.to.coord, path: trip.path })
   const cum = cumulativeKm(line)
   watch = navigator.geolocation?.watchPosition(({ coords, timestamp }) => {
     if (Date.now() - timestamp > 120000) return
@@ -442,7 +491,11 @@ if ('serviceWorker' in navigator) {
 /* Pick up where you left off */
 countSaved()
 buttons()
-const last = store.get('trip', null)
+let last = store.get('trip', null)
+if (last?.path && Date.now() - last.foundAt > PATH_DAYS * 86400e3) {
+  last = null
+  store.set('trip', null)
+}
 const link = new URLSearchParams(location.search)
 if (last?.places && (!link.has('from') || (link.get('from') === last.from.code && link.get('to') === last.to.code))) {
   trip = last

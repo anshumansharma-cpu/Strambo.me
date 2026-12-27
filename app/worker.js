@@ -1,7 +1,7 @@
 // Finds the places along a route, off the main thread so the page stays smooth.
-// In:  { from: [lon, lat], to: [lon, lat], likes: ['castles', ...] }
+// In:  { from: [lon, lat], to: [lon, lat], path: [[lon, lat], ...] or null, likes: ['castles', ...] }
 // Out: { count } once the places are loaded, then { places, km }, or { error }
-import { greatCircle, cumulativeKm, samplePoints, haversineKm, locateOnLine, simplify } from './geo.js'
+import { tripLine, cumulativeKm, samplePoints, haversineKm, locateOnLine, simplify } from './geo.js'
 import { scorePlace, selectPlaces, defaultLimit } from './score.js'
 import { LIKES, stampFor, kindOf } from './likes.js'
 
@@ -47,8 +47,8 @@ function near(line, grid) {
   return [...found.values()]
 }
 
-export function choose(from, to, likes, grid) {
-  const line = greatCircle(from, to)
+export function choose({ from, to, path, likes }, grid) {
+  const line = tripLine({ from, to, path })
   const cum = cumulativeKm(line)
   const routeKm = cum.at(-1)
   const thin = simplify(line, 0.5)
@@ -85,11 +85,11 @@ export function choose(from, to, likes, grid) {
   }
 }
 
-self.onmessage = async ({ data: { from, to, likes } }) => {
+self.onmessage = async ({ data }) => {
   try {
     const { grid, count } = await loadPlaces()
     self.postMessage({ count })
-    self.postMessage(choose(from, to, likes, grid))
+    self.postMessage(choose(data, grid))
   } catch (error) {
     self.postMessage({ error: String(error?.message ?? error) })
   }

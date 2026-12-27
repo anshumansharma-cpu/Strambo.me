@@ -5,9 +5,9 @@ const load = () => (airports ??= fetch(new URL('../data/airports.json', import.m
   return r.json()
 }).then((rows) => {
   const countries = new Intl.DisplayNames(['en'], { type: 'region' })
-  return rows.map(([code, city, name, country, lon, lat]) => {
+  return rows.map(([code, city, name, country, lon, lat, icao]) => {
     const town = city.replace(/\s*[(,].*$/, '') || name
-    return { code, city: town, name, country: countries.of(country) ?? country, coord: [lon, lat], find: plain(`${town} ${city} ${name}`) }
+    return { code, icao, city: town, name, country: countries.of(country) ?? country, coord: [lon, lat], find: plain(`${town} ${city} ${name}`) }
   })
 }).catch((error) => { airports = null; throw error }))
 

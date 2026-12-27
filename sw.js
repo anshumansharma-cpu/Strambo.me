@@ -1,13 +1,13 @@
 // Keeps Strambo working without wifi. Raise VERSION when the list of files changes.
-const VERSION = 'strambo-1'
-const KEEP = [VERSION, 'strambo-photos', 'strambo-fonts', 'strambo-data-1']
-const PAGE = ['./', 'app/app.js', 'app/airports.js', 'app/map.js', 'app/wikipedia.js', 'app/geo.js', 'app/likes.js', 'app/score.js', 'app/classes.js', 'app/worker.js', 'vendor/geo-map.js', 'manifest.webmanifest', 'icon.png']
+const VERSION = 'strambo-2'
+const KEEP = [VERSION, 'strambo-photos', 'strambo-fonts', 'strambo-data-2']
+const PAGE = ['./', 'app/app.js', 'app/airports.js', 'app/map.js', 'app/wikipedia.js', 'app/geo.js', 'app/flights.js', 'app/likes.js', 'app/score.js', 'app/classes.js', 'app/worker.js', 'vendor/geo-map.js', 'manifest.webmanifest', 'icon.png']
 const DATA = ['data/countries.json', 'data/doodles.svg', 'data/airports.json'] // the places join on your first search
 
 self.addEventListener('install', (event) => {
   event.waitUntil(Promise.all([
     caches.open(VERSION).then((cache) => cache.addAll(PAGE)),
-    caches.open('strambo-data-1').then((cache) => cache.addAll(DATA)),
+    caches.open('strambo-data-2').then((cache) => cache.addAll(DATA)),
   ]).then(() => self.skipWaiting()))
 })
 
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin === location.origin) {
-    event.respondWith(url.pathname.includes('/data/') ? cacheFirst(request, 'strambo-data-1') : networkFirst(event))
+    event.respondWith(url.pathname.includes('/data/') ? cacheFirst(request, 'strambo-data-2') : networkFirst(event))
   } else if (/^fonts\.g(oogleapis|static)\.com$/.test(url.hostname)) {
     event.respondWith(cacheFirst(request, 'strambo-fonts'))
   } else if (url.hostname.endsWith('.wikimedia.org')) {

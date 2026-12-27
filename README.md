@@ -4,6 +4,7 @@ The Strambo web app: type in a flight, see the places below it, and read each st
 
 - `index.html`, `style.css`: the page, with the questions on the left and an answer or demonstration for each
 - `app/`: the web app (`app.js` runs it, `worker.js` picks the places, `map.js` draws the route, `wikipedia.js` fetches the stories)
+- `flight-service/`: the small service that holds the FlightAware key and gives the path a flight really flew
 - `data/`: airports (OurAirports), 148,509 places (Wikidata), country outlines (Natural Earth), the doodle stamps
 - `vendor/geo-map.js`: d3-geo and topojson-client, bundled
 - `sw.js`: keeps the page and your flight working without wifi
@@ -21,4 +22,4 @@ Then open http://localhost:8000.
 ## Changing it
 
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
-- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-1` there when something in `data/` changes.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-2` there when something in `data/` changes.

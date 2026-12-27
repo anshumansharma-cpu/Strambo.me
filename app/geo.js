@@ -38,6 +38,16 @@ export function greatCircle(a, b, stepKm = 10) {
   return pts
 }
 
+/** The line of a trip: the path a plane flew when it is known, otherwise the shortest one. */
+export function tripLine({ from, to, path }) {
+  if (!path) return greatCircle(from, to)
+  // Run it from airport to airport, and fill the gaps where nothing tracked the plane
+  const stops = [...path]
+  if (haversineKm(from, stops[0]) > 3) stops.unshift(from)
+  if (haversineKm(stops.at(-1), to) > 3) stops.push(to)
+  return stops.slice(1).flatMap((stop, i) => greatCircle(stops[i], stop).slice(i ? 1 : 0))
+}
+
 export function cumulativeKm(line) {
   const acc = [0]
   for (let i = 1; i < line.length; i++) acc.push(acc[i - 1] + haversineKm(line[i - 1], line[i]))

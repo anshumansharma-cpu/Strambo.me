@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "strambo-flights",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // The only websites that may ask
+    "SITES": "https://strambo.me,https://www.strambo.me",
+    // FlightAware's personal plan includes $5 of use a month
+    "MONTHLY_BUDGET_USD": "4.5"
+  },
+  // Remembers what this month has cost
+  "kv_namespaces": [{ "binding": "BUDGET", "id": "strambo-budget" }]
+}

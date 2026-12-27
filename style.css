@@ -744,6 +744,22 @@ fieldset {
   margin-top: 0.5rem;
 }
 
+#path-note {
+  margin-top: 0.75rem;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+
+#by-number {
+  margin-bottom: 1rem;
+}
+
+#by-number p {
+  margin-top: 1rem;
+  color: var(--quiet);
+  font-size: 1rem;
+}
+
 #gps,
 #missing,
 #ocean {
