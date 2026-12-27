@@ -2,7 +2,7 @@
 import { airport, airportPicker } from './airports.js'
 import { RouteMap } from './map.js'
 import { addStories } from './wikipedia.js'
-import { tripLine, cumulativeKm, locateOnLine } from './geo.js'
+import { tripLine, cumulativeKm, haversineKm, locateOnLine } from './geo.js'
 import { SERVICE, realPath } from './flights.js'
 import { LIKES } from './likes.js'
 
@@ -223,8 +223,10 @@ function showTrip() {
 function pathNote() {
   if (!trip.path) return 'The line is the shortest path. Real flights bend around weather and traffic.'
   const day = new Date(trip.flown + 'T12:00:00Z').toLocaleDateString('en', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  // Far from land nothing tracks the plane, which leaves a long gap
+  const gap = trip.path.slice(1).some((point, i) => haversineKm(trip.path[i], point) > 400)
   return trip.source === 'flown'
-    ? `The line is the path ${trip.number} really flew on ${day}. Today’s may differ a little. Flight data from FlightAware.`
+    ? `The line is the path ${trip.number} really flew on ${day}. ${gap ? 'The longest straight stretch is an estimate, because nothing tracked the plane there. ' : ''}Today’s may differ a little. Flight data from FlightAware.`
     : `The line is the route planned for ${trip.number} on ${day}. Flight data from FlightAware.`
 }
 

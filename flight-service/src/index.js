@@ -63,7 +63,7 @@ async function lookUp(query, env) {
     const range = `start=${at(now - 9 * DAY)}&end=${at(now + DAY)}`
     flights = (await ask(`/flights/${query.flight}?ident_type=designator&${range}`, 'flight')).flights ?? []
   } else {
-    const range = `start=${at(now - 2 * DAY)}&end=${at(now)}`
+    const range = `type=Airline&start=${at(now - 5 * DAY)}&end=${at(now)}`
     const trips = (await ask(`/airports/${query.from}/flights/to/${query.to}?connection=nonstop&${range}`, 'pair')).flights ?? []
     flights = trips.map((trip) => trip.segments?.[0] ?? trip)
   }
