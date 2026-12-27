@@ -1,0 +1,15 @@
+// Deploys flight-service/ to Cloudflare on every push to main. The website itself is on GitHub Pages.
+{
+  "name": "strambo-me",
+  "main": "flight-service/src/index.js",
+  "workers_dev": true,
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // The only websites that may ask
+    "SITES": "https://strambo.me,https://www.strambo.me",
+    // FlightAware's personal plan includes $5 of use a month
+    "MONTHLY_BUDGET_USD": "4.5"
+  },
+  // Remembers what this month has cost. Cloudflare creates it on the first deploy.
+  "kv_namespaces": [{ "binding": "BUDGET" }]
+}

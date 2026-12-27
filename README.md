@@ -4,7 +4,7 @@ The Strambo web app: type in a flight, see the places below it, and read each st
 
 - `index.html`, `style.css`: the page. The first screen is the questions on the left, the map, and a panel that shows the flight form, the list of places or one place. The answers and demonstrations are below it
 - `app/`: the web app (`app.js` runs it, `worker.js` picks the places, `map.js` draws the route, `wikipedia.js` fetches the stories)
-- `flight-service/`: the small service that holds the FlightAware key and gives the path a flight really flew
+- `flight-service/`: the small service that holds the FlightAware key and gives the path a flight really flew; `wrangler.jsonc` is its Cloudflare setup
 - `data/`: airports (OurAirports), 148,509 places (Wikidata), country outlines (Natural Earth), the doodle stamps
 - `vendor/geo-map.js`: d3-geo and topojson-client, bundled
 - `sw.js`: keeps the page and your flight working without wifi
