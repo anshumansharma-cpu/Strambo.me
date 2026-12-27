@@ -1,0 +1,11 @@
+{
+  "name": "Strambo",
+  "short_name": "Strambo",
+  "description": "Every flight passes over something remarkable",
+  "start_url": "./#try",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBFAF4",
+  "theme_color": "#FBFAF4",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

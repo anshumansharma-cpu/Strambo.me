@@ -1,17 +1,24 @@
 # Strambo.me
 
-The Strambo website. One page of plain HTML and CSS, with no build step.
+The Strambo web app: type in a flight, see the places below it, and read each story as you pass over. Plain HTML, CSS and JavaScript with no build step, served by GitHub Pages from `main`.
 
-- `index.html`: the text on the page
-- `style.css`: colors, fonts and layout
+- `index.html`, `style.css`: the page, with the questions on the left and an answer or demonstration for each
+- `app/`: the web app (`app.js` runs it, `worker.js` picks the places, `map.js` draws the route, `wikipedia.js` fetches the stories)
+- `data/`: airports (OurAirports), 148,509 places (Wikidata), country outlines (Natural Earth), the doodle stamps
+- `vendor/geo-map.js`: d3-geo and topojson-client, bundled
+- `sw.js`: keeps the page and your flight working without wifi
 
 ## Preview
 
-Open `index.html` in a browser.
+The app needs a local server, so opening `index.html` from the folder is not enough:
 
-## Deploy with GitHub Pages
+```
+python3 -m http.server 8000
+```
 
-1. In this repository, open **Settings**, then **Pages**.
-2. Under **Branch**, choose `main` and `/ (root)`, then click **Save**.
+Then open http://localhost:8000.
 
-The site appears at https://anshumansharma-cpu.github.io/Strambo.me/ after a minute or two. Every later change to `main` updates it.
+## Changing it
+
+- Raise the number in `style.css?v=N` in `index.html` with every CSS change.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-1` there when something in `data/` changes.
