@@ -1,13 +1,14 @@
-// The Strambo web app: pick a flight, see what lies below it, read each story as you pass over
-import { airport, airportPicker } from './airports.js'
+// The Strambo web app: say where you are flying, see what lies below, and read about it
+import { airport } from './airports.js'
+import { askWhere } from './ask.js'
+import { startMaps } from './start.js'
 import { RouteMap } from './map.js'
 import { addStories, addSecondPhotos } from './wikipedia.js'
 import { tripLine, cumulativeKm, haversineKm, locateOnLine } from './geo.js'
-import { SERVICE, realPath, currentFlights, flightOptions, airlineName } from './flights.js'
+import { realPath, flightOptions, airlineName } from './flights.js'
 import { LIKES } from './likes.js'
 
-const OPENS_KM = 20 // a story opens this far ahead of the place
-const NOTICE_KM = 60 // and a quiet notice says it is coming up this far ahead
+const NOTICE_KM = 60 // a quiet notice says a place is coming up this far ahead
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
 const OFF_ROUTE_KM = 250 // farther than this from the route, the location is not from this flight
 const PREVIEW_SECONDS = 40
@@ -26,13 +27,10 @@ let saved = store.get('saved', [])
 let shown = null // the place in the panel
 let view = 'start' // what the panel shows
 let search = 0
-let fromShelf = false // whether the place was opened from the bookmarks
-let browsing = [] // the flights on the first list
+let origin = 'trip' // where the open place was opened from: 'trip', 'shelf' or 'start'
+let closeup = null // the large map on the first screen
 
-const form = $('finder')
-const from = airportPicker($('from'))
-const to = airportPicker($('to'))
-const map = new RouteMap($('map'), { onPlace: (place) => { fromShelf = false; openPlace(place) }, onFlight: (flight) => flight.open() })
+const map = new RouteMap($('map'), { onPlace: (place) => openPlace(place, 'trip'), onFlight: (flight) => flight.open() })
 
 /* Small helpers */
 const make = (tag, props = {}, ...children) => {
@@ -68,7 +66,6 @@ function duration(minutes) {
   const rest = minutes % 60
   return `${Math.floor(minutes / 60)}\u00A0h${rest ? `\u00A0${rest}\u00A0min` : ''}`
 }
-const opened = (place) => trip.reached >= place.at - OPENS_KM
 const where = (place) => (place.off < 3 ? 'right below you' : `${place.off} km to the ${place.side}`)
 const kept = (place) => saved.some((s) => s.id === place.id)
 
@@ -78,89 +75,7 @@ for (const [key, { label }] of Object.entries(LIKES)) {
   $('likes').append(make('label', {}, box, make('span', { textContent: label })))
 }
 
-const by = () => new FormData(form).get('by')
-$('by').hidden = !SERVICE
-function showBy() {
-  $('by-route').hidden = by() !== 'route'
-  $('by-number').hidden = by() !== 'number'
-}
-showBy() // some browsers bring back the last choice
-$('by').addEventListener('change', () => {
-  say('')
-  showBy()
-})
-$('number').addEventListener('input', () => $('number').setCustomValidity(''))
-
-form.addEventListener('submit', (event) => {
-  event.preventDefault()
-  if (by() === 'number') {
-    const number = $('number').value.toUpperCase().replace(/\s/g, '')
-    if (/^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/.test(number)) return findNumber(number)
-    $('number').setCustomValidity('Type the airline and the number, such as ME213')
-    $('number').reportValidity()
-    return
-  }
-  for (const picker of [from, to]) {
-    if (!picker.value) {
-      picker.input.setCustomValidity('Pick an airport from the list')
-      picker.input.reportValidity()
-      return
-    }
-  }
-  if (from.value.code === to.value.code) {
-    to.input.setCustomValidity('Pick somewhere else to land')
-    to.input.reportValidity()
-    return
-  }
-  pickFlight(from.value, to.value)
-})
-
-$('swap').addEventListener('click', () => {
-  const [a, b] = [from.value, to.value]
-  from.set(b)
-  to.set(a)
-})
-
-/* Browsing: flights in the air right now when the flight service is on, otherwise a few to try */
-const ROUTES = ['BEY-GVA', 'LHR-IST', 'LAX-JFK', 'DEL-SFO', 'CAI-FCO', 'LIM-GRU']
-
-function listFlights(flights) {
-  $('flights').replaceChildren(...flights.map((flight, i) => {
-    const button = make('button', { type: 'button' },
-      make('strong', { textContent: `${flight.from.city} to ${flight.to.city}` }), make('em', { textContent: flight.note }))
-    button.addEventListener('click', flight.open)
-    button.addEventListener('pointerenter', () => map.highlight(i))
-    button.addEventListener('focus', () => map.highlight(i))
-    button.addEventListener('pointerleave', () => map.highlight(-1))
-    button.addEventListener('blur', () => map.highlight(-1))
-    return make('li', {}, button)
-  }))
-  browsing = flights
-  if (view === 'start') map.browse(flights)
-}
-
-async function browse() {
-  const examples = await Promise.all(ROUTES.map(async (route) => {
-    const [a, b] = await Promise.all(route.split('-').map(airport))
-    const distance = Math.round(haversineKm(a.coord, b.coord))
-    return {
-      from: a, to: b, note: `${distance.toLocaleString('en')} km, about ${duration(flightMinutes(distance))}`,
-      open: () => { from.set(a); to.set(b); pickFlight(a, b) },
-    }
-  }))
-  if (!browsing.length) listFlights(examples)
-  const now = await currentFlights().catch(() => [])
-  const flights = (await Promise.all(now.map(async (f) => {
-    const [a, b] = await Promise.all([airport(f.from), airport(f.to)])
-    return a && b && {
-      from: a, to: b, note: `${f.flight}, lands in ${duration(Math.round((Date.parse(f.on) - Date.now()) / 60000))}`,
-      open: () => findNumber(f.flight, (Date.now() - Date.parse(f.off)) / (Date.parse(f.on) - Date.parse(f.off))),
-    }
-  }))).filter(Boolean)
-  if (flights.length < 3) return
-  $('browse-title').textContent = 'Browse current flights'
-  listFlights(flights)
-}
+const ask = askWhere($('finder'), { onRoute: pickFlight, onNumber: findNumber })
 
 /* What you love: a step of its own that you can skip. The paths load behind it. */
 const likes = () => new FormData($('taste')).getAll('like')
@@ -222,7 +137,7 @@ function choose(request, onCount) {
 const say = (text) => { $('problem').textContent = text; $('problem').hidden = !text }
 
 /** Starts from a flight number: the path comes first, and it says which airports */
-async function findNumber(number, progress) {
+async function findNumber(number) {
   const turn = ++search
   stop()
   say('')
@@ -238,19 +153,14 @@ async function findNumber(number, progress) {
   if (turn !== search) return
   if (!a || !b) {
     stage('form')
-    say(navigator.onLine ? `We could not find a recent ${number}. Try the route instead.` : 'You are offline. Look up your flight before you board.')
+    say(navigator.onLine ? `We could not find a recent ${number}. Try the two cities instead.` : 'You are offline. Look up your flight before you board.')
     return
   }
-  from.set(a)
-  to.set(b)
+  ask.set(a, b)
   choices = []
   const liked = await askLikes({ from: a, to: b })
   if (turn !== search) return
-  if (!(await find(a, b, liked, flight)) || progress === undefined) return
-  // This one is in the air now, so join it where it is
-  trip.told = []
-  correct(trip.km * Math.min(1, Math.max(0, progress)))
-  fly({ aboard: false })
+  find(a, b, liked, flight)
 }
 
 /** Finds the places for a flight and shows them. True when it worked. */
@@ -272,11 +182,12 @@ async function find(a, b, likes, flight = null) {
     $('progress').textContent = `Fetching ${result.places.length} stories…`
     await addStories(result.places)
     if (turn !== search) return
-    trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), reached: 0 }
+    trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), position: 0 }
     if (flight?.legs) planStop(flight)
     km = 0
     store.set('trip', trip)
     history.replaceState(null, '', `?from=${a.code}&to=${b.code}`)
+    $('resume').hidden = true
     showTrip()
     morePhotos(trip)
     $('trip-title').focus({ preventScroll: true })
@@ -375,13 +286,15 @@ function stage(name) {
   const before = view
   view = name === 'form' ? 'start' : name
   for (const part of document.querySelectorAll('[data-view]')) part.hidden = part.dataset.view !== view
-  const onFlight = Boolean(trip) && !['start', 'searching', 'options', 'likes'].includes(view)
+  const choosing = ['searching', 'options', 'likes'].includes(view)
+  const onFlight = Boolean(trip) && !choosing && view !== 'start'
   document.querySelector('.fly-bar').hidden = !onFlight
-  document.querySelector('.zoom').hidden = !onFlight
+  document.querySelector('.zoom').hidden = choosing
+  // Without a flight the map area shows the close-ups
+  $('app').dataset.map = onFlight || choosing ? 'route' : 'close'
   $('app').dataset.showing = view
   // Going back to the list keeps your place in it
   $('panel').scrollTop = view === 'trip' && before === 'place' ? scrolled.trip : 0
-  if (view === 'start') map.browse(browsing)
   if (view === 'options') map.browse(choices)
   if (view === 'likes') map.browse([asked])
   fitMap()
@@ -401,6 +314,7 @@ $('new-flight').addEventListener('click', () => {
   stop()
   trip = null
   store.set('trip', null)
+  $('resume').hidden = true
   if (list) return stage('options')
   history.replaceState(null, '', location.pathname)
   stage('form')
@@ -412,8 +326,9 @@ $('options-back').addEventListener('click', () => {
   stage('form')
 })
 
-$('zoom-in').addEventListener('click', () => map.zoom(1.8))
-$('zoom-out').addEventListener('click', () => map.zoom(1 / 1.8))
+const zoom = (factor) => ($('app').dataset.map === 'close' ? closeup : map)?.zoom(factor)
+$('zoom-in').addEventListener('click', () => zoom(1.8))
+$('zoom-out').addEventListener('click', () => zoom(1 / 1.8))
 
 /* The flight */
 function showTrip() {
@@ -431,7 +346,7 @@ function showTrip() {
     const button = make('button', { type: 'button' }, stamp(place.stamp),
       make('strong', { textContent: place.name }), make('em', { textContent: place.teaser || place.about || place.kind }),
       make('span', { className: 'when' }))
-    button.addEventListener('click', () => { fromShelf = false; openPlace(place) })
+    button.addEventListener('click', () => openPlace(place, 'trip'))
     return make('li', { value: i + 1 }, button)
   }))
   if (trip.stop) {
@@ -485,8 +400,8 @@ $('download').addEventListener('click', async () => {
 function moveTo(next, time) {
   km = Math.max(0, Math.min(trip.km, next))
   minute = time ?? minuteAt(km)
-  trip.reached = Math.max(trip.reached, km)
-  map.move(km, trip.reached + OPENS_KM)
+  trip.position = km
+  map.move(km)
   $('position').value = km
   $('position').setAttribute('aria-valuetext', `${Math.round(km)} of ${trip.km} km`)
   const ahead = trip.places.find((place) => place.at > km)
@@ -494,15 +409,12 @@ function moveTo(next, time) {
   $('next').textContent = ahead ? `Next: ${ahead.name}, ${where(ahead)}, in ${duration(left)}` : `Next: ${trip.to.city}`
   ;[...$('stops').querySelectorAll('li:not(.change)')].forEach((item, i) => {
     const place = trip.places[i]
-    const open = opened(place)
-    item.classList.toggle('open', open)
     item.classList.toggle('next', place === ahead)
-    const when = open ? 'Read' : duration(minutesUntil(place.at - OPENS_KM))
+    // How long after take-off you pass it, or how long from now once you are flying
+    const when = mode !== 'flying' ? `${duration(Math.round(minuteAt(place.at)))} in` : place.at > km ? `in ${duration(minutesUntil(place.at))}` : 'Passed'
     const label = item.querySelector('.when')
     if (label.textContent !== when) label.textContent = when
   })
-  if (view === 'place' && $('panel').dataset.open !== String(isOpen(shown))) fillPlace(shown)
-  else if (view === 'place' && !isOpen(shown)) lockTime(shown)
 }
 
 $('position').addEventListener('input', (event) => {
@@ -541,7 +453,6 @@ $('fly').addEventListener('click', () => {
     return
   }
   stop()
-  trip.reached = 0
   trip.told = []
   correct(0)
   fly()
@@ -612,7 +523,7 @@ function tell() {
   store.set('trip', trip)
   const notice = $('notice')
   $('notice-text').textContent = `${place.name} is coming up, ${where(place)}.`
-  notice.onclick = () => { notice.hidePopover?.(); fromShelf = false; openPlace(place) }
+  notice.onclick = () => { notice.hidePopover?.(); openPlace(place, 'trip') }
   notice.showPopover?.()
   clearTimeout(hush)
   hush = setTimeout(() => notice.matches(':popover-open') && notice.hidePopover(), 8000)
@@ -620,10 +531,8 @@ function tell() {
 
 /* Reading */
 const inTrip = (place) => trip?.places.some((p) => p.id === place.id)
-// What you bookmarked stays readable after the flight is gone
-const isOpen = (place) => (inTrip(place) ? opened(place) : true)
-
-function openPlace(place) {
+function openPlace(place, from = origin) {
+  origin = from
   if (mode === 'preview') stop()
   const again = view === 'place'
   fillPlace(place)
@@ -641,12 +550,22 @@ function toPanel() {
   if (innerWidth <= 900) scrollTo({ top: scrollY + top - document.querySelector('.side').offsetHeight })
 }
 
+/** A place from the close-ups on the first screen */
+async function readFeatured({ title, name, stamp, coord }) {
+  const place = { id: title, title, name, stamp, coord }
+  openPlace(place, 'start')
+  await addStories([place])
+  if (shown === place) fillPlace(place)
+  await addSecondPhotos([place])
+  if (shown === place && place.photo2) fillPlace(place)
+}
+
 function leavePlace() {
   if (view !== 'place') return
-  const back = fromShelf || !trip
   shown = null
   if (trip) map.focus(null)
-  if (back) showShelf()
+  if (origin === 'shelf') showShelf()
+  else if (!trip) stage('start')
   else {
     stage('trip')
     toPanel()
@@ -657,9 +576,7 @@ addEventListener('popstate', leavePlace)
 
 function fillPlace(place) {
   shown = place
-  const open = isOpen(place)
-  $('panel').dataset.open = String(open)
-  $('place-back-text').textContent = fromShelf ? 'Bookmarks' : 'All places'
+  $('place-back-text').textContent = { shelf: 'Bookmarks', trip: 'All places', start: 'Back' }[origin]
   $('place-name').textContent = place.name
   $('place-about').textContent = [place.about || place.kind, inTrip(place) && where(place)].filter(Boolean).join(' · ')
   const photo = $('place-photo')
@@ -668,7 +585,7 @@ function fillPlace(place) {
   else photo.removeAttribute('src')
   photo.alt = place.photo ? place.name : ''
 
-  const words = open ? place.long : place.teaser
+  const words = place.long || place.teaser
   const paragraphs = (words || 'This story has not downloaded yet. Go back to your flight and download it while you are online.').split(/\n+/)
   // A small picture sits in the corner of the text: a second photo, or the stamp until there is one
   const corner = make('div', { className: 'corner' }, stamp(place.stamp))
@@ -678,22 +595,16 @@ function fillPlace(place) {
     corner.replaceChildren(small)
   }
   $('place-text').replaceChildren(corner, ...paragraphs.map((p) => make('p', { textContent: p })))
-  $('lock').hidden = open
-  if (!open) lockTime(place)
   $('source').hidden = !place.long
   $('source-link').href = `https://en.wikipedia.org/wiki/${encodeURIComponent(place.title.replaceAll(' ', '_'))}`
 
-  const list = fromShelf ? saved : trip?.places ?? saved
+  const list = { shelf: saved, trip: trip?.places, start: [place] }[origin] ?? [place]
   const index = list.findIndex((p) => p.id === place.id)
   $('previous').disabled = index <= 0
   $('following').disabled = index < 0 || index >= list.length - 1
   $('previous').onclick = () => openPlace(list[index - 1])
   $('following').onclick = () => openPlace(list[index + 1])
   showKept()
-}
-
-function lockTime(place) {
-  $('lock-time').textContent = `The full story opens in ${duration(minutesUntil(place.at - OPENS_KM))}`
 }
 
 $('place-photo').addEventListener('error', () => { $('place-photo').hidden = true })
@@ -721,7 +632,7 @@ function showShelf() {
   $('shelf-list').replaceChildren(...saved.map((place) => {
     const button = make('button', { type: 'button' }, stamp(place.stamp),
       make('strong', { textContent: place.name }), make('em', { textContent: place.teaser || place.about || place.kind }))
-    button.addEventListener('click', () => { fromShelf = true; openPlace(place) })
+    button.addEventListener('click', () => openPlace(place, 'shelf'))
     return make('li', {}, button)
   }))
   shown = null
@@ -736,7 +647,6 @@ document.querySelector('.open-shelf').addEventListener('click', () => {
   $('shelf-title').focus({ preventScroll: true })
 })
 $('shelf-back').addEventListener('click', () => {
-  fromShelf = false
   stage(trip ? 'trip' : 'form')
 })
 
@@ -779,25 +689,42 @@ if ('serviceWorker' in navigator) {
 /* Pick up where you left off */
 countSaved()
 buttons()
-browse().catch((error) => console.warn('No flights to browse:', error.message))
+stage('start')
+startMaps({
+  onRead: (place) => readFeatured(place),
+  onFlight: async (shot) => {
+    const path = shot.path ?? await realPath({ flight: shot.flight.flight }).catch(() => null)
+    ask.set(shot.from, shot.to)
+    choices = []
+    find(shot.from, shot.to, [], path)
+  },
+}).then((big) => { closeup = big }).catch((error) => console.warn('No close-up maps:', error.message))
 let last = store.get('trip', null)
 if (last?.path && Date.now() - last.foundAt > PATH_DAYS * 86400e3) {
   last = null
   store.set('trip', null)
 }
 const link = new URLSearchParams(location.search)
-if (last?.places && (!link.has('from') || (link.get('from') === last.from.code && link.get('to') === last.to.code))) {
+function resume() {
   trip = last
-  km = trip.flight ? 0 : Math.min(trip.reached, trip.km)
-  from.set(trip.from)
-  to.set(trip.to)
+  km = trip.flight ? 0 : Math.min(trip.position ?? 0, trip.km)
+  ask.set(trip.from, trip.to)
+  history.replaceState(null, '', `?from=${trip.from.code}&to=${trip.to.code}`)
   showTrip()
   if (trip.flight) fly({ aboard: trip.flight.aboard ?? true })
+}
+if (last?.places && (last.flight || (link.get('from') === last.from.code && link.get('to') === last.to.code))) {
+  resume()
 } else if (link.has('from')) {
   Promise.all([airport(link.get('from')), airport(link.get('to'))]).then(([a, b]) => {
     if (!a || !b || a.code === b.code) return
-    from.set(a)
-    to.set(b)
+    ask.set(a, b)
     pickFlight(a, b)
   }).catch(() => {})
+}
+if (last?.places && !trip) {
+  // The first screen comes first, with a way back to the flight you looked up before
+  $('resume').textContent = `Back to your flight from ${last.from.city} to ${last.to.city}`
+  $('resume').hidden = false
+  $('resume').addEventListener('click', resume)
 }

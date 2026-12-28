@@ -1,5 +1,5 @@
-// The map. Before a flight is picked it is a globe with the flights you can browse.
-// After that it shows the route with a numbered stop for each place, and it can move in on one of them.
+// The map. While you choose a flight it is a globe with the flights on the list.
+// After that it shows the route with a stamp for each place, and it can move in on one of them.
 import { geoAzimuthalEquidistant, geoOrthographic, geoGraticule10, geoPath, feature, mesh } from '../vendor/geo-map.js'
 import { tripLine, cumulativeKm, pointAtKm } from './geo.js'
 
@@ -33,7 +33,6 @@ export class RouteMap {
     this.onFlight = onFlight
     this.flights = []
     this.km = 0
-    this.reached = 0
     let size = ''
     new ResizeObserver(() => {
       const now = `${svg.clientWidth} ${svg.clientHeight}`
@@ -143,12 +142,12 @@ export class RouteMap {
     const d = path(route) ?? ''
     this.flown = draw('path', { class: 'flown' })
     const size = width < 500 ? 7.5 : 10
-    this.pins = trip.places.map((place, i) => {
+    this.pins = trip.places.map((place) => {
       const active = place.id === this.active?.id
       const r = active ? size * 2 : size
       const [x, y] = projection(place.coord)
       const pin = draw('g', { class: active ? 'pin active' : 'pin', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` },
-        draw('circle', { r }), text(i + 1, { y: r * 0.38, 'font-size': r * 1.1 }),
+        draw('circle', { r }),
         draw('use', { href: `data/doodles.svg#${place.stamp}`, x: -r * 0.75, y: -r * 0.75, width: r * 1.5, height: r * 1.5 }))
       const title = draw('title')
       title.textContent = place.name
@@ -159,7 +158,7 @@ export class RouteMap {
     this.plane = draw('g', { class: 'here' }, draw('circle', { r: 9 }), draw('circle', { r: 6 }))
     const top = this.pins.filter((pin) => pin.classList.contains('active'))
     this.svg.replaceChildren(land, draw('path', { class: 'ahead', d }), this.flown, ...ends, ...this.pins.filter((pin) => !top.includes(pin)), this.plane, ...top)
-    this.move(this.km, this.reached)
+    this.move(this.km)
     this.#land(land, path)
   }
 
@@ -171,16 +170,14 @@ export class RouteMap {
     } catch { /* the route still shows without the land */ }
   }
 
-  move(km, reached = km) {
+  move(km) {
     this.km = km
-    this.reached = reached
     if (!this.pins) return
     const here = pointAtKm(this.line, km, this.cum)
     const [x, y] = this.projection(here)
     this.plane.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`)
     const behind = this.line.filter((_, i) => this.cum[i] < km)
     this.flown.setAttribute('d', this.path({ type: 'LineString', coordinates: [...behind, here] }) ?? '')
-    this.pins.forEach((pin, i) => pin.classList.toggle('passed', this.trip.places[i].at <= reached))
   }
 
   // Dragging with a mouse slides the drawing along, and it is drawn again where it is let go

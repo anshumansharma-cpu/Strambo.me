@@ -1,0 +1,14 @@
+// How the close-up maps on the first screen look. Open strambo.me/?tune to try values with sliders,
+// then copy them here.
+export const CLOSEUPS = {
+  // The large map
+  big: {
+    across: 45, // km from the left edge of the map to the right edge: smaller is closer
+    tilt: 45, // degrees: 0 looks straight down, 60 looks towards the horizon
+    turn: 0, // degrees: 0 has north at the top
+  },
+  // The three small maps below it
+  small: { across: 30, tilt: 30, turn: 0 },
+  relief: 0.5, // how strongly the hills are shaded, from 0 to 1
+  glide: 7, // seconds the plane takes to reach the place
+}

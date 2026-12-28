@@ -13,13 +13,6 @@ export async function realPath(query) {
   throw new Error(answer.error)
 }
 
-/** Airline flights that are in the air now: [{ flight, from, to, off, on }], with IATA codes and times */
-export async function currentFlights() {
-  if (!SERVICE) return []
-  const response = await fetch(`${SERVICE}/?current=1`, { signal: AbortSignal.timeout(PATIENCE) })
-  return response.ok ? (await response.json()).flights : []
-}
-
 /** The flights between two airports, nonstop first: [{ minutes, wait, segments: [{ flight, airline, from, to, out, in, zones, minutes }] }] */
 export async function flightOptions(from, to) {
   if (!SERVICE || !from.icao || !to.icao) return []
