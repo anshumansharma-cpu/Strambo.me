@@ -1,6 +1,7 @@
 // A map moved in close on one place, with the plane that passes over it
 import { cumulativeKm, locateOnLine, pointAtKm, bearingDeg } from './geo.js'
 import { CLOSEUPS } from './settings.js'
+import { planeLayer } from './plane.js'
 
 const VENDOR = new URL('../vendor/', import.meta.url)
 const REACH_KM = 600 // how much of the route is drawn to either side of the place
@@ -19,6 +20,13 @@ function loadLibrary() {
   library.catch(() => { library = null })
   return library
 }
+
+// The names on the planes are painted once, so the letters have to be there first
+let lettering
+const fonts = () => (lettering ??= Promise.race([
+  Promise.all(['600 20px Newsreader', '800 20px Nunito'].map((font) => document.fonts.load(font))),
+  new Promise((resolve) => setTimeout(resolve, 3000)),
+]).catch(() => {}))
 
 const dark = () => document.documentElement.dataset.theme === 'dark'
 const still = matchMedia('(prefers-reduced-motion: reduce)')
@@ -70,8 +78,6 @@ function line(points) {
   return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }
 }
 
-const PLANE = '<svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0-17C1.900-17 2.700-13.500 2.700-10.500V-5.500L17 4.200V8L2.700 3.800V11L6.700 14.200V17L0 15L-6.700 17V14.200L-2.700 11V3.800L-17 8V4.200L-2.700-5.500V-10.500C-2.700-13.500-1.900-17 0-17Z"/></svg>'
-
 export class Closeup {
   /** `size` is 'big' or 'small' */
   constructor(container, size) {
@@ -87,6 +93,7 @@ export class Closeup {
     const maplibre = await loadLibrary()
     if (!this.map) this.#start(maplibre)
     await this.ready
+    await fonts()
     if (this.shot !== shot) return
     this.#frame()
     this.pin.setLngLat(shot.place.coord)
@@ -105,6 +112,7 @@ export class Closeup {
       container: this.container, style: style(large), center: this.shot.place.coord, zoom: 8,
       interactive: large, scrollZoom: false, // the wheel scrolls the page
       dragPan: large && !touch, touchPitch: false, attributionControl: false, fadeDuration: 0, maxPitch: 70,
+      canvasContextAttributes: { antialias: true }, // smooth edges on the plane
     })
     if (large) this.map.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: HILLS }), 'top-left')
     // The credits fold up behind their (i) after a while
@@ -116,10 +124,7 @@ export class Closeup {
     pin.className = `close-pin ${this.size}`
     pin.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><use/></svg><span></span>'
     this.pin = new maplibre.Marker({ element: pin, anchor: 'center' }).setLngLat([0, 0])
-    const plane = document.createElement('div')
-    plane.className = `close-plane ${this.size}`
-    plane.innerHTML = PLANE
-    this.plane = new maplibre.Marker({ element: plane, anchor: 'center', rotationAlignment: 'map', pitchAlignment: 'map' })
+    this.maplibre = maplibre
   }
 
   // The place and the point where the plane passes both fit, however far apart they are
@@ -140,32 +145,44 @@ export class Closeup {
     this.map.jumpTo({ center: middle, zoom, pitch: tilt, bearing: turn, padding: { top: 0, left: 0, right: 0, bottom: foot } })
   }
 
+  // The airliner of this flight: the aircraft that really flew when the service knows it
+  #plane() {
+    const { flight, path } = this.shot
+    const look = { airline: flight.flight.slice(0, 2), aircraft: path?.aircraft ?? flight.aircraft, sheet: this.size === 'big' ? 2048 : 1024 }
+    const key = Object.values(look).join()
+    if (key === this.painted && this.map.getLayer('plane')) return
+    this.painted = key
+    if (this.map.getLayer('plane')) this.map.removeLayer('plane')
+    this.plane = planeLayer(this.maplibre, 'plane', look, () => CLOSEUPS[this.size].plane)
+    this.map.addLayer(this.plane)
+  }
+
   /** Draws the route, and flies the plane along it as far as the place */
   route(points) {
     cancelAnimationFrame(this.frame)
     this.shot.line = points
     if (!points) {
-      this.plane.remove()
+      this.plane?.set(null)
       for (const part of ['flown', 'ahead']) this.map.getSource(part)?.setData(line([]))
       return
     }
     const cum = cumulativeKm(points)
     const passes = locateOnLine(points, this.shot.place.coord, cum)
     // It stops just short of a place that lies right below, so that it does not cover it
-    const at = passes.alongKm - Math.max(0, this.km * 0.16 - passes.distanceKm)
+    const at = passes.alongKm - Math.max(0, this.km * (CLOSEUPS[this.size].plane * 0.5 + 0.09 + (this.size === 'big' ? 28 : 16) / this.container.clientWidth) - passes.distanceKm)
     const near = points.filter((_, i) => Math.abs(cum[i] - at) < REACH_KM)
     const kms = cum.filter((km) => Math.abs(km - at) < REACH_KM)
     const start = at - this.km * 0.8
     const move = (km) => {
       const here = pointAtKm(points, km, cum)
-      this.plane.setLngLat(here).setRotation(bearingDeg(pointAtKm(points, km - 2, cum), pointAtKm(points, km + 2, cum)))
+      this.plane.set({ at: here, heading: bearingDeg(pointAtKm(points, km - 2, cum), pointAtKm(points, km + 2, cum)) })
       this.map.getSource('flown')?.setData(line([...near.filter((_, i) => kms[i] < km), here]))
       this.map.getSource('ahead')?.setData(line([here, ...near.filter((_, i) => kms[i] > km)]))
     }
+    this.#plane()
     this.redraw = () => move(this.along)
     this.along = still.matches ? at : start
     move(this.along)
-    this.plane.addTo(this.map)
     if (still.matches) return
     const began = performance.now()
     const step = (now) => {
@@ -185,12 +202,17 @@ export class Closeup {
   retune() {
     if (!this.map) return
     this.#frame()
+    this.map.triggerRepaint()
     this.map.setPaintProperty('hills', 'hillshade-exaggeration', CLOSEUPS.relief)
   }
 
   #restyle() {
     if (!this.map) return
     this.map.setStyle(style(this.size === 'big'), { diff: false })
-    this.map.once('style.load', () => this.redraw?.())
+    this.map.once('style.load', () => {
+      if (!this.shot?.line) return
+      this.#plane()
+      this.redraw?.()
+    })
   }
 }

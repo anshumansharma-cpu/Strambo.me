@@ -3,7 +3,7 @@
 The Strambo web app: say where you are flying, see the places below, and read about them. The first screen shows real flights over real places, so it works without a flight too. Plain HTML, CSS and JavaScript with no build step, served by GitHub Pages from `main`.
 
 - `index.html`, `style.css`: the page. The first screen is the questions on the left, the map, and a panel that asks where you are flying and then shows the flights to choose from, what you love, the list of places or one place. The answers and demonstrations are below it
-- `app/`: the web app (`app.js` runs it, `worker.js` picks the places, `start.js` and `closeup.js` make the close-up maps on the first screen, `ask.js` completes the cities you type, `map.js` draws the route, `wikipedia.js` fetches the short stories, `article.js` and `reader.js` the whole articles with their links, `pdf.js` makes the PDF of a flight)
+- `app/`: the web app (`app.js` runs it, `worker.js` picks the places, `start.js` and `closeup.js` make the close-up maps on the first screen, `plane.js` models and paints the airliners on them, `ask.js` completes the cities you type, `map.js` draws the route, `wikipedia.js` fetches the short stories, `article.js` and `reader.js` the whole articles with their links, `pdf.js` makes the PDF of a flight)
 - `flight-service/`: the small service that holds the FlightAware key and gives the path a flight really flew; `wrangler.jsonc` is its Cloudflare setup
 - `app/settings.js`: how close the first maps are, their tilt and more. Open strambo.me/?tune to try values with sliders
 - `data/`: `featured.json` with the flights on the first screen (usual take-off in minutes after midnight UTC, and the places they pass), airports (OurAirports), airline names (Wikidata), 148,509 places (Wikidata), country outlines (Natural Earth), the doodle stamps
@@ -24,4 +24,4 @@ Then open http://localhost:8000.
 ## Changing it
 
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
-- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-3` there when something in `data/` changes.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-4` there when something in `data/` changes.

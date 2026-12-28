@@ -6,9 +6,10 @@ export const CLOSEUPS = {
     across: 45, // km from the left edge of the map to the right edge: smaller is closer
     tilt: 45, // degrees: 0 looks straight down, 60 looks towards the horizon
     turn: 0, // degrees: 0 has north at the top
+    plane: 0.36, // length of the plane, as a part of the map's width
   },
   // The three small maps below it
-  small: { across: 30, tilt: 30, turn: 0 },
+  small: { across: 30, tilt: 30, turn: 0, plane: 0.34 },
   relief: 0.5, // how strongly the hills are shaded, from 0 to 1
   glide: 7, // seconds the plane takes to reach the place
 }

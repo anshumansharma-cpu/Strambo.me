@@ -84,12 +84,12 @@ function tune(maps) {
   const box = Object.assign(document.createElement('form'), { id: 'tune' })
   const out = document.createElement('pre')
   const rows = [
-    ['Large map, km across', 'big', 'across', 4, 400, 1], ['Large map, tilt', 'big', 'tilt', 0, 65, 1], ['Large map, turn', 'big', 'turn', -180, 180, 5],
-    ['Small maps, km across', 'small', 'across', 4, 400, 1], ['Small maps, tilt', 'small', 'tilt', 0, 65, 1], ['Small maps, turn', 'small', 'turn', -180, 180, 5],
+    ['Large map, km across', 'big', 'across', 4, 400, 1], ['Large map, tilt', 'big', 'tilt', 0, 65, 1], ['Large map, turn', 'big', 'turn', -180, 180, 5], ['Large map, plane', 'big', 'plane', 0.1, 0.8, 0.02],
+    ['Small maps, km across', 'small', 'across', 4, 400, 1], ['Small maps, tilt', 'small', 'tilt', 0, 65, 1], ['Small maps, turn', 'small', 'turn', -180, 180, 5], ['Small maps, plane', 'small', 'plane', 0.1, 0.8, 0.02],
     ['Hills', null, 'relief', 0, 1, 0.05], ['Plane, seconds', null, 'glide', 1, 30, 1],
   ]
   const print = () => {
-    const part = (size) => `{ across: ${CLOSEUPS[size].across}, tilt: ${CLOSEUPS[size].tilt}, turn: ${CLOSEUPS[size].turn} }`
+    const part = (size) => `{ across: ${CLOSEUPS[size].across}, tilt: ${CLOSEUPS[size].tilt}, turn: ${CLOSEUPS[size].turn}, plane: ${CLOSEUPS[size].plane} }`
     out.textContent = `big: ${part('big')},\nsmall: ${part('small')},\nrelief: ${CLOSEUPS.relief},\nglide: ${CLOSEUPS.glide},`
   }
   for (const [label, size, key, min, max, step] of rows) {
