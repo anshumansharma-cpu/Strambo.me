@@ -4,6 +4,8 @@ import { askWhere } from './ask.js'
 import { startMaps } from './start.js'
 import { RouteMap } from './map.js'
 import { addStories, addSecondPhotos } from './wikipedia.js'
+import { article, articleLink, keepArticles } from './article.js'
+import { articleView } from './reader.js'
 import { tripLine, cumulativeKm, haversineKm, locateOnLine } from './geo.js'
 import { realPath, flightOptions, airlineName } from './flights.js'
 import { LIKES } from './likes.js'
@@ -279,10 +281,10 @@ function planStop({ legs, stop }) {
   trip.times = [[0, 0], [at, legs[0].minutes], [at, legs[0].minutes + stop.wait], [trip.km, legs[0].minutes + stop.wait + legs[1].minutes]]
 }
 
-/** What the panel shows: 'start', 'searching', 'options', 'likes', 'trip', 'place' or 'shelf' */
+/** What the panel shows: 'start', 'searching', 'options', 'likes', 'trip', 'place', 'topic' or 'shelf' */
 const scrolled = {}
 function stage(name) {
-  scrolled[view] = $('panel').scrollTop
+  scrolled[view] = [$('panel').scrollTop, scrollY]
   const before = view
   view = name === 'form' ? 'start' : name
   for (const part of document.querySelectorAll('[data-view]')) part.hidden = part.dataset.view !== view
@@ -293,8 +295,9 @@ function stage(name) {
   // Without a flight the map area shows the close-ups
   $('app').dataset.map = onFlight || choosing ? 'route' : 'close'
   $('app').dataset.showing = view
-  // Going back to the list keeps your place in it
-  $('panel').scrollTop = view === 'trip' && before === 'place' ? scrolled.trip : 0
+  // Going back to the list, or from a topic to the place, keeps your place in it
+  const back = (view === 'trip' && before === 'place') || (view === 'place' && before === 'topic')
+  $('panel').scrollTop = back ? scrolled[view][0] : 0
   if (view === 'options') map.browse(choices)
   if (view === 'likes') map.browse([asked])
   fitMap()
@@ -547,7 +550,7 @@ function openPlace(place, from = origin) {
 // On a phone the panel is under the map
 function toPanel() {
   const top = $('panel').getBoundingClientRect().top
-  if (innerWidth <= 900) scrollTo({ top: scrollY + top - document.querySelector('.side').offsetHeight })
+  if (innerWidth <= 900) scrollTo({ top: scrollY + top - document.querySelector('.side').offsetHeight, behavior: 'instant' })
 }
 
 /** A place from the close-ups on the first screen */
@@ -557,7 +560,7 @@ async function readFeatured({ title, name, stamp, coord }) {
   await addStories([place])
   if (shown === place) fillPlace(place)
   await addSecondPhotos([place])
-  if (shown === place && place.photo2) fillPlace(place)
+  if (shown === place && place.photo2 && $('place-article').hidden) fillPlace(place)
 }
 
 function leavePlace() {
@@ -572,7 +575,69 @@ function leavePlace() {
   }
 }
 $('place-back').addEventListener('click', () => (history.state?.place ? history.back() : leavePlace()))
-addEventListener('popstate', leavePlace)
+addEventListener('popstate', ({ state }) => {
+  if (state?.depth && trail.length >= state.depth) return showTopic(state.depth)
+  if (view !== 'topic') return leavePlace()
+  stage('place')
+  if (innerWidth <= 900) scrollTo({ top: scrolled.place[1], behavior: 'instant' })
+})
+
+/* Reading on: the whole article, and from there any topic it links to, one after the other */
+$('keep-reading').addEventListener('click', async () => {
+  const place = shown
+  $('keep-reading').disabled = true
+  $('keep-reading').textContent = 'Opening the full story…'
+  try {
+    const page = await article(place.title)
+    if (shown !== place) return
+    $('place-article').replaceChildren(...articleView(page, { onTopic: (title) => openTopic(title, 1) }))
+    $('place-short').hidden = true
+    $('place-article').hidden = false
+  } catch {
+    if (shown === place) $('keep-reading').textContent = navigator.onLine ? 'That did not load. Try again' : 'You are offline. Try again later'
+  } finally {
+    $('keep-reading').disabled = false
+  }
+})
+
+let trail = [] // the topics opened one from the other, starting from the place
+let depth = 0 // how far along the trail the panel is
+function openTopic(title, at) {
+  trail = [...trail.slice(0, at - 1), title]
+  history.pushState({ place: shown.id, depth: at }, '')
+  showTopic(at)
+}
+
+async function showTopic(at) {
+  depth = at
+  const title = trail[at - 1]
+  // Every step of the trail leads back to it
+  $('trail').replaceChildren(...[shown.name, ...trail.slice(0, at)].map((name, i) => {
+    const step = make(i === at ? 'span' : 'button', { textContent: name })
+    if (i < at) {
+      step.type = 'button'
+      step.className = 'plain'
+      step.addEventListener('click', () => history.go(i - at))
+    } else step.setAttribute('aria-current', 'page')
+    return make('li', {}, step)
+  }))
+  $('topic-name').textContent = title
+  $('topic-text').replaceChildren(make('p', { className: 'note', textContent: 'Opening…' }))
+  stage('topic')
+  toPanel()
+  $('topic-name').focus({ preventScroll: true })
+  try {
+    const page = await article(title)
+    if (view !== 'topic' || depth !== at || trail[at - 1] !== title) return
+    $('topic-name').textContent = page.title
+    $('topic-text').replaceChildren(...articleView(page, { onTopic: (next) => openTopic(next, at + 1), lead: true }))
+  } catch {
+    if (view !== 'topic' || depth !== at) return
+    const link = make('a', { href: articleLink(title), target: '_blank', rel: 'noopener', textContent: 'Read it on Wikipedia' })
+    $('topic-text').replaceChildren(make('p', { className: 'note' }, 'This topic did not load. ', link))
+  }
+}
+$('topic-back').addEventListener('click', () => history.back())
 
 function fillPlace(place) {
   shown = place
@@ -585,8 +650,7 @@ function fillPlace(place) {
   else photo.removeAttribute('src')
   photo.alt = place.photo ? place.name : ''
 
-  const words = place.long || place.teaser
-  const paragraphs = (words || 'This story has not downloaded yet. Go back to your flight and download it while you are online.').split(/\n+/)
+  const paragraphs = (place.teaser || 'This story has not downloaded yet. Go back to your flight and download it while you are online.').split(/\n+/)
   // A small picture sits in the corner of the text: a second photo, or the stamp until there is one
   const corner = make('div', { className: 'corner' }, stamp(place.stamp))
   if (place.photo2) {
@@ -596,12 +660,19 @@ function fillPlace(place) {
   }
   $('place-text').replaceChildren(corner, ...paragraphs.map((p) => make('p', { textContent: p })))
   $('source').hidden = !place.long
-  $('source-link').href = `https://en.wikipedia.org/wiki/${encodeURIComponent(place.title.replaceAll(' ', '_'))}`
+  $('source-link').href = articleLink(place.title)
+  $('place-short').hidden = false
+  $('place-article').hidden = true
+  $('place-article').replaceChildren()
+  $('keep-reading').hidden = !place.long
+  $('keep-reading').textContent = 'Keep reading'
+  trail = []
 
   const list = { shelf: saved, trip: trip?.places, start: [place] }[origin] ?? [place]
   const index = list.findIndex((p) => p.id === place.id)
   $('previous').disabled = index <= 0
   $('following').disabled = index < 0 || index >= list.length - 1
+  document.querySelector('.turn').hidden = list.length < 2
   $('previous').onclick = () => openPlace(list[index - 1])
   $('following').onclick = () => openPlace(list[index + 1])
   showKept()
@@ -653,10 +724,11 @@ $('shelf-back').addEventListener('click', () => {
 /* Ready for the flight without wifi */
 async function morePhotos(current) {
   keepPhotos()
+  keepArticles([...current.places, ...saved].map((place) => place.title)).catch(() => {})
   await addSecondPhotos(current.places)
   if (trip !== current) return
   store.set('trip', trip)
-  if (view === 'place' && shown?.photo2) fillPlace(shown)
+  if (view === 'place' && shown?.photo2 && $('place-article').hidden) fillPlace(shown)
   keepPhotos()
 }
 
