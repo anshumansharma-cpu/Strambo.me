@@ -1,6 +1,6 @@
 // Finds airports by city, name or code
 // Airports whose own town is not the city people fly to
-const CITY = { NRT: 'Tokyo', MXP: 'Milan', KUL: 'Kuala Lumpur', IAD: 'Washington', SAW: 'Istanbul', TPE: 'Taipei', BSL: 'Basel', LTN: 'London' }
+const CITY = { NRT: 'Tokyo', MXP: 'Milan', KUL: 'Kuala Lumpur', IAD: 'Washington', SAW: 'Istanbul', TPE: 'Taipei', BSL: 'Basel', LTN: 'London', PTY: 'Panama City' }
 const ALSO = { EWR: 'New York', BWI: 'Washington', OAK: 'San Francisco' } // found by these names too
 
 let airports

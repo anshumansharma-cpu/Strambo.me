@@ -342,6 +342,7 @@ function showTrip() {
   $('trip-flight').hidden = !trip.number
   $('trip-facts').textContent = `${trip.km.toLocaleString('en')} km, about ${duration(airMinutes())} in the air. ` +
     `${trip.places.length} places picked from ${trip.nearby.toLocaleString('en')} near your route.`
+  forgetPdf()
   $('path-note').textContent = pathNote()
   $('ocean').hidden = longestGap() < 1500
   $('position').max = trip.km
@@ -398,6 +399,45 @@ $('download').addEventListener('click', async () => {
   store.set('trip', trip)
   showTrip()
   morePhotos(trip)
+})
+
+/* The whole flight as a PDF. Its library only loads when you ask for one. */
+let file = null // the address of the last one made
+function forgetPdf() {
+  if (file) URL.revokeObjectURL(file)
+  file = null
+  $('pdf').disabled = false
+  $('pdf').textContent = 'Download as a PDF'
+  $('pdf-note').textContent = 'Every place with its long story and photos, to read offline or print.'
+}
+
+$('pdf').addEventListener('click', async () => {
+  const current = trip
+  forgetPdf()
+  $('pdf').disabled = true
+  $('pdf').textContent = 'Making your PDF…'
+  $('pdf-note').textContent = 'Collecting the stories. This can take a minute.'
+  try {
+    const { makePdf } = await import('./pdf.js')
+    const made = await makePdf(current, {
+      facts: [current.number, `${current.km.toLocaleString('en')} km, about ${duration(airMinutes())} in the air`, `${current.places.length} places. Made on ${new Date().toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })} at strambo.me`].filter(Boolean),
+      whenOf: (place) => `${duration(Math.round(minuteAt(place.at)))} in`,
+      whereOf: where,
+      onStep: (done, total) => { if (trip === current) $('pdf').textContent = `Collecting story ${done} of ${total}…` },
+    })
+    if (trip !== current) return
+    file = URL.createObjectURL(made.blob)
+    const link = make('a', { href: file, download: made.name, textContent: 'Save it again', className: 'plain' })
+    link.click()
+    $('pdf').disabled = false
+    $('pdf').textContent = 'Download as a PDF'
+    $('pdf-note').replaceChildren(`Your PDF is ready, ${made.pages} pages. `, link, made.missing ? `. ${made.missing} ${made.missing === 1 ? 'story is' : 'stories are'} short, because Wikipedia did not answer. Try again in a few minutes for the long ones.` : '.')
+  } catch (error) {
+    console.error(error)
+    if (trip !== current) return
+    forgetPdf()
+    $('pdf-note').textContent = navigator.onLine ? 'The PDF did not work. Please try again.' : 'You are offline. Make the PDF while you have a connection.'
+  }
 })
 
 function moveTo(next, time) {
