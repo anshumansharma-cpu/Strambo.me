@@ -3,7 +3,7 @@
 //   GET /?flight=AI111&from=DEL&to=LHR   the same, for one leg of a flight that makes several
 //   GET /?options=1&from=VIDP&to=KSFO    the flights between two airports, nonstop and with one stop (ICAO codes)
 //   GET /?current=1             a few long flights that are in the air now
-// A path is { flight, from, to, date, off, source: 'flown' | 'filed', minutes, path: [[lon, lat], ...] }
+// A path is { flight, from, to, date, off, aircraft, source: 'flown' | 'filed', minutes, path: [[lon, lat], ...] }
 const API = 'https://aeroapi.flightaware.com/aeroapi'
 const COST = { flight: 0.005, pair: 0.05, departures: 0.005, track: 0.012, route: 0.01 } // dollars a call, from FlightAware's price list
 const OPTIONS = 12 // the longest list worth reading
@@ -39,10 +39,10 @@ export default {
       if (new URL(request.url).searchParams.has('current')) return answer(await currentFlights(env, ctx))
       const query = readQuery(new URL(request.url).searchParams)
       // The same question again within half a day costs nothing
-      const cacheKey = new Request(`https://cache.strambo/2/${[query.options && 'options', query.flight, query.from, query.to].filter(Boolean).join('-')}`)
+      const cacheKey = new Request(`https://cache.strambo/3/${[query.options && 'options', query.flight, query.from, query.to].filter(Boolean).join('-')}`)
       const kept = await caches.default.match(cacheKey)
       if (kept) return answer(await kept.json())
-      const shared = !query.options && !query.from && FEATURED.includes(query.flight) && `path-${query.flight}`
+      const shared = !query.options && !query.from && FEATURED.includes(query.flight) && `path-3-${query.flight}`
       const known = shared && await env.BUDGET.get(shared, 'json')
       if (known) return answer(known)
       const found = await lookUp(query, env)
@@ -158,6 +158,7 @@ function describe(flight, source, points) {
     to: flight.destination.code_iata,
     date: off?.slice(0, 10) ?? null,
     off: off ?? null,
+    aircraft: flight.aircraft_type ?? null, // such as B77W
     source,
     minutes: minutes > 0 ? minutes : null,
     path: thin(points.map((p) => [p.longitude, p.latitude])),
