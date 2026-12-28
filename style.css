@@ -731,7 +731,7 @@ h2 {
   font-size: 1rem;
   line-height: 1.5;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 5;
 }
 
 .close-card .fly-buttons {
@@ -1173,7 +1173,7 @@ h2 {
   font-style: normal;
   line-height: 1.45;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 5;
 }
 
 .rows svg ~ em {

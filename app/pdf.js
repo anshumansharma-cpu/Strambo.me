@@ -264,6 +264,7 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
     write(spot.about || spot.kind, { font: 'Nunito', size: 10, color: QUIET })
     const [lon, lat] = spot.coord
     write(`${Math.round(spot.at).toLocaleString('en')} km along the route · ${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`, { font: 'Nunito', size: 9, color: QUIET, after: 10 })
+    if (spot.fact) write(spot.fact, { size: 14, lead: 18.5, color: PURPLE, after: 12 })
     if (first) { place(first, 230); y += 14 }
 
     for (const block of blocks) {

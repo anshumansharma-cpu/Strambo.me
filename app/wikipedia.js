@@ -1,4 +1,6 @@
 // The words and the photo for each place, from English Wikipedia
+import { factIn } from './facts.js'
+
 const API = 'https://en.wikipedia.org/w/api.php'
 const BATCH = 20 // the most the API gives at a time
 
@@ -13,8 +15,9 @@ export async function addStories(places) {
         const page = pages.get(place.title)
         if (!page?.extract) continue
         place.about = page.description ? capitalise(page.description) : ''
-        place.teaser = teaserFrom(page.extract, page.description)
         place.long = longFrom(page.extract)
+        // What is odd about it comes first. Only without that, how the article opens.
+        place.teaser = place.fact || factIn(place.long.split(/\n+/), place.name) || teaserFrom(page.extract, page.description)
         place.photo = page.thumbnail?.source ?? null
       }
     } catch (error) {

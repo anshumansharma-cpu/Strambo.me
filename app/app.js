@@ -5,6 +5,7 @@ import { startMaps } from './start.js'
 import { RouteMap } from './map.js'
 import { addStories, addSecondPhotos } from './wikipedia.js'
 import { article, articleLink, keepArticles } from './article.js'
+import { factInArticle } from './facts.js'
 import { articleView } from './reader.js'
 import { tripLine, cumulativeKm, haversineKm, locateOnLine } from './geo.js'
 import { realPath, flightOptions, airlineName } from './flights.js'
@@ -595,7 +596,7 @@ function toPanel() {
 
 /** A place from the close-ups on the first screen */
 async function readFeatured({ title, name, stamp, coord, text }) {
-  const place = { id: title, title, name, stamp, coord, teaser: text }
+  const place = { id: title, title, name, stamp, coord, teaser: text, fact: text }
   openPlace(place, 'start')
   await addStories([place])
   if (shown === place && $('place-article').hidden) fillPlace(place)
@@ -762,7 +763,18 @@ $('shelf-back').addEventListener('click', () => {
 /* Ready for the flight without wifi */
 async function morePhotos(current) {
   keepPhotos()
-  keepArticles([...current.places, ...saved].map((place) => place.title)).catch(() => {})
+  // The whole articles come in to be read without wifi, and often hold something better than the opening lines
+  keepArticles([...current.places, ...saved].map((place) => place.title), (title, page) => {
+    const place = current.places.find((other) => other.title === title)
+    const fact = page && place && !place.fact && factInArticle(page.blocks, place.name)
+    if (!fact) return
+    place.fact = place.teaser = fact
+    if (trip !== current) return
+    store.set('trip', trip)
+    const line = $('stops').querySelectorAll('li:not(.change) em')[current.places.indexOf(place)]
+    if (line) line.textContent = fact
+    if (view === 'place' && shown === place && $('place-article').hidden) fillPlace(place)
+  }).catch(() => {})
   await addSecondPhotos(current.places)
   if (trip !== current) return
   store.set('trip', trip)

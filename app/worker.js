@@ -1,22 +1,51 @@
 // Finds the places along a route, off the main thread so the page stays smooth.
 // In:  { from: [lon, lat], to: [lon, lat], path: [[lon, lat], ...] or null, likes: ['castles', ...] }
+// Two lists: the well-known places, and places Wikipedia's editors once told a surprising fact about.
 // Out: { count } once the places are loaded, then { places, km }, or { error }
 import { tripLine, cumulativeKm, samplePoints, haversineKm, locateOnLine, simplify } from './geo.js'
 import { scorePlace, selectPlaces, defaultLimit } from './score.js'
 import { LIKES, stampFor, kindOf } from './likes.js'
+import { oddness } from './facts.js'
 
 const CORRIDOR_KM = 30 // either side of the route
 const LIKED = 0.45 // added to the score of something you picked
-const PLAIN_TOWN = 0.12 // taken off, so that towns do not crowd out the odd and the old
+const FACT_KM = 50 // a place with a surprising fact may be a little further away
+const FACT = 0.35 // added for a surprising fact, and up to ODD more for how odd it is
+const ODD = 0.6
+const SMALL = 0.15 // added when few people would look it up
+const PLAIN_TOWN = 0.35 // taken off, so that cities do not crowd out the odd and the old
+
+const FACT_AT = 9 // where the fact goes in a row
+// Things with an address that are not something to see: companies, clubs, contests, elections, crashes
+const NOT_SPOTS = new Set([4830453, 891723, 6881511, 43229, 476028, 163740, 46970, 11032, 14350, 1616075, 5398426, 744913, 3002150, 18608583, 27020041, 40231, 110288240, 276, 3199915, 132821, 473853, 21480300, 2223653, 5, 15238777, 847017, 12973014, 17156793, 4498974])
+
+const SHOWS = /\b(Contest|Championships?|Olympics|Games|Awards?|Cup|Grand Prix|season|election)\b/
+
+async function list(name) {
+  const response = await fetch(new URL(`../data/${name}.json.gz`, import.meta.url))
+  if (!response.ok) throw new Error('The list of places did not load')
+  return JSON.parse(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text())
+}
+
+// Small towns, villages, unincorporated areas, ghost towns and islands
+const HAMLETS = new Set([486972, 532, 3957, 17343829, 74047, 498162, 5084, 15078955, 1115575, 484170, 747074, 262166, 15284, 23442, 1093829, 15127012, 5398059, 350895, 22674925, 3327873, 17198545, 7930989])
 
 let loading
 // The file holds every place in the world with a well-covered Wikipedia article
 function loadPlaces() {
   loading ??= (async () => {
-    const response = await fetch(new URL('../data/places.json.gz', import.meta.url))
-    if (!response.ok) throw new Error('The list of places did not load')
-    const text = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
-    const { items } = JSON.parse(text)
+    const [{ items }, facts] = await Promise.all([list('places'), list('facts').catch(() => ({ items: [] }))])
+    const told = new Map(facts.items.map((row) => [row[0], row]))
+    for (const row of items) {
+      row[FACT_AT] = told.get(row[0])?.[7]
+      told.delete(row[0])
+    }
+    for (const [q, lon, lat, sitelinks, classes, heritage, title, fact] of told.values()) {
+      if (classes.some((id) => NOT_SPOTS.has(id))) continue
+      const row = [q, lon, lat, sitelinks, title.replace(/\s*\([^)]*\)$/, ''), title, classes, heritage]
+      row[FACT_AT] = fact
+      items.push(row)
+    }
     const grid = new Map() // one-degree cells
     for (const row of items) {
       const key = Math.floor(row[1]) + ',' + Math.floor(row[2])
@@ -30,9 +59,9 @@ function loadPlaces() {
 }
 
 function near(line, grid) {
-  const reach = CORRIDOR_KM * 1.5
+  const reach = FACT_KM * 1.3
   const found = new Map()
-  for (const { coord: [lon, lat] } of samplePoints(line, CORRIDOR_KM)) {
+  for (const { coord: [lon, lat] } of samplePoints(line, FACT_KM)) {
     const dLat = reach / 111
     const dLon = reach / (111 * Math.max(0.05, Math.cos((lat * Math.PI) / 180)))
     for (let x = Math.floor(lon - dLon); x <= Math.floor(lon + dLon); x++) {
@@ -56,21 +85,26 @@ export function choose({ from, to, path, likes }, grid) {
   const liked = new Set(likes.flatMap((like) => LIKES[like]?.classes ?? []))
 
   const scored = []
-  for (const [q, lon, lat, sitelinks, name, title, classes, heritage] of near(line, grid)) {
+  for (const row of near(line, grid)) {
+    const [q, lon, lat, sitelinks, name, title, classes, heritage] = row
+    const odd = row[FACT_AT] ? oddness(row[FACT_AT]) : 0
+    const fact = odd > -1 ? row[FACT_AT] : undefined // some are too dull, or too grim for a plane
+    if (!fact && sitelinks < 20) continue
     if (!classes.length && sitelinks > 250) continue // continents and countries
-    if (/^\p{Ll}/u.test(name)) continue // events without a proper name
+    if (/^\p{Ll}/u.test(name) || SHOWS.test(title || name)) continue // events without a proper name, and contests
     const at = locateOnLine(thin, [lon, lat], thinCum)
-    if (at.distanceKm > CORRIDOR_KM) continue
+    if (at.distanceKm > (fact ? FACT_KM : CORRIDOR_KM)) continue
     const place = {
       qid: 'Q' + q, name, title: title || name, coord: [lon, lat], sitelinks,
       instances: classes.map((id) => 'Q' + id), heritage: heritage ? ['Q9259'] : [],
       distanceKm: at.distanceKm, alongKm: at.alongKm, side: at.side,
     }
-    const result = scorePlace(place, { radiusKm: CORRIDOR_KM, routeKm })
+    const result = scorePlace(place, { radiusKm: fact ? FACT_KM : CORRIDOR_KM, routeKm, always: Boolean(fact) })
     if (!result) continue
     const plain = ['Town', 'Place'].includes(kindOf(place.instances)) && !heritage
     const match = classes.some((id) => liked.has(id))
-    scored.push({ ...place, ...result, liked: match, score: result.score + (match ? LIKED : 0) - (plain ? PLAIN_TOWN : 0) })
+    scored.push({ ...place, ...result, liked: match, score: result.score + (match ? LIKED : 0) 
+      + (fact ? FACT + ODD * Math.min(1, Math.max(0, odd) / 6) + (sitelinks < 20 && classes.some((id) => HAMLETS.has(id)) ? SMALL : 0) : plain ? -PLAIN_TOWN : 0), fact })
   }
 
   const places = selectPlaces(scored, { limit: defaultLimit(routeKm), routeKm })
@@ -80,7 +114,7 @@ export function choose({ from, to, path, likes }, grid) {
     places: places.map((p) => ({
       id: p.qid, name: p.name, title: p.title, coord: p.coord,
       at: Math.round(p.alongKm), off: Math.round(p.distanceKm), side: p.side,
-      liked: p.liked, heritage: p.worldHeritage, kind: kindOf(p.instances), stamp: stampFor(p.qid, p.instances),
+      fact: p.fact, liked: p.liked, heritage: p.worldHeritage, kind: kindOf(p.instances), stamp: stampFor(p.qid, p.instances),
     })),
   }
 }

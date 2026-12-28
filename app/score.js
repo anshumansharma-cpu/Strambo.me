@@ -1,6 +1,6 @@
 // Scoring, dedupe and selection: turn a few hundred corridor candidates into
 // the 15-25 places worth a card. Pure functions, no network, unit-tested.
-import { classify, WORLD_HERITAGE } from './classes.js'
+import { classify, DEFAULT, WORLD_HERITAGE } from './classes.js'
 import { haversineKm } from './geo.js'
 
 export const DEFAULT_WEIGHTS = {
@@ -16,8 +16,8 @@ export const DEFAULT_WEIGHTS = {
  * @param {{ radiusKm, routeKm, interests?: string[], weights? }} ctx
  * @returns {{ score, tags, classWeight } | null} null when the class is excluded
  */
-export function scorePlace(p, { radiusKm, routeKm, interests = [], weights = DEFAULT_WEIGHTS }) {
-  const cls = classify(p.instances ?? [])
+export function scorePlace(p, { radiusKm, routeKm, interests = [], always = false, weights = DEFAULT_WEIGHTS }) {
+  const cls = classify(p.instances ?? []) ?? (always ? { ...DEFAULT, w: 0.6 } : null)
   if (!cls) return null
   const tags = new Set(cls.tags)
   if (p.osm) tags.add('landscape')
