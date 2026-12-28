@@ -3,13 +3,16 @@
 //   GET /?flight=AI111&from=DEL&to=LHR   the same, for one leg of a flight that makes several
 //   GET /?options=1&from=VIDP&to=KSFO    the flights between two airports, nonstop and with one stop (ICAO codes)
 //   GET /?current=1             a few long flights that are in the air now
-// A path is { flight, from, to, date, source: 'flown' | 'filed', minutes, path: [[lon, lat], ...] }
+// A path is { flight, from, to, date, off, source: 'flown' | 'filed', minutes, path: [[lon, lat], ...] }
 const API = 'https://aeroapi.flightaware.com/aeroapi'
 const COST = { flight: 0.005, pair: 0.05, departures: 0.005, track: 0.012, route: 0.01 } // dollars a call, from FlightAware's price list
 const OPTIONS = 12 // the longest list worth reading
 const SHORTEST_CHANGE = 45 // minutes
 const KEEP_SECONDS = 12 * 3600
 const DAY = 86400e3
+// The flights on the first screen (data/featured.json). Everyone asks for them, so they are kept longer, for all visitors together.
+const FEATURED = ['AI183', 'EK201', 'SQ322', 'ME213', 'CM816', 'LA533', 'BA59', 'LA8084', 'FI451', 'TK1980', 'SQ12', 'EK413']
+const FEATURED_SECONDS = 10 * 86400
 const WINDOW = 3 * 3600e3 // the list of current flights is looked up again this often
 // Busy airports where long flights leave from, by the time of day (UTC) they do
 const HUBS = ['EGLL', 'OMDB', 'VIDP', 'WSSS', 'EDDF', 'EGLL', 'LFPG', 'KJFK']
@@ -36,10 +39,14 @@ export default {
       if (new URL(request.url).searchParams.has('current')) return answer(await currentFlights(env, ctx))
       const query = readQuery(new URL(request.url).searchParams)
       // The same question again within half a day costs nothing
-      const cacheKey = new Request(`https://cache.strambo/${[query.options && 'options', query.flight, query.from, query.to].filter(Boolean).join('-')}`)
+      const cacheKey = new Request(`https://cache.strambo/2/${[query.options && 'options', query.flight, query.from, query.to].filter(Boolean).join('-')}`)
       const kept = await caches.default.match(cacheKey)
       if (kept) return answer(await kept.json())
+      const shared = !query.options && !query.from && FEATURED.includes(query.flight) && `path-${query.flight}`
+      const known = shared && await env.BUDGET.get(shared, 'json')
+      if (known) return answer(known)
       const found = await lookUp(query, env)
+      if (shared) ctx.waitUntil(env.BUDGET.put(shared, JSON.stringify(found), { expirationTtl: FEATURED_SECONDS }))
       ctx.waitUntil(caches.default.put(cacheKey, Response.json(found, { headers: { 'Cache-Control': `max-age=${KEEP_SECONDS}` } })))
       return answer(found)
     } catch (error) {
@@ -150,6 +157,7 @@ function describe(flight, source, points) {
     from: flight.origin.code_iata,
     to: flight.destination.code_iata,
     date: off?.slice(0, 10) ?? null,
+    off: off ?? null,
     source,
     minutes: minutes > 0 ? minutes : null,
     path: thin(points.map((p) => [p.longitude, p.latitude])),
