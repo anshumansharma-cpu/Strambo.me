@@ -1,10 +1,11 @@
 // A map moved in close on one place, with the plane that passes over it
 import { cumulativeKm, locateOnLine, pointAtKm, bearingDeg } from './geo.js'
 import { CLOSEUPS } from './settings.js'
-import { planeLayer } from './plane.js'
+import { planeLayer, planeSize } from './plane.js'
 
 const VENDOR = new URL('../vendor/', import.meta.url)
-const REACH_KM = 600 // how much of the route is drawn to either side of the place
+const REACH_KM = 600 // how much of the route is drawn to either side of the place while the plane moves
+const SMALLER = 0.4 // how much the stamp of the place shrinks on a map that is zoomed out
 const HILLS = '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Hills: Mapzen</a>'
 
 let library
@@ -111,7 +112,7 @@ export class Closeup {
     this.map = new maplibre.Map({
       container: this.container, style: style(large), center: this.shot.place.coord, zoom: 8,
       interactive: large, scrollZoom: false, // the wheel scrolls the page
-      dragPan: large && !touch, touchPitch: false, attributionControl: false, fadeDuration: 0, maxPitch: 70,
+      dragPan: large && !touch, touchPitch: false, attributionControl: false, fadeDuration: 0, maxPitch: 70, minZoom: 2,
       canvasContextAttributes: { antialias: true }, // smooth edges on the plane
     })
     if (large) this.map.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: HILLS }), 'top-left')
@@ -125,6 +126,10 @@ export class Closeup {
     pin.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><use/></svg><span></span>'
     this.pin = new maplibre.Marker({ element: pin, anchor: 'center' }).setLngLat([0, 0])
     this.maplibre = maplibre
+    this.map.on('zoom', () => {
+      pin.style.setProperty('--smaller', 1 - this.#size().icon * SMALLER)
+      if (this.landed) this.redraw?.()
+    })
   }
 
   // The place and the point where the plane passes both fit, however far apart they are
@@ -140,9 +145,16 @@ export class Closeup {
     const metres = (km * 1000) / width
     const zoom = Math.log2((40075016 * Math.cos((middle[1] * Math.PI) / 180)) / (512 * metres))
     this.km = km
+    this.home = zoom
     // The card covers the foot of the large map
     const foot = this.size === 'big' ? Math.min(height * 0.22, 130) : 0
     this.map.jumpTo({ center: middle, zoom, pitch: tilt, bearing: turn, padding: { top: 0, left: 0, right: 0, bottom: foot } })
+  }
+
+  // Zoomed out, the plane shrinks along with the map until it is a small icon
+  #size() {
+    const { pixels, icon } = planeSize(this.container.clientWidth * CLOSEUPS[this.size].plane, this.home - this.map.getZoom())
+    return { pixels, icon }
   }
 
   // The airliner of this flight: the aircraft that really flew when the service knows it
@@ -153,7 +165,7 @@ export class Closeup {
     if (key === this.painted && this.map.getLayer('plane')) return
     this.painted = key
     if (this.map.getLayer('plane')) this.map.removeLayer('plane')
-    this.plane = planeLayer(this.maplibre, 'plane', look, () => CLOSEUPS[this.size].plane)
+    this.plane = planeLayer(this.maplibre, 'plane', look, () => this.#size())
     this.map.addLayer(this.plane)
   }
 
@@ -169,27 +181,46 @@ export class Closeup {
     const cum = cumulativeKm(points)
     const passes = locateOnLine(points, this.shot.place.coord, cum)
     // It stops just short of a place that lies right below, so that it does not cover it
-    const at = passes.alongKm - Math.max(0, this.km * (CLOSEUPS[this.size].plane * 0.5 + 0.09 + (this.size === 'big' ? 28 : 16) / this.container.clientWidth) - passes.distanceKm)
-    const near = points.filter((_, i) => Math.abs(cum[i] - at) < REACH_KM)
-    const kms = cum.filter((km) => Math.abs(km - at) < REACH_KM)
+    const stop = () => {
+      const { pixels, icon } = this.#size()
+      const kmInPixel = (this.km / this.container.clientWidth) * 2 ** (this.home - this.map.getZoom())
+      const room = pixels * 0.5 + pixels * 0.25 * (1 - icon) + (this.size === 'big' ? 28 : 16) * (1 - icon * SMALLER) // and the stamp
+      // Close by, a place off to the side needs less room. The small icon keeps clear of the stamp all around, and the tilt makes that look shorter.
+      const close = Math.max(0, room * kmInPixel - passes.distanceKm)
+      const flat = (room * kmInPixel) / Math.cos((this.map.getPitch() * Math.PI) / 180) ** 0.75
+      const far = Math.sqrt(Math.max(0, flat ** 2 - passes.distanceKm ** 2))
+      return Math.max(0, passes.alongKm - close - (far - close) * icon)
+    }
+    let at = stop()
     const start = at - this.km * 0.8
+    const middle = at
     const move = (km) => {
+      // Zoomed out, all of the route shows
+      const reach = this.map.getZoom() < this.home - 1 ? Infinity : REACH_KM
+      const near = points.filter((_, i) => Math.abs(cum[i] - middle) < reach)
+      const kms = cum.filter((km) => Math.abs(km - middle) < reach)
       const here = pointAtKm(points, km, cum)
       this.plane.set({ at: here, heading: bearingDeg(pointAtKm(points, km - 2, cum), pointAtKm(points, km + 2, cum)) })
       this.map.getSource('flown')?.setData(line([...near.filter((_, i) => kms[i] < km), here]))
       this.map.getSource('ahead')?.setData(line([here, ...near.filter((_, i) => kms[i] > km)]))
     }
     this.#plane()
-    this.redraw = () => move(this.along)
+    this.redraw = () => {
+      if (this.landed) this.along = stop()
+      move(this.along)
+    }
     this.along = still.matches ? at : start
+    this.landed = still.matches
     move(this.along)
     if (still.matches) return
     const began = performance.now()
     const step = (now) => {
+      at = stop() // the map may have been zoomed meanwhile
       const part = Math.min(1, Math.max(0, now - began) / (CLOSEUPS.glide * 1000))
       this.along = start + (at - start) * (1 - (1 - part) ** 3)
       move(this.along)
       if (part < 1) this.frame = requestAnimationFrame(step)
+      else this.landed = true
     }
     this.frame = requestAnimationFrame(step)
   }

@@ -708,22 +708,6 @@ h2 {
   color: var(--text);
 }
 
-#close-state {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--quiet);
-  font-size: 0.9375rem;
-}
-
-#close-state.flying::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: #007AFF;
-}
-
 #close-text {
   display: -webkit-box;
   overflow: hidden;
@@ -804,6 +788,7 @@ h2 {
 }
 
 .close-pin svg {
+  scale: var(--smaller, 1);
   width: 3rem;
   height: 3rem;
   padding: 0.4375rem;
@@ -1007,6 +992,14 @@ h2 {
 
 #map .flown {
   stroke-linecap: butt;
+}
+
+/* Where nothing tracked the plane */
+#map .guess {
+  fill: none;
+  stroke: color-mix(in srgb, var(--link) 45%, var(--land));
+  stroke-width: 2;
+  stroke-dasharray: 9 7;
 }
 
 #map .end circle {

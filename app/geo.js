@@ -48,6 +48,12 @@ export function tripLine({ from, to, path }) {
   return stops.slice(1).flatMap((stop, i) => greatCircle(stops[i], stop).slice(i ? 1 : 0))
 }
 
+const UNTRACKED_KM = 150
+/** The stretches of a flown path where nothing tracked the plane: [[from, to], ...] */
+export function gapsIn(path) {
+  return (path ?? []).slice(1).map((point, i) => [path[i], point]).filter(([a, b]) => haversineKm(a, b) > UNTRACKED_KM)
+}
+
 export function cumulativeKm(line) {
   const acc = [0]
   for (let i = 1; i < line.length; i++) acc.push(acc[i - 1] + haversineKm(line[i - 1], line[i]))

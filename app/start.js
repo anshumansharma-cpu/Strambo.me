@@ -34,10 +34,8 @@ export async function startMaps({ onRead, onFlight }) {
   }))
 
   function caption(i) {
-    const { place, flight, flying, from, to } = shots[i]
+    const { place, flight, from, to } = shots[i]
     if (i === 0) {
-      $('close-state').textContent = flying ? 'Usually in the air right now' : 'Flies most days'
-      $('close-state').classList.toggle('flying', flying)
       $('close-name').textContent = place.name
       $('close-text').textContent = place.text
       $('close-flight').textContent = `${flight.airline} ${flight.flight}, ${from.city} to ${to.city}`

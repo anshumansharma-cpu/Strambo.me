@@ -7,7 +7,7 @@ import { addStories, addSecondPhotos } from './wikipedia.js'
 import { article, articleLink, keepArticles } from './article.js'
 import { factInArticle } from './facts.js'
 import { articleView } from './reader.js'
-import { tripLine, cumulativeKm, haversineKm, locateOnLine } from './geo.js'
+import { tripLine, cumulativeKm, haversineKm, locateOnLine, gapsIn } from './geo.js'
 import { realPath, flightOptions, airlineName } from './flights.js'
 import { LIKES } from './likes.js'
 
@@ -364,20 +364,25 @@ function showTrip() {
 }
 
 function pathNote() {
-  if (!trip.path) return 'The line is the shortest path. Real flights bend around weather and traffic.'
+  if (!trip.path) return 'This line is the shortest path, not a real flight. Planes bend around mountains, weather and closed airspace.'
+  const missing = Math.round(gapsIn(trip.path).reduce((sum, [a, b]) => sum + haversineKm(a, b), 0) / 10) * 10
+  const guess = missing && `The dashed part (${missing.toLocaleString('en')} km) was not tracked, so there the line is our guess.`
   if (trip.legs) {
     const [known, unknown] = [true, false].map((is) => trip.legs.filter((leg) => leg.known === is).map((leg) => leg.number).join(' and '))
     return [
-      known && `The line follows the paths planes really take, from recent flights of ${known}. Yours may differ a little. Flight data from FlightAware.`,
+      known && `This is where ${known} really flew on a recent day, tracked by FlightAware.`,
       unknown && `We have no path for ${unknown}, so that part is the shortest way.`,
+      guess,
     ].filter(Boolean).join(' ')
   }
   const day = new Date(trip.flown + 'T12:00:00Z').toLocaleDateString('en', { day: 'numeric', month: 'long', timeZone: 'UTC' })
-  // Far from land nothing tracks the plane, which leaves a long gap
-  const gap = trip.path.slice(1).some((point, i) => haversineKm(trip.path[i], point) > 400)
-  return trip.source === 'flown'
-    ? `The line is the path ${trip.number} really flew on ${day}. ${gap ? 'The longest straight stretch is an estimate, because nothing tracked the plane there. ' : ''}Today’s may differ a little. Flight data from FlightAware.`
-    : `The line is the route planned for ${trip.number} on ${day}. Flight data from FlightAware.`
+  if (trip.source !== 'flown') return `This is the route planned for ${trip.number} on ${day}, from FlightAware.`
+  const longer = Math.round((trip.km / haversineKm(trip.from.coord, trip.to.coord) - 1) * 100)
+  return [
+    `This is where ${trip.number} really flew on ${day}, tracked by FlightAware.`,
+    longer >= 5 && `It is ${longer}% longer than the shortest path. Planes go around high mountains, weather and closed airspace.`,
+    guess,
+  ].filter(Boolean).join(' ')
 }
 
 function longestGap() {

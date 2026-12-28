@@ -43,47 +43,47 @@ const plainAt = (name) => [(560 + PLAIN.indexOf(name) * 128 + 64) / SHEET, (536 
 
 /* Each livery is our own simple drawing of the airline's colors, not a copy of its artwork */
 const LIVERIES = {
-  AI: { title: ['AIR INDIA', '#C8102E', '800'], belly: '#B5122B', rear: '#4B1B3D', engine: '#B5122B', tip: '#B5122B', fin(c) {
+  AI: { icon: ['#C8102E', '#D9A441'], title: ['AIR INDIA', '#C8102E', '800'], belly: '#B5122B', rear: '#4B1B3D', engine: '#B5122B', tip: '#B5122B', fin(c) {
     fill(c, '#4B1B3D')
     for (const [i, color] of ['#C8102E', '#D9A441', '#C8102E', '#D9A441'].entries()) band(c, -0.1 + i * 0.3, 0.12, color, 0.55)
   } },
-  EK: { title: ['Emirates', '#B8893B', '500', 'serif', 1.25], engine: '#F4F3F0', tip: '#D71921', fin(c) {
+  EK: { icon: ['#D71921', '#00843D'], title: ['Emirates', '#B8893B', '500', 'serif', 1.25], engine: '#F4F3F0', tip: '#D71921', fin(c) {
     fill(c, '#FFFFFF')
     wave(c, 0, 0.36, '#00843D')
     wave(c, 0.68, 1.3, '#1A1A1A')
     slant(c, 0.44, '#D71921')
   } },
-  SQ: { title: ['SINGAPORE AIRLINES', '#14284B', '600', 'serif', 0.72], stripe: ['#14284B', '#C99A3C'], engine: '#F4F3F0', tip: '#14284B', fin(c) {
+  SQ: { icon: ['#14284B', '#C99A3C'], title: ['SINGAPORE AIRLINES', '#14284B', '600', 'serif', 0.72], stripe: ['#14284B', '#C99A3C'], engine: '#F4F3F0', tip: '#14284B', fin(c) {
     fill(c, '#14284B')
     bird(c, '#D6A94A')
   } },
-  ME: { title: ['MEA', '#0B3B75', '800', 'sans', 1.2], swash: '#1C5FA8', engine: '#FFFFFF', tip: '#D22630', fin(c) {
+  ME: { icon: ['#1C5FA8', '#D22630'], title: ['MEA', '#0B3B75', '800', 'sans', 1.2], swash: '#1C5FA8', engine: '#FFFFFF', tip: '#D22630', fin(c) {
     fill(c, '#FFFFFF')
     band(c, 0.02, 0.13, '#D22630', 0)
     band(c, 0.87, 0.2, '#D22630', 0)
     cedar(c, '#2E8B57')
   } },
-  CM: { title: ['CopaAirlines', '#0033A0', '700'], rear: '#0033A0', engine: '#FFFFFF', tip: '#0033A0', fin(c) {
+  CM: { icon: ['#0033A0', '#D9B45B'], title: ['CopaAirlines', '#0033A0', '700'], rear: '#0033A0', engine: '#FFFFFF', tip: '#0033A0', fin(c) {
     fill(c, '#0033A0')
     globe(c, '#D9B45B')
   } },
-  LA: { title: ['LATAM', '#1B0088', '800', 'sans', 1.15], engine: '#1B0088', tip: '#ED1650', rear: '#1B0088', fin(c) {
+  LA: { icon: ['#1B0088', '#ED1650'], title: ['LATAM', '#1B0088', '800', 'sans', 1.15], engine: '#1B0088', tip: '#ED1650', rear: '#1B0088', fin(c) {
     fill(c, '#1B0088')
     slant(c, 0.3, '#ED1650')
     band(c, 0.52, 0.09, '#ED1650', 0.5)
   } },
-  BA: { title: ['BRITISH AIRWAYS', '#0B2265', '600', 'serif', 0.85], belly: '#0B2265', engine: '#0B2265', tip: '#0B2265', fin(c) {
+  BA: { icon: ['#0B2265', '#CE1126'], title: ['BRITISH AIRWAYS', '#0B2265', '600', 'serif', 0.85], belly: '#0B2265', engine: '#0B2265', tip: '#0B2265', fin(c) {
     fill(c, '#0B2265')
     wave(c, 0, 0.3, '#FFFFFF')
     wave(c, 0.3, 0.5, '#CE1126')
     wave(c, 0.5, 0.62, '#FFFFFF')
   } },
-  FI: { title: ['ICELANDAIR', '#001B71', '800', 'sans', 1.1], engine: '#001B71', tip: '#001B71', rear: '#001B71', fin(c) {
+  FI: { icon: ['#001B71', '#00A3E0'], title: ['ICELANDAIR', '#001B71', '800', 'sans', 1.1], engine: '#001B71', tip: '#001B71', rear: '#001B71', fin(c) {
     fill(c, '#001B71')
     band(c, 0.3, 0.2, '#00A3E0', 0.45)
     band(c, 0.58, 0.12, '#FFFFFF', 0.45)
   } },
-  TK: { title: ['TURKISH AIRLINES', '#23364F', '700', 'sans', 0.85], engine: '#F4F3F0', tip: '#C8102E', rear: '#C8102E', fin(c) {
+  TK: { icon: ['#C8102E'], title: ['TURKISH AIRLINES', '#23364F', '700', 'sans', 0.85], engine: '#F4F3F0', tip: '#C8102E', rear: '#C8102E', fin(c) {
     fill(c, '#C8102E')
     c.fillStyle = '#FFFFFF'
     c.beginPath()
@@ -97,7 +97,7 @@ const LIVERIES = {
     c.restore()
   } },
 }
-const HOUSE = { title: ['', '#2F5FC4', '600'], belly: '#2F5FC4', rear: '#2F5FC4', engine: '#2F5FC4', tip: '#2F5FC4', fin(c) { fill(c, '#2F5FC4') } }
+const HOUSE = { icon: ['#2F5FC4'], title: ['', '#2F5FC4', '600'], belly: '#2F5FC4', rear: '#2F5FC4', engine: '#2F5FC4', tip: '#2F5FC4', fin(c) { fill(c, '#2F5FC4') } }
 
 /* Shapes on the fin, which is drawn 512 by 512 with its leading edge on the left */
 function fill(c, color) { c.fillStyle = color; c.fillRect(0, 0, 512, 512) }
@@ -333,7 +333,6 @@ const VERTEX = `#version 300 es
     spot = here;
     at = sheet;
     gl_Position = view * vec4(here, 1.0);
-    if (shadow) gl_Position.z = 0.0; // one depth, so that overlapping parts darken the ground only once
   }`
 const FRAGMENT = `#version 300 es
   precision highp float;
@@ -342,15 +341,16 @@ const FRAGMENT = `#version 300 es
   uniform sampler2D colors;
   uniform vec3 eye;
   uniform bool shadow;
-  uniform float dim;
+  uniform float shade; // how dark the shadow is
+  uniform float strength; // 0 is gone
   out vec4 color;
   void main() {
-    if (shadow) { color = vec4(0.0, 0.0, 0.0, 0.2); return; }
+    if (shadow) { color = vec4(0.0, 0.0, 0.0, 0.09 * shade); return; }
     // Every triangle is flat, which gives the low poly look
     vec3 out_ = normalize(cross(dFdx(spot), dFdy(spot)));
     if (dot(out_, eye) < 0.0) out_ = -out_;
     float light = 0.66 + 0.4 * max(0.0, dot(out_, normalize(vec3(-0.45, 0.25, 0.85))));
-    color = vec4(min(vec3(1.0), texture(colors, at).rgb * light) * dim, 1.0);
+    color = vec4(min(vec3(1.0), texture(colors, at).rgb * light), strength);
   }`
 
 const multiply = (a, b) => { // 4 by 4, columns first
@@ -359,22 +359,27 @@ const multiply = (a, b) => { // 4 by 4, columns first
   return out
 }
 
+function build(gl, ...sources) {
+  const program = gl.createProgram()
+  sources.forEach((source, i) => {
+    const shader = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER)
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program, shader)
+  })
+  gl.linkProgram(program)
+  return program
+}
+
 /** Holds one plane for a WebGL2 context */
 export class PlaneModel {
   constructor(gl, { airline, aircraft, sheet = SHEET }) {
     this.gl = gl
     this.type = typeOf(aircraft)
-    const program = gl.createProgram()
-    for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-      const shader = gl.createShader(kind)
-      gl.shaderSource(shader, source)
-      gl.compileShader(shader)
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
-      gl.attachShader(program, shader)
-    }
-    gl.linkProgram(program)
+    const program = build(gl, VERTEX, FRAGMENT)
     this.program = program
-    this.uniform = Object.fromEntries(['view', 'turn', 'height', 'fall', 'shadow', 'colors', 'eye', 'dim'].map((name) => [name, gl.getUniformLocation(program, name)]))
+    this.uniform = Object.fromEntries(['view', 'turn', 'height', 'fall', 'shadow', 'colors', 'eye', 'shade', 'strength'].map((name) => [name, gl.getUniformLocation(program, name)]))
 
     const data = shapeOf(this.type)
     this.count = data.length / 5
@@ -403,23 +408,31 @@ export class PlaneModel {
   }
 
   /** view: metres east, south and up of the plane's point on the ground, to the screen. heading in degrees. */
-  draw({ view, heading, eye, height, dim = 1, roll = 0 }) {
+  draw({ view, heading, eye, height, strength = 1, shade = 1, lean = { angle: 0, bearing: 0 } }) {
     const { gl, uniform } = this
-    const [a, b] = [(heading * Math.PI) / 180, (roll * Math.PI) / 180]
-    const [forward, right] = [[Math.sin(a), -Math.cos(a)], [Math.cos(a), Math.sin(a)]]
+    const a = (heading * Math.PI) / 180
+    // Leaning its back towards the viewer goes around the line that runs across the screen
+    const [s, c, bs, bc] = [Math.sin(lean.angle), Math.cos(lean.angle), Math.sin(lean.bearing), Math.cos(lean.bearing)]
+    const tip = ([east, south, up]) => {
+      const side = east * bc + south * bs
+      const near = -east * bs + south * bc
+      const [n, u] = [near * c + up * s, up * c - near * s]
+      return [side * bc - n * bs, side * bs + n * bc, u]
+    }
     gl.useProgram(this.program)
     gl.bindVertexArray(this.array)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
     gl.uniform1i(uniform.colors, 0)
     gl.uniformMatrix4fv(uniform.view, false, new Float32Array(view))
-    gl.uniformMatrix3fv(uniform.turn, false, [...forward, 0, right[0] * Math.cos(b), right[1] * Math.cos(b), -Math.sin(b), right[0] * Math.sin(b), right[1] * Math.sin(b), Math.cos(b)])
+    gl.uniformMatrix3fv(uniform.turn, false, [...tip([Math.sin(a), -Math.cos(a), 0]), ...tip([Math.cos(a), Math.sin(a), 0]), ...tip([0, 0, 1])])
     gl.uniform1f(uniform.height, height)
     gl.uniform2f(uniform.fall, 0.35, 0.3)
     gl.uniform3fv(uniform.eye, eye)
-    gl.uniform1f(uniform.dim, dim)
+    gl.uniform1f(uniform.shade, shade)
+    gl.uniform1f(uniform.strength, strength)
     gl.disable(gl.CULL_FACE)
-    gl.disable(gl.STENCIL_TEST)
+    gl.disable(gl.POLYGON_OFFSET_FILL)
     gl.enable(gl.DEPTH_TEST)
     gl.depthMask(true)
     gl.depthRange(0, 1)
@@ -429,7 +442,27 @@ export class PlaneModel {
     for (const shadow of [1, 0]) {
       gl.clearDepth(1)
       gl.clear(gl.DEPTH_BUFFER_BIT)
+      if (shadow && !shade) continue
       gl.uniform1i(uniform.shadow, shadow)
+      if (shadow) { // counts what it has darkened, so that overlapping parts darken the ground only once
+        gl.disable(gl.DEPTH_TEST)
+        gl.enable(gl.STENCIL_TEST)
+        gl.stencilMask(0xFF)
+        gl.clearStencil(0)
+        gl.clear(gl.STENCIL_BUFFER_BIT)
+        gl.stencilFunc(gl.EQUAL, 0, 0xFF)
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR)
+        gl.drawArrays(gl.TRIANGLES, 0, this.count)
+        gl.disable(gl.STENCIL_TEST)
+        gl.enable(gl.DEPTH_TEST)
+        continue
+      }
+      if (!shadow && strength < 1) { // depth first, so that only the nearest parts show while it fades
+        gl.colorMask(false, false, false, false)
+        gl.drawArrays(gl.TRIANGLES, 0, this.count)
+        gl.colorMask(true, true, true, true)
+        gl.depthFunc(gl.LEQUAL)
+      }
       gl.drawArrays(gl.TRIANGLES, 0, this.count)
     }
     gl.bindVertexArray(null)
@@ -443,10 +476,122 @@ export class PlaneModel {
   }
 }
 
-/** A map layer with one plane. set({ at: [lon, lat], heading }) moves it. `width` is its length as a part of the map's width. */
-export function planeLayer(maplibre, id, look, width) {
+/* From far away the plane is a small icon: white, with a stripe or two in the airline's colors */
+const ICON = 128
+const OUTLINE = 'M0-17.500C2-17.500 2.900-14 2.900-10.800V-6L17.500 4V8.500L2.900 4.200V11L7.200 14.300V17.500L0 15.300L-7.200 17.500V14.300L-2.900 11V4.200L-17.500 8.500V4L-2.900-6V-10.800C-2.900-14-2-17.500 0-17.500Z'
+const ICON_LENGTH = 35 / 44 // the plane fills this much of the sheet
+
+export function paintIcon(airline) {
+  const { icon } = LIVERIES[airline] ?? HOUSE
+  const canvas = Object.assign(document.createElement('canvas'), { width: ICON, height: ICON })
+  const c = canvas.getContext('2d')
+  c.translate(ICON / 2, ICON / 2)
+  c.scale(ICON / 44, ICON / 44)
+  const shape = new Path2D(OUTLINE)
+  c.shadowColor = 'rgb(0 0 0 / 0.35)'
+  c.shadowBlur = 6
+  c.shadowOffsetY = 3
+  c.fillStyle = '#FFFFFF'
+  c.fill(shape)
+  c.shadowColor = 'transparent'
+  c.save()
+  c.clip(shape)
+  // The stripes run across the wings, side by side, and the tail takes the first color
+  icon.forEach((color, i) => {
+    c.fillStyle = color
+    for (const side of [1, -1]) c.fillRect(side > 0 ? 7.4 + i * 3.2 : -9.4 - i * 3.2, -20, 2, 40)
+  })
+  c.fillStyle = icon[0]
+  c.fillRect(-10, 10.500, 20, 10)
+  c.restore()
+  c.lineWidth = 0.9
+  c.lineJoin = 'round'
+  c.strokeStyle = 'rgb(49 49 49 / 0.55)'
+  c.stroke(shape)
+  return canvas
+}
+
+const ICON_VERTEX = `#version 300 es
+  uniform vec4 middle; // on the screen
+  uniform vec2 across, along; // half the sheet, sideways and forward
+  out vec2 at;
+  void main() {
+    vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
+    at = vec2(corner.x + 1.0, 1.0 - corner.y) * 0.5;
+    gl_Position = vec4(middle.xy + across * corner.x + along * corner.y, 0.0, 1.0);
+  }`
+const ICON_FRAGMENT = `#version 300 es
+  precision highp float;
+  in vec2 at;
+  uniform sampler2D colors;
+  uniform float strength;
+  out vec4 color;
+  void main() { color = texture(colors, at) * strength; }`
+
+class PlaneIcon {
+  constructor(gl, airline) {
+    this.gl = gl
+    this.program = build(gl, ICON_VERTEX, ICON_FRAGMENT)
+    this.uniform = Object.fromEntries(['middle', 'across', 'along', 'colors', 'strength'].map((name) => [name, gl.getUniformLocation(this.program, name)]))
+    this.array = gl.createVertexArray()
+    this.texture = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, this.texture)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paintIcon(airline))
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  }
+
+  /** middle: on the screen from -1 to 1. angle: clockwise from straight up. pixels: length of the plane. */
+  draw({ middle, angle, pixels, width, height, strength }) {
+    const { gl, uniform } = this
+    const half = pixels / ICON_LENGTH / 2
+    gl.useProgram(this.program)
+    gl.bindVertexArray(this.array)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, this.texture)
+    gl.uniform1i(uniform.colors, 0)
+    gl.uniform1f(uniform.strength, strength)
+    gl.uniform4f(uniform.middle, middle[0], middle[1], 0, 1)
+    gl.uniform2f(uniform.across, (Math.cos(angle) * half * 2) / width, (-Math.sin(angle) * half * 2) / height)
+    gl.uniform2f(uniform.along, (Math.sin(angle) * half * 2) / width, (Math.cos(angle) * half * 2) / height)
+    gl.disable(gl.CULL_FACE)
+    gl.disable(gl.STENCIL_TEST)
+    gl.disable(gl.DEPTH_TEST)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.bindVertexArray(null)
+  }
+
+  remove() {
+    this.gl.deleteTexture(this.texture)
+    this.gl.deleteVertexArray(this.array)
+    this.gl.deleteProgram(this.program)
+  }
+}
+
+const TINY = 46 // pixels: how long the icon is
+const smooth = (from, to, value) => {
+  const part = Math.min(1, Math.max(0, (value - from) / (to - from)))
+  return part * part * (3 - 2 * part)
+}
+
+/** How long the plane is on the screen, in pixels, and how far it has turned into the icon (0 to 1).
+    `out` is how many zoom levels the map is out from where it started, `full` the length there. */
+export function planeSize(full, out) {
+  const pixels = Math.max(Math.min(TINY, full), full * 2 ** -Math.max(0, out))
+  return { pixels, icon: 1 - smooth(TINY, Math.max(TINY + 1, Math.min(full * 0.75, 130)), pixels) }
+}
+
+/** A map layer with one plane. set({ at: [lon, lat], heading }) moves it. `size` gives what planeSize() does. */
+export function planeLayer(maplibre, id, look, size) {
   let map
   let model
+  let icon
   let spot = null
   return {
     id,
@@ -455,26 +600,53 @@ export function planeLayer(maplibre, id, look, width) {
     onAdd(owner, gl) {
       map = owner
       model = new PlaneModel(gl, look)
+      icon = new PlaneIcon(gl, look.airline)
     },
-    onRemove() { model?.remove() },
+    onRemove() {
+      model?.remove()
+      icon?.remove()
+    },
     set(next) {
       spot = next
       map?.triggerRepaint()
     },
-    render(gl, { defaultProjectionData }) {
+    render(gl, { modelViewProjectionMatrix }) {
       if (!spot || !model) return
+      const { pixels, icon: turned } = size()
       const { x, y } = maplibre.MercatorCoordinate.fromLngLat(spot.at)
       const metre = maplibre.MercatorCoordinate.fromLngLat(spot.at).meterInMercatorCoordinateUnits()
       const across = 40075016.7 * Math.cos((spot.at[1] * Math.PI) / 180) / (512 * 2 ** map.getZoom()) // metres in a pixel
-      const large = (across * map.getContainer().clientWidth * width()) / model.type.length // it flies far larger than life
-      const unit = metre * large
+      const large = (across * pixels) / model.type.length // it flies far larger than life
       const [pitch, bearing] = [map.getPitch(), map.getBearing()].map((degrees) => (degrees * Math.PI) / 180)
-      model.draw({
-        view: multiply(Array.from(defaultProjectionData.mainMatrix), [unit, 0, 0, 0, 0, unit, 0, 0, 0, 0, unit, 0, x, y, 0, 1]),
-        heading: spot.heading,
-        eye: [-Math.sin(bearing) * Math.sin(pitch), Math.cos(bearing) * Math.sin(pitch), Math.cos(pitch)],
-        height: model.type.length * 0.22,
-      })
+      // In the map's own pixels (and metres upwards), and in full precision: close to the ground the plane would shake otherwise
+      const world = 512 * 2 ** map.getZoom()
+      const unit = metre * large * world
+      const view = multiply(Array.from(modelViewProjectionMatrix), [unit, 0, 0, 0, 0, unit, 0, 0, 0, 0, large, 0, x * world, y * world, 0, 1])
+      // Which way the route runs on the screen. The icon lies flat on it, so the plane turns its back to you on the way there.
+      const course = (spot.heading * Math.PI) / 180 - bearing
+      const angle = Math.atan2(Math.sin(course), Math.cos(course) * Math.cos(pitch))
+      const bend = Math.atan2(Math.sin(angle - course), Math.cos(angle - course)) * turned
+      const facing = Math.min(1, turned * 1.6)
+      const height = model.type.length * 0.22 * (1 - facing)
+      if (turned < 1) {
+        model.draw({
+          view,
+          heading: spot.heading + (bend * 180) / Math.PI,
+          eye: [-Math.sin(bearing) * Math.sin(pitch), Math.cos(bearing) * Math.sin(pitch), Math.cos(pitch)],
+          lean: { angle: pitch * facing, bearing },
+          height,
+          strength: 1 - smooth(0.7, 0.95, turned),
+          shade: 1 - facing,
+        })
+      }
+      if (turned > 0.4) {
+        const w = view[11] * height + view[15]
+        icon.draw({
+          middle: [(view[8] * height + view[12]) / w, (view[9] * height + view[13]) / w],
+          angle, pixels, width: map.getContainer().clientWidth, height: map.getContainer().clientHeight,
+          strength: smooth(0.4, 0.7, turned),
+        })
+      }
     },
   }
 }
