@@ -66,10 +66,15 @@ export async function keepArticles(titles, onEach = () => {}) {
 
 // Wikipedia asks fast readers to slow down, and says for how long
 async function ask(url, tries = 4) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(20000) })
-  if (response.ok) return response
-  if (response.status !== 429 || tries <= 1) throw new Error(`Wikipedia answered ${response.status}`)
-  const seconds = Math.min(20, Number(response.headers.get('retry-after')) || 4)
+  let response
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(20000) })
+  } catch (error) { // some refusals look like a lost connection from here
+    if (!navigator.onLine || tries <= 2) throw error
+  }
+  if (response?.ok) return response
+  if (response && (response.status !== 429 || tries <= 1)) throw new Error(`Wikipedia answered ${response.status}`)
+  const seconds = Math.min(20, Number(response?.headers.get('retry-after')) || 4)
   await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
   return ask(url, tries - 1)
 }

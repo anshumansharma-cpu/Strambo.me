@@ -341,7 +341,7 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
 
   return {
     blob: doc.output('blob'),
-    name: `Strambo ${title}.pdf`,
+    name: `Strambo ${title.normalize('NFD').replace(/[^ -~]/g, '')}.pdf`,
     pages: doc.getNumberOfPages(),
     missing: chapters.filter((chapter) => !chapter.whole).length,
   }

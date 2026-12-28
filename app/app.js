@@ -594,11 +594,11 @@ function toPanel() {
 }
 
 /** A place from the close-ups on the first screen */
-async function readFeatured({ title, name, stamp, coord }) {
-  const place = { id: title, title, name, stamp, coord }
+async function readFeatured({ title, name, stamp, coord, text }) {
+  const place = { id: title, title, name, stamp, coord, teaser: text }
   openPlace(place, 'start')
   await addStories([place])
-  if (shown === place) fillPlace(place)
+  if (shown === place && $('place-article').hidden) fillPlace(place)
   await addSecondPhotos([place])
   if (shown === place && place.photo2 && $('place-article').hidden) fillPlace(place)
 }
@@ -690,7 +690,7 @@ function fillPlace(place) {
   else photo.removeAttribute('src')
   photo.alt = place.photo ? place.name : ''
 
-  const paragraphs = (place.teaser || 'This story has not downloaded yet. Go back to your flight and download it while you are online.').split(/\n+/)
+  const paragraphs = (place.teaser || 'The short version has not downloaded yet.').split(/\n+/)
   // A small picture sits in the corner of the text: a second photo, or the stamp until there is one
   const corner = make('div', { className: 'corner' }, stamp(place.stamp))
   if (place.photo2) {
@@ -699,12 +699,10 @@ function fillPlace(place) {
     corner.replaceChildren(small)
   }
   $('place-text').replaceChildren(corner, ...paragraphs.map((p) => make('p', { textContent: p })))
-  $('source').hidden = !place.long
   $('source-link').href = articleLink(place.title)
   $('place-short').hidden = false
   $('place-article').hidden = true
   $('place-article').replaceChildren()
-  $('keep-reading').hidden = !place.long
   $('keep-reading').textContent = 'Keep reading'
   trail = []
 
