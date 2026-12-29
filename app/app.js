@@ -3,6 +3,8 @@ import { airport } from './airports.js'
 import { askWhere } from './ask.js'
 import { startMaps } from './start.js'
 import { RouteMap } from './map.js'
+import { TripMap } from './tripmap.js'
+import { ground } from './basemap.js'
 import { addStories, addSecondPhotos } from './wikipedia.js'
 import { article, articleLink, keepArticles } from './article.js'
 import { factInArticle } from './facts.js'
@@ -33,7 +35,21 @@ let search = 0
 let origin = 'trip' // where the open place was opened from: 'trip', 'shelf' or 'start'
 let closeup = null // the large map on the first screen
 
-const map = new RouteMap($('map'), { onPlace: (place) => openPlace(place, 'trip'), onFlight: (flight) => flight.open() })
+// Two maps for your flight: the drawing works without a connection, and the other goes down to the streets
+const drawing = new RouteMap($('map'), { onPlace: (place) => openPlace(place, 'trip'), onFlight: (flight) => flight.open() })
+const streets = new TripMap($('trip-map'), {
+  onPlace: (place) => openPlace(place, 'trip'),
+  onState: (up) => { $('app').dataset.streets = up ? 'yes' : 'no' },
+  foot: () => Number($('map').dataset.foot ?? 0),
+})
+const map = {
+  browse(flights) { streets.hide(); drawing.browse(flights) },
+  highlight: (index) => drawing.highlight(index),
+  show(trip) { drawing.show(trip); streets.show(trip) },
+  focus(place) { drawing.focus(place); streets.focus(place) },
+  move(km) { drawing.move(km); streets.move(km) },
+  zoom: (factor) => (streets.up ? streets.zoom(factor) : drawing.zoom(factor)),
+}
 
 /* Small helpers */
 const make = (tag, props = {}, ...children) => {
@@ -70,6 +86,7 @@ function duration(minutes) {
   return `${Math.floor(minutes / 60)}\u00A0h${rest ? `\u00A0${rest}\u00A0min` : ''}`
 }
 const where = (place) => (place.off < 3 ? 'right below you' : `${place.off} km to the ${place.side}`)
+const spot = ([lon, lat]) => `${Math.abs(lat).toFixed(4)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(4)}° ${lon < 0 ? 'W' : 'E'}`
 const kept = (place) => saved.some((s) => s.id === place.id)
 
 /* Finding the places */
@@ -292,7 +309,8 @@ function stage(name) {
   const choosing = ['searching', 'options', 'likes'].includes(view)
   const onFlight = Boolean(trip) && !choosing && view !== 'start'
   document.querySelector('.fly-bar').hidden = !onFlight
-  document.querySelector('.zoom').hidden = choosing
+  document.querySelector('.map-tools').hidden = choosing
+  $('view-menu').hidden = true
   // Without a flight the map area shows the close-ups
   $('app').dataset.map = onFlight || choosing ? 'route' : 'close'
   $('app').dataset.showing = view
@@ -331,8 +349,42 @@ $('options-back').addEventListener('click', () => {
 })
 
 const zoom = (factor) => ($('app').dataset.map === 'close' ? closeup : map)?.zoom(factor)
-$('zoom-in').addEventListener('click', () => zoom(1.8))
-$('zoom-out').addEventListener('click', () => zoom(1 / 1.8))
+// A click is one step. Holding the button keeps going.
+for (const [id, factor] of [['zoom-in', 2.5], ['zoom-out', 1 / 2.5]]) {
+  let holding
+  let held = false
+  const stopHolding = () => clearInterval(holding)
+  $(id).addEventListener('pointerdown', () => {
+    held = false
+    clearInterval(holding)
+    holding = setInterval(() => { held = true; zoom(factor) }, 320)
+  })
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) $(id).addEventListener(type, stopHolding)
+  $(id).addEventListener('click', () => { if (!held) zoom(factor); held = false })
+}
+
+/* The menu with the views of the map */
+$('views').addEventListener('click', () => {
+  $('view-menu').hidden = !$('view-menu').hidden
+  $('views').setAttribute('aria-expanded', String(!$('view-menu').hidden))
+  if (!$('view-menu').hidden) $('view-menu').querySelector('input:checked').focus({ preventScroll: true })
+})
+function closeViews() {
+  $('view-menu').hidden = true
+  $('views').setAttribute('aria-expanded', 'false')
+}
+addEventListener('pointerdown', (event) => { if (!event.target.closest('.views')) closeViews() })
+document.querySelector('.views').addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || $('view-menu').hidden) return
+  closeViews()
+  $('views').focus()
+})
+for (const input of document.querySelectorAll('[name="ground"]')) {
+  input.checked = input.value === ground.view
+  input.addEventListener('change', () => ground.set({ view: input.value }))
+}
+$('ground-names').checked = ground.names
+$('ground-names').addEventListener('change', (event) => ground.set({ names: event.target.checked }))
 
 /* The flight */
 function showTrip() {
@@ -689,6 +741,8 @@ function fillPlace(place) {
   shown = place
   $('place-back-text').textContent = { shelf: 'Bookmarks', trip: 'All places', start: 'Back' }[origin]
   $('place-name').textContent = place.name
+  $('place-spot').textContent = spot(place.coord)
+  $('place-spot').href = `https://www.openstreetmap.org/?mlat=${place.coord[1]}&mlon=${place.coord[0]}#map=15/${place.coord[1]}/${place.coord[0]}`
   $('place-about').textContent = [place.about || place.kind, inTrip(place) && where(place)].filter(Boolean).join(' · ')
   const photo = $('place-photo')
   photo.hidden = !place.photo

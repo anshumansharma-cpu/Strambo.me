@@ -1,7 +1,7 @@
 // The map. While you choose a flight it is a globe with the flights on the list.
-// After that it shows the route with a stamp for each place, and it can move in on one of them.
+// After that it shows the route with a stamp for each place, for when there is no connection for the map in tripmap.js.
 import { geoAzimuthalEquidistant, geoOrthographic, geoGraticule10, geoPath, feature, mesh } from '../vendor/geo-map.js'
-import { tripLine, cumulativeKm, pointAtKm, greatCircle, gapsIn } from './geo.js'
+import { tripLine, cumulativeKm, pointAtKm, trackedParts } from './geo.js'
 
 const CLOSE_KM = 700 // how much of the land around a place fits across the map
 const NEAREST = 12 // how far the buttons zoom in, compared to the whole route
@@ -252,20 +252,8 @@ export class RouteMap {
     })
     this.flown = draw('path', { class: 'flown' })
     // The stretches that nobody tracked look different, because there the line is only a guess
-    const same = (a, b) => Math.abs(a[0] - b[0]) < 0.002 && Math.abs(a[1] - b[1]) < 0.002
-    const gaps = gapsIn(trip.path).map(([a, b]) => ({ a, b, line: greatCircle(a, b) }))
-    const known = []
-    let from = 0
-    for (const { a, b } of gaps) {
-      const start = line.findIndex((point, i) => i >= from && same(point, a))
-      const end = line.findIndex((point, i) => i > start && same(point, b))
-      if (start < 0 || end < 0) continue
-      known.push(line.slice(from, start + 1))
-      from = end
-    }
-    known.push(line.slice(from))
-    const tracked = path({ type: 'MultiLineString', coordinates: known.filter((part) => part.length > 1) }) ?? ''
-    const guess = path({ type: 'MultiLineString', coordinates: gaps.map((gap) => gap.line) }) ?? ''
+    const { tracked, guessed } = trackedParts(line, trip.path)
+    const several = (parts) => path({ type: 'MultiLineString', coordinates: parts }) ?? ''
     const size = width < 500 ? 7.5 : 10
     this.pins = trip.places.map((place) => {
       const active = place.id === this.active?.id
@@ -282,7 +270,7 @@ export class RouteMap {
     })
     this.plane = draw('g', { class: 'here' }, draw('circle', { r: 9 }), draw('circle', { r: 6 }))
     const top = this.pins.filter((pin) => pin.classList.contains('active'))
-    this.svg.replaceChildren(land, draw('path', { class: 'guess', d: guess }), draw('path', { class: 'ahead', d: tracked }), this.flown, ...ends, ...this.pins.filter((pin) => !top.includes(pin)), this.plane, ...top)
+    this.svg.replaceChildren(land, draw('path', { class: 'guess', d: several(guessed) }), draw('path', { class: 'ahead', d: several(tracked) }), this.flown, ...ends, ...this.pins.filter((pin) => !top.includes(pin)), this.plane, ...top)
     this.move(this.km)
     this.#land(land, path)
   }

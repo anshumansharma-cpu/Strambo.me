@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&family=Inter:wght@400;600&family=Poppins:wght@500&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -71,9 +71,23 @@
           </div>
         </div>
         <svg id="map" role="img" aria-label="Map"></svg>
-        <div class="zoom" hidden>
-          <button type="button" id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg></button>
-          <button type="button" id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19"/></svg></button>
+        <div id="trip-map" role="region" aria-label="Map of your flight"></div>
+        <div class="map-tools" hidden>
+          <div class="zoom">
+            <button type="button" id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V19M5 12H19"/></svg></button>
+            <button type="button" id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19"/></svg></button>
+          </div>
+          <div class="views">
+            <button type="button" id="views" aria-label="Map views" aria-expanded="false" aria-controls="view-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 9L12 14L3 9ZM4.500 13L12 17L19.500 13M4.500 16.800L12 20.800L19.500 16.800"/></svg></button>
+            <fieldset id="view-menu" hidden>
+              <legend>Map view</legend>
+              <label><input type="radio" name="ground" value="simple">Simple</label>
+              <label><input type="radio" name="ground" value="streets">Streets</label>
+              <label><input type="radio" name="ground" value="satellite">Satellite</label>
+              <label><input type="radio" name="ground" value="terrain">Terrain</label>
+              <label class="names"><input type="checkbox" id="ground-names">Names on the map</label>
+            </fieldset>
+          </div>
         </div>
         <div class="fly-bar" hidden>
           <p id="next"></p>
@@ -148,6 +162,7 @@
           </div>
           <h2 id="place-name" tabindex="-1"></h2>
           <p id="place-about" class="note"></p>
+          <a id="place-spot" class="note" target="_blank" rel="noopener" title="Open this point on OpenStreetMap"></a>
           <img id="place-photo" alt="" hidden>
           <div id="place-short">
             <div id="place-text"></div>

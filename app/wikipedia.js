@@ -1,5 +1,6 @@
 // The words and the photo for each place, from English Wikipedia
 import { factIn } from './facts.js'
+import { haversineKm } from './geo.js'
 
 const API = 'https://en.wikipedia.org/w/api.php'
 const BATCH = 20 // the most the API gives at a time
@@ -19,12 +20,22 @@ export async function addStories(places) {
         // What is odd about it comes first. Only without that, how the article opens.
         place.teaser = place.fact || factIn(place.long.split(/\n+/), place.name) || teaserFrom(page.extract, page.description)
         place.photo = page.thumbnail?.source ?? null
+        place.coord = finest(place.coord, page.coordinates?.[0])
       }
     } catch (error) {
       console.warn('Wikipedia did not answer:', error.message)
     }
   }
   return places.filter((place) => !place.long).length
+}
+
+// Some of our points are rounded to a whole minute, which is up to a kilometre off. Then the point
+// in the article is better, if it is finer than that.
+const minuteOnly = (coord) => coord.every((degrees) => Math.abs(degrees * 60 - Math.round(degrees * 60)) < 0.0035)
+export function finest(coord, page) {
+  if (!coord || !page || !minuteOnly(coord)) return coord
+  const other = [page.lon, page.lat]
+  return minuteOnly(other) || haversineKm(coord, other) > 5 ? coord : other
 }
 
 /** A second photo for each place, from further down its article. The first may be the only one. */
@@ -52,7 +63,7 @@ const fileName = (address) => address.match(/\/thumb(\/\w\/\w\w\/[^/]+)\//)?.[1]
 async function fetchPages(titles) {
   const query = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '2', redirects: '1', origin: '*',
-    prop: 'extracts|pageimages|description', exintro: '1', explaintext: '1', exlimit: '20',
+    prop: 'extracts|pageimages|description|coordinates', colimit: '50', exintro: '1', explaintext: '1', exlimit: '20',
     pilimit: '20', pithumbsize: '960', titles: titles.join('|'),
   })
   const ask = () => fetch(`${API}?${query}`, { signal: AbortSignal.timeout(12000) })

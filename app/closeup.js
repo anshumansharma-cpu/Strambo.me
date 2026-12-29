@@ -2,25 +2,10 @@
 import { cumulativeKm, locateOnLine, pointAtKm, bearingDeg } from './geo.js'
 import { CLOSEUPS } from './settings.js'
 import { planeLayer, planeSize } from './plane.js'
+import { loadLibrary, style, line, ground, credits, manners } from './basemap.js'
 
-const VENDOR = new URL('../vendor/', import.meta.url)
 const REACH_KM = 600 // how much of the route is drawn to either side of the place while the plane moves
 const SMALLER = 0.4 // how much the stamp of the place shrinks on a map that is zoomed out
-const HILLS = '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Hills: Mapzen</a>'
-
-let library
-/** MapLibre is large, so it only loads when a close-up is on screen */
-function loadLibrary() {
-  library ??= (async () => {
-    const styles = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('maplibre-gl.css', VENDOR).href })
-    document.head.prepend(styles)
-    const maplibre = await import('../vendor/maplibre-gl.js')
-    maplibre.setWorkerUrl(new URL('maplibre-gl-worker.js', VENDOR).href)
-    return maplibre
-  })()
-  library.catch(() => { library = null })
-  return library
-}
 
 // The names on the planes are painted once, so the letters have to be there first
 let lettering
@@ -29,55 +14,7 @@ const fonts = () => (lettering ??= Promise.race([
   new Promise((resolve) => setTimeout(resolve, 3000)),
 ]).catch(() => {}))
 
-const dark = () => document.documentElement.dataset.theme === 'dark'
 const still = matchMedia('(prefers-reduced-motion: reduce)')
-
-/** Our own grey style over OpenStreetMap data */
-function style(large) {
-  const color = dark()
-    ? { land: '#3A3842', sea: '#211F29', wood: '#35333D', road: '#4A4754', build: '#4A4754', name: '#A9A5B5', halo: '#3A3842', shade: '#100E15', light: '#5A5766', route: '#B0A5FA' }
-    : { land: '#EDEDEE', sea: '#C6C6C9', wood: '#E3E3E5', road: '#D8D8DB', build: '#DCDCDF', name: '#6E6D75', halo: '#EDEDEE', shade: '#77757C', light: '#FFFFFF', route: '#6B5BD6' }
-  const from = (layer) => ({ source: 'world', 'source-layer': layer })
-  const grow = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops]
-  const name = ['coalesce', ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']]
-  return {
-    version: 8,
-    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    sources: {
-      world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
-      hills: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13 },
-      flown: { type: 'geojson', data: line([]) },
-      ahead: { type: 'geojson', data: line([]) },
-    },
-    layers: [
-      { id: 'land', type: 'background', paint: { 'background-color': color.land } },
-      { id: 'wood', type: 'fill', ...from('landcover'), filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-color': color.wood, 'fill-antialias': false } },
-      { id: 'hills', type: 'hillshade', source: 'hills', paint: { 'hillshade-exaggeration': CLOSEUPS.relief, 'hillshade-shadow-color': color.shade, 'hillshade-highlight-color': color.light, 'hillshade-accent-color': color.shade } },
-      { id: 'river', type: 'line', ...from('waterway'), paint: { 'line-color': color.sea, 'line-width': grow(8, 0.6, 14, 3) } },
-      { id: 'sea', type: 'fill', ...from('water'), paint: { 'fill-color': color.sea } },
-      { id: 'road', type: 'line', ...from('transportation'), filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary'], true, false], paint: { 'line-color': color.road, 'line-width': grow(7, 0.5, 14, 5) } },
-      { id: 'build', type: 'fill', ...from('building'), minzoom: 13, paint: { 'fill-color': color.build } },
-      ...(large ? [{
-        id: 'names', type: 'symbol', ...from('place'), filter: ['match', ['get', 'class'], ['city', 'town', 'village', 'island'], true, false],
-        layout: { 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': ['match', ['get', 'class'], 'city', 14, 'town', 12.5, 11.5], 'text-max-width': 8, 'text-padding': 14, 'symbol-sort-key': ['get', 'rank'] },
-        paint: { 'text-color': color.name, 'text-halo-color': color.halo, 'text-halo-width': 1.4 },
-      }] : []),
-      { id: 'ahead', type: 'line', source: 'ahead', layout: { 'line-cap': 'round' }, paint: { 'line-color': color.route, 'line-width': large ? 4 : 3, 'line-dasharray': [0.1, 2.2] } },
-      { id: 'flown', type: 'line', source: 'flown', layout: { 'line-cap': 'round' }, paint: { 'line-color': color.route, 'line-width': large ? 4 : 3 } },
-    ],
-  }
-}
-
-// Lines that cross the date line keep counting past 180 degrees
-function line(points) {
-  let last
-  const coordinates = points.map(([lon, lat]) => {
-    if (last !== undefined) lon += Math.round((last - lon) / 360) * 360
-    last = lon
-    return [lon, lat]
-  })
-  return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }
-}
 
 export class Closeup {
   /** `size` is 'big' or 'small' */
@@ -85,7 +22,7 @@ export class Closeup {
     this.container = container
     this.size = size
     new ResizeObserver(() => { if (this.map && container.clientWidth) { this.map.resize(); this.#frame() } }).observe(container)
-    new MutationObserver(() => this.#restyle()).observe(document.documentElement, { attributeFilter: ['data-theme'] })
+    ground.listeners.push(() => this.#restyle())
   }
 
   /** shot: { place: { name, stamp, coord, over }, line: [[lon, lat], ...] or null while it loads } */
@@ -108,16 +45,13 @@ export class Closeup {
 
   #start(maplibre) {
     const large = this.size === 'big'
-    const touch = matchMedia('(pointer: coarse)').matches
     this.map = new maplibre.Map({
-      container: this.container, style: style(large), center: this.shot.place.coord, zoom: 8,
-      interactive: large, scrollZoom: false, // the wheel scrolls the page
-      dragPan: large && !touch, touchPitch: false, attributionControl: false, fadeDuration: 0, maxPitch: 70, minZoom: 2,
+      container: this.container, style: style(this.size), center: this.shot.place.coord, zoom: 8, ...manners,
+      interactive: large, cooperativeGestures: large, // the wheel and one finger scroll the page. With Ctrl, a pinch or two fingers they move the map
+      maxPitch: 70, minZoom: 2,
       canvasContextAttributes: { antialias: true }, // smooth edges on the plane
     })
-    if (large) this.map.addControl(new maplibre.AttributionControl({ compact: true, customAttribution: HILLS }), 'top-left')
-    // The credits fold up behind their (i) after a while
-    if (large) setTimeout(() => this.container.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 8000)
+    if (large) credits(maplibre, this.map, this.container)
     this.ready = new Promise((resolve) => this.map.once('style.load', resolve))
     this.map.once('idle', () => this.container.classList.add('ready'))
 
@@ -126,6 +60,7 @@ export class Closeup {
     pin.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><use/></svg><span></span>'
     this.pin = new maplibre.Marker({ element: pin, anchor: 'center' }).setLngLat([0, 0])
     this.maplibre = maplibre
+    this.map.on('dragstart', () => { this.moved = true })
     this.map.on('zoom', () => {
       pin.style.setProperty('--smaller', 1 - this.#size().icon * SMALLER)
       if (this.landed) this.redraw?.()
@@ -146,6 +81,7 @@ export class Closeup {
     const zoom = Math.log2((40075016 * Math.cos((middle[1] * Math.PI) / 180)) / (512 * metres))
     this.km = km
     this.home = zoom
+    this.moved = false
     // The card covers the foot of the large map
     const foot = this.size === 'big' ? Math.min(height * 0.22, 130) : 0
     this.map.jumpTo({ center: middle, zoom, pitch: tilt, bearing: turn, padding: { top: 0, left: 0, right: 0, bottom: foot } })
@@ -226,7 +162,11 @@ export class Closeup {
   }
 
   zoom(factor) {
-    this.map?.easeTo({ zoom: this.map.getZoom() + Math.log2(factor), duration: still.matches ? 0 : 300 })
+    if (!this.map) return
+    const zoom = this.map.getZoom() + Math.log2(factor)
+    // Closer by, the place itself is the middle, unless you moved the map
+    const center = !this.moved && zoom > this.home ? { center: this.shot.place.coord } : {}
+    this.map.easeTo({ zoom, ...center, duration: still.matches ? 0 : 300 })
   }
 
   /** After a change in the settings */
@@ -234,12 +174,12 @@ export class Closeup {
     if (!this.map) return
     this.#frame()
     this.map.triggerRepaint()
-    this.map.setPaintProperty('hills', 'hillshade-exaggeration', CLOSEUPS.relief)
+    if (this.map.getLayer('hills')) this.map.setPaintProperty('hills', 'hillshade-exaggeration', CLOSEUPS.relief)
   }
 
   #restyle() {
     if (!this.map) return
-    this.map.setStyle(style(this.size === 'big'), { diff: false })
+    this.map.setStyle(style(this.size), { diff: false })
     this.map.once('style.load', () => {
       if (!this.shot?.line) return
       this.#plane()
