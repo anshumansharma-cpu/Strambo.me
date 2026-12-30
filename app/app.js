@@ -18,6 +18,7 @@ const NOTICE_KM = 60 // a quiet notice says a place is coming up this far ahead
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
 const OFF_ROUTE_KM = 250 // farther than this from the route, the location is not from this flight
 const PREVIEW_SECONDS = 40
+const PICKS = 2 // raise this when the way the places are picked changes, so that kept flights get new ones
 
 const $ = (id) => document.getElementById(id)
 const store = {
@@ -203,7 +204,7 @@ async function find(a, b, likes, flight = null) {
     $('progress').textContent = `Fetching ${result.places.length} stories…`
     await addStories(result.places)
     if (turn !== search) return
-    trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), position: 0 }
+    trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), position: 0, picks: PICKS }
     if (flight?.legs) planStop(flight)
     km = 0
     store.set('trip', trip)
@@ -907,6 +908,19 @@ function resume() {
   history.replaceState(null, '', `?from=${trip.from.code}&to=${trip.to.code}`)
   showTrip()
   if (trip.flight) fly({ aboard: trip.flight.aboard ?? true })
+  else if (trip.picks !== PICKS && navigator.onLine) pickAgain()
+}
+/** New places for a flight that was found with an older way of picking. The old ones stay until the new ones are there. */
+async function pickAgain() {
+  const old = trip
+  try {
+    const result = await choose({ from: old.from.coord, to: old.to.coord, path: old.path, likes: old.likes ?? [] }, () => {})
+    if (await addStories(result.places) === result.places.length || trip !== old || view !== 'trip' || mode !== 'still') return
+    trip = { ...old, ...result, picks: PICKS }
+    store.set('trip', trip)
+    showTrip()
+    morePhotos(trip)
+  } catch (error) { console.warn('The old places stay:', error.message) }
 }
 if (last?.places && (last.flight || (link.get('from') === last.from.code && link.get('to') === last.to.code))) {
   resume()

@@ -6,7 +6,7 @@ The Strambo web app: say where you are flying, see the places below, and read ab
 - `app/`: the web app (`app.js` runs it, `worker.js` picks the places, `start.js` and `closeup.js` make the close-up maps on the first screen, `plane.js` models and paints the airliners on them, `ask.js` completes the cities you type, `tripmap.js` is the map of your flight down to the streets, `basemap.js` the views on its menu, `map.js` draws the globe with the flight list and the route without a connection, `wikipedia.js` fetches the short stories, `photos.js` the photos in a place's card and over the whole screen, `facts.js` finds the most surprising sentence about a place, `article.js` and `reader.js` the whole articles with their links, `pdf.js` makes the PDF of a flight)
 - `flight-service/`: the small service that holds the FlightAware key and gives the path a flight really flew; `wrangler.jsonc` is its Cloudflare setup
 - `app/settings.js`: how close the first maps are, their tilt and more. Open strambo.me/?tune to try values with sliders
-- `data/`: `featured.json` with the flights on the first screen (usual take-off in minutes after midnight UTC, and the places they pass), airports (OurAirports), airline names (Wikidata), 148,509 places (Wikidata), 18,397 surprising facts about places (`facts.json.gz`, from Wikipedia's "Did you know" archive, CC BY-SA 4.0; `tools/facts/build.py` makes it), country outlines (Natural Earth), the doodle stamps
+- `data/`: `featured.json` with the flights on the first screen (usual take-off in minutes after midnight UTC, and the places they pass), airports (OurAirports), airline names (Wikidata), 148,509 places (Wikidata), little-known places for the empty parts of the world (`remote.json.gz`, Wikidata; `tools/remote/build.py` makes it), 18,397 surprising facts about places (`facts.json.gz`, from Wikipedia's "Did you know" archive, CC BY-SA 4.0; `tools/facts/build.py` makes it), country outlines (Natural Earth), the doodle stamps
 - `vendor/`: `geo-map.js` (d3-geo and topojson-client, bundled) jsPDF for the PDF, and MapLibre GL for the zoomable maps. Those use map tiles from OpenFreeMap, hills from AWS Terrain Tiles and satellite photos from Esri World Imagery (free for sites without income, with credits on the map and a free ArcGIS developer account)
 - `fonts/`: Newsreader and Nunito (SIL Open Font License) for the PDF
 - `sw.js`: keeps the page and your flight working without wifi
@@ -24,4 +24,4 @@ Then open http://localhost:8000.
 ## Changing it
 
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
-- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-6` there when something in `data/` changes.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-7` there when something in `data/` changes.

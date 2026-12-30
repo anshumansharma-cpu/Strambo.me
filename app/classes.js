@@ -58,12 +58,16 @@ export const CLASSES = {
   Q33506: C(0.85, 'culture'), // museum
   Q207694: C(0.85, 'culture'), // art museum
   Q1081138: C(0.9, 'history'), // historic site
+  Q74047: C(1.15, 'history'), // ghost town
+  Q852190: C(1.15, 'history', 'water'), // shipwreck
+  Q820477: C(0.95, 'history'), // mine
 
   // Landscape, nature, water
   Q8502: C(1.1, 'landscape'), // mountain
   Q207326: C(1.1, 'landscape'), // summit
   Q8072: C(1.3, 'landscape', 'science'), // volcano
   Q212057: C(1.3, 'landscape', 'science'), // stratovolcano
+  Q55818: C(1.3, 'landscape', 'science'), // impact crater
   Q46831: C(1.0, 'landscape'), // mountain range
   Q35666: C(1.2, 'landscape', 'nature'), // glacier
   Q150784: C(1.2, 'landscape'), // canyon

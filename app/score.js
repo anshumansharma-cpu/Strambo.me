@@ -46,11 +46,12 @@ const norm = (s) => s.replace(/\s*[,(].*$/, '').toLowerCase().normalize('NFD').r
  *  - Dedupe: same Wikipedia title, or the same base name within 15 km.
  *  - Cluster: a weaker place within `clusterKm` of a pick becomes an "also here" note on it.
  *  - Spread: first pass allows at most `perBucket` picks per `bucketKm` of route,
- *    second pass fills the rest by score up to twice that. The first and last
+ *    second pass fills the rest by score up to `again` times that. The first and last
  *    `endpointKm` together get at most `endpointCap`. Ocean crossings simply
  *    end up with fewer places rather than a list of suburbs.
+ *  - Gaps: a stretch longer than `gapKm` without a pick takes one from `spare`.
  */
-export function selectPlaces(scored, { limit = 20, routeKm, clusterKm = 8, bucketKm = 150, perBucket = 3, endpointKm = 60, endpointCap = 3, minScore = 0.35 } = {}) {
+export function selectPlaces(scored, { limit = 20, routeKm, clusterKm = 8, bucketKm = 150, perBucket = 3, again = 2, endpointKm = 60, endpointCap = 3, minScore = 0.35, spare = [], gapKm = Infinity, most = limit } = {}) {
   const pool = scored.filter((p) => p.score >= minScore).sort((a, b) => b.score - a.score)
   const picks = []
   const seenTitles = new Set()
@@ -74,7 +75,7 @@ export function selectPlaces(scored, { limit = 20, routeKm, clusterKm = 8, bucke
   // Buckets along the route; the first and last `endpointKm` share one small
   // bucket so a busy departure city can't eat the list on an ocean crossing.
   const bucketOf = (p) => (routeKm && Math.min(p.alongKm, routeKm - p.alongKm) < endpointKm ? 'ends' : Math.floor(p.alongKm / bucketKm))
-  const capOf = (b, pass) => (b === 'ends' ? endpointCap : pass === 1 ? perBucket : perBucket * 2)
+  const capOf = (b, pass) => (b === 'ends' ? endpointCap : pass === 1 ? perBucket : perBucket * again)
   const counts = new Map()
   const deferred = []
   const take = (p) => {
@@ -95,7 +96,26 @@ export function selectPlaces(scored, { limit = 20, routeKm, clusterKm = 8, bucke
     if (absorb(p)) continue
     take(p)
   }
+  fillGaps(picks, spare, { routeKm, gapKm, most, absorb })
   return picks.sort((a, b) => a.alongKm - b.alongKm)
+}
+
+/** Long stretches without a pick get one from `spare`, the widest first, as far as there is something. */
+function fillGaps(picks, spare, { routeKm, gapKm, most, absorb }) {
+  const empty = new Set() // stretches where nothing is left to pick
+  while (picks.length < most) {
+    const stops = [0, ...picks.map((p) => p.alongKm).sort((a, b) => a - b), routeKm]
+    const gaps = stops.slice(1).map((end, i) => ({ start: stops[i], end, km: end - stops[i] }))
+      .filter((gap) => gap.km > gapKm && !empty.has(gap.start + ' ' + gap.end)).sort((a, b) => b.km - a.km)
+    if (!gaps.length) return
+    const { start, end, km } = gaps[0]
+    const middle = (start + end) / 2
+    const worth = (p) => p.score - 0.5 * (Math.abs(p.alongKm - middle) / (km / 2)) ** 2 // near the middle is better
+    const inside = spare.filter((p) => p.alongKm > start + gapKm * 0.25 && p.alongKm < end - gapKm * 0.25).sort((a, b) => worth(b) - worth(a))
+    const pick = inside.find((p) => !absorb(p))
+    if (!pick) { empty.add(start + ' ' + end); continue }
+    picks.push({ ...pick })
+  }
 }
 
 /** ~1 place per 100 km, clamped. */
