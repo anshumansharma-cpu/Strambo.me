@@ -196,10 +196,6 @@ button {
   color: var(--text);
 }
 
-.saved-count {
-  color: var(--link);
-}
-
 #theme {
   display: grid;
   place-items: center;
@@ -665,7 +661,6 @@ h2 {
 }
 
 .back-row svg,
-#bookmark svg,
 .zoom svg,
 #views svg {
   width: 1.375rem;
@@ -1334,7 +1329,7 @@ h2 {
   cursor: default;
 }
 
-/* Lists: flights to browse, places on the way, bookmarks */
+/* Lists: flights to browse, places on the way */
 .rows {
   display: grid;
   overflow: hidden;
@@ -1442,24 +1437,6 @@ h2 {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-}
-
-#bookmark {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-height: 2.75rem;
-  margin-top: -0.75rem;
-  padding: 0 1.125rem;
-  border-radius: 2rem;
-  background: var(--tint);
-  color: var(--tint-ink);
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-#bookmark[aria-pressed="true"] svg {
-  fill: currentColor;
 }
 
 #panel #place-name,
@@ -2132,7 +2109,6 @@ html:has(#viewer[open]) {
 }
 
 .back,
-.save,
 .expand {
   position: absolute;
   display: grid;
@@ -2145,8 +2121,7 @@ html:has(#viewer[open]) {
   background: #FFF;
 }
 
-.back,
-.save {
+.back {
   top: calc(70 * var(--pt));
   width: calc(40 * var(--pt));
   height: calc(40 * var(--pt));
@@ -2157,10 +2132,6 @@ html:has(#viewer[open]) {
   left: calc(24 * var(--pt));
 }
 
-.save {
-  right: calc(10.4 * var(--pt)); /* the drawn edge lines up with the text */
-}
-
 .expand {
   top: calc(12 * var(--pt));
   right: calc(12 * var(--pt));
@@ -2169,7 +2140,6 @@ html:has(#viewer[open]) {
 }
 
 .back svg,
-.save svg,
 .expand svg {
   width: 60%;
   fill: none;
@@ -2179,13 +2149,8 @@ html:has(#viewer[open]) {
   stroke-linejoin: round;
 }
 
-.save svg,
 .expand svg {
   stroke-width: 2;
-}
-
-.save svg {
-  width: 70%;
 }
 
 .sheet {
@@ -3004,26 +2969,6 @@ html:has(#viewer[open]) {
   margin-top: 0.875rem;
   font-size: 1rem;
   line-height: 1.6;
-}
-
-.keep {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin-top: 1rem;
-  color: var(--purple);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.keep svg {
-  width: 1.375rem;
-  margin-left: -0.375rem; /* the drawing has space around it */
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linejoin: round;
 }
 
 .demo .phone {

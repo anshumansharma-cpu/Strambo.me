@@ -30,11 +30,10 @@ let trip = null
 let km = 0
 let minute = 0 // of the trip
 let mode = 'still' // 'still', 'preview' or 'flying'
-let saved = store.get('saved', [])
 let shown = null // the place in the panel
 let view = 'start' // what the panel shows
 let search = 0
-let origin = 'trip' // where the open place was opened from: 'trip', 'shelf' or 'start'
+let origin = 'trip' // where the open place was opened from: 'trip' or 'start'
 let closeup = null // the large map on the first screen
 
 // Two maps for your flight: the drawing works without a connection, and the other goes down to the streets
@@ -89,7 +88,6 @@ function duration(minutes) {
 }
 const where = (place) => (place.off < 3 ? 'right below you' : `${place.off} km to the ${place.side}`)
 const capital = (words) => words[0].toUpperCase() + words.slice(1)
-const kept = (place) => saved.some((s) => s.id === place.id)
 
 /* Finding the places */
 for (const [key, { label }] of Object.entries(LIKES)) {
@@ -301,7 +299,7 @@ function planStop({ legs, stop }) {
   trip.times = [[0, 0], [at, legs[0].minutes], [at, legs[0].minutes + stop.wait], [trip.km, legs[0].minutes + stop.wait + legs[1].minutes]]
 }
 
-/** What the panel shows: 'start', 'searching', 'options', 'likes', 'trip', 'place', 'topic' or 'shelf' */
+/** What the panel shows: 'start', 'searching', 'options', 'likes', 'trip', 'place' or 'topic' */
 const scrolled = {}
 function stage(name) {
   scrolled[view] = [$('panel').scrollTop, scrollY]
@@ -674,8 +672,7 @@ function leavePlace() {
   if (view !== 'place') return
   shown = null
   if (trip) map.focus(null)
-  if (origin === 'shelf') showShelf()
-  else if (!trip) stage('start')
+  if (!trip) stage('start')
   else {
     stage('trip')
     toPanel()
@@ -753,7 +750,7 @@ $('topic-back').addEventListener('click', () => history.back())
 
 function fillPlace(place) {
   shown = place
-  $('place-back-text').textContent = { shelf: 'Bookmarks', trip: 'All places', start: 'Back' }[origin]
+  $('place-back-text').textContent = { trip: 'All places', start: 'Back' }[origin]
   $('place-name').textContent = place.name
   $('place-about').textContent = place.about || place.kind || ''
   $('place-where').textContent = inTrip(place) ? capital(where(place)) : ''
@@ -767,14 +764,13 @@ function fillPlace(place) {
   $('keep-reading').textContent = 'Keep reading'
   trail = []
 
-  const list = { shelf: saved, trip: trip?.places, start: [place] }[origin] ?? [place]
+  const list = { trip: trip?.places, start: [place] }[origin] ?? [place]
   const index = list.findIndex((p) => p.id === place.id)
   $('previous').disabled = index <= 0
   $('following').disabled = index < 0 || index >= list.length - 1
   document.querySelector('.turn').hidden = list.length < 2
   $('previous').onclick = () => openPlace(list[index - 1])
   $('following').onclick = () => openPlace(list[index + 1])
-  showKept()
 }
 
 /* The photos over the whole screen. The browser's back button closes them. */
@@ -792,52 +788,11 @@ function openPhotos(photos, index) {
   viewer.show(shown.name, photos, index)
 }
 
-/* Bookmarks */
-function showKept() {
-  const on = kept(shown)
-  $('bookmark').setAttribute('aria-pressed', String(on))
-  $('bookmark-text').textContent = on ? 'Bookmarked' : 'Bookmark'
-}
-
-$('bookmark').addEventListener('click', () => {
-  saved = kept(shown) ? saved.filter((s) => s.id !== shown.id) : [...saved, shown]
-  store.set('saved', saved)
-  showKept()
-  countSaved()
-})
-
-function countSaved() {
-  for (const count of document.querySelectorAll('.saved-count')) count.textContent = saved.length || ''
-}
-
-function showShelf() {
-  $('shelf-empty').hidden = saved.length > 0
-  $('shelf-list').replaceChildren(...saved.map((place) => {
-    const button = make('button', { type: 'button' }, stamp(place.stamp),
-      make('strong', { textContent: place.name }), make('em', { textContent: place.teaser || place.about || place.kind }))
-    button.addEventListener('click', () => openPlace(place, 'shelf'))
-    return make('li', {}, button)
-  }))
-  shown = null
-  if (trip) map.focus(null)
-  stage('shelf')
-}
-
-document.querySelector('.open-shelf').addEventListener('click', () => {
-  if (view === 'searching') return
-  scrollTo({ top: 0 })
-  showShelf()
-  $('shelf-title').focus({ preventScroll: true })
-})
-$('shelf-back').addEventListener('click', () => {
-  stage(trip ? 'trip' : 'form')
-})
-
 /* Ready for the flight without wifi */
 async function morePhotos(current) {
   keepPhotos()
   // The whole articles come in to be read without wifi, and often hold something better than the opening lines
-  keepArticles([...current.places, ...saved].map((place) => place.title), (title, page) => {
+  keepArticles(current.places.map((place) => place.title), (title, page) => {
     const place = current.places.find((other) => other.title === title)
     const fact = page && place && !place.fact && factInArticle(page.blocks, place.name)
     if (!fact) return
@@ -859,7 +814,7 @@ async function keepPhotos() {
   if (!('caches' in window) || !trip) return
   try {
     const cache = await caches.open('strambo-photos')
-    const wanted = new Set([...trip.places, ...saved].flatMap(cardPhotos))
+    const wanted = new Set(trip.places.flatMap(cardPhotos))
     for (const request of await cache.keys()) if (!wanted.has(request.url)) await cache.delete(request)
     for (const url of wanted) if (!(await cache.match(url))) await keepPhoto(cache, url).catch(() => {})
   } catch { /* the stories still work without photos */ }
@@ -882,7 +837,6 @@ if ('serviceWorker' in navigator) {
 }
 
 /* Pick up where you left off */
-countSaved()
 buttons()
 stage('start')
 startMaps({
