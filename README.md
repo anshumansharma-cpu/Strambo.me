@@ -24,4 +24,4 @@ Then open http://localhost:8000.
 ## Changing it
 
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
-- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-7` there when something in `data/` changes.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-8` there when something in `data/` changes.

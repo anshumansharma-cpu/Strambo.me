@@ -18,7 +18,7 @@ const NOTICE_KM = 60 // a quiet notice says a place is coming up this far ahead
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
 const OFF_ROUTE_KM = 250 // farther than this from the route, the location is not from this flight
 const PREVIEW_SECONDS = 40
-const PICKS = 2 // raise this when the way the places are picked changes, so that kept flights get new ones
+const PICKS = 3 // raise this when the way the places are picked changes, so that kept flights get new ones
 
 const $ = (id) => document.getElementById(id)
 const store = {
