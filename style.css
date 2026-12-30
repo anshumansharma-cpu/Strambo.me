@@ -502,11 +502,51 @@ h1 {
   font-size: 2.25rem;
 }
 
+#wish-label {
+  display: block;
+  margin: 0.75rem 0 0.375rem;
+  font-size: 1.25rem;
+}
+
+#wish {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--quiet);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  caret-color: var(--link);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  resize: none;
+}
+
+#wish::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+
+#wish:focus {
+  border-color: var(--link);
+  outline: 1px solid var(--link);
+  outline-offset: 0;
+}
+
+#panel #likes-or {
+  margin-top: 1.5rem;
+}
+
+#stops .wished strong {
+  color: var(--link);
+}
+
 #likes {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem 0.5rem;
-  margin: 1.5rem 0 1rem;
+  margin: 0.75rem 0 1rem;
 }
 
 .done {

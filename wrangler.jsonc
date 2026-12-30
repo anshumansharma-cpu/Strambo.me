@@ -10,7 +10,9 @@
     // FlightAware's personal plan includes $5 of use a month
     "MONTHLY_BUDGET_USD": "4.5",
     // New summaries of places a day. More would go over what Workers AI gives for free
-    "SUMMARIES_A_DAY": "250"
+    "SUMMARIES_A_DAY": "240",
+    // The same for what people type under "What do you love?"
+    "WISHES_A_DAY": "100"
   },
   // Writes the summaries. It needs no key
   "ai": { "binding": "AI" },

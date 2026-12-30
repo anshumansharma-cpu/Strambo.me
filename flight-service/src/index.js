@@ -3,9 +3,10 @@
 //   GET /?flight=AI111&from=DEL&to=LHR   the same, for one leg of a flight that makes several
 //   GET /?options=1&from=VIDP&to=KSFO    the flights between two airports, nonstop and with one stop (ICAO codes)
 //   GET /?current=1             a few long flights that are in the air now
-// It also sums up places, see summary.js.
+// It also sums up places, see summary.js, and reads what someone wants to see, see wish.js.
 // A path is { flight, from, to, date, off, aircraft, source: 'flown' | 'filed', minutes, path: [[lon, lat], ...] }
 import { summaryOf } from './summary.js'
+import { readWish } from './wish.js'
 
 const API = 'https://aeroapi.flightaware.com/aeroapi'
 const COST = { flight: 0.005, pair: 0.05, departures: 0.005, track: 0.012, route: 0.01 } // dollars a call, from FlightAware's price list
@@ -36,14 +37,15 @@ export default {
     const answer = (body, status = 200) => Response.json(body, { status, headers })
     if (request.method !== 'GET') return answer({ error: 'Only GET works here' }, 405)
     if (!allowed.includes(origin)) return answer({ error: 'This service only answers strambo.me' }, 403)
-    const place = new URL(request.url).searchParams.get('summary')
-    if (place !== null) {
+    const params = new URL(request.url).searchParams
+    const place = params.get('summary')
+    if (place !== null || params.has('wish')) {
       try {
-        return answer(await summaryOf(place, env, Problem))
+        return answer(place !== null ? await summaryOf(place, env, Problem) : await readWish(params.get('wish'), env, Problem))
       } catch (error) {
         if (error instanceof Problem) return answer({ error: error.message }, error.status)
         console.error(error)
-        return answer({ error: 'The summary failed' }, 502)
+        return answer({ error: 'The model did not answer' }, 502)
       }
     }
     if (!env.AEROAPI_KEY) return answer({ error: 'The FlightAware key is missing' }, 500)

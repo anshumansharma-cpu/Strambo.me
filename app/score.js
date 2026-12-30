@@ -12,6 +12,7 @@ const BESIDE_KM = 15 // a town gives way to a place with a story this close
 const SETTLEMENTS = new Set(['villages', 'towns'])
 const SCENERY = new Set(['mountains', 'lakes', 'islands', 'rivers', 'parks', 'other']) // something to look at, but no story of a town
 const ALWAYS = new Set(['Q5472191']) // asked for by name, so shown on every route that passes them: Fort Totten State Historic Site
+const WISHED = 0.8 // of the list, at most, for what someone typed
 const EDGE_KM = 40 // the first and last part of a flight is a climb over the city you already know
 const EDGE_MOST = 3
 
@@ -99,15 +100,31 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     used.set(subjectOf(place), (used.get(subjectOf(place)) ?? 0) + 1)
   }
 
-  // One place for every stretch of the same length, and again as long as there is room
-  const stretches = Array.from({ length: limit }, () => [])
-  for (const place of near) stretches[Math.min(limit - 1, Math.floor((place.alongKm / routeKm) * limit))].push(place)
-  const open = new Set(stretches.filter((stretch) => stretch.length))
-  for (let round = 0; open.size && round < 3 && picks.length < limit; round++) {
-    for (const stretch of open) {
-      if (picks.length >= limit) break
-      if (!take(stretch)) open.delete(stretch)
+  const split = (places) => {
+    const stretches = Array.from({ length: limit }, () => [])
+    for (const place of places) stretches[Math.min(limit - 1, Math.floor((place.alongKm / routeKm) * limit))].push(place)
+    return stretches
+  }
+
+  // What was typed comes first: the best match of every stretch, then the next best, and it leaves some room for a mix
+  const wanted = split(spare.filter((place) => place.wished)).map((places) => places.sort((a, b) => b.wished - a.wished || (b.kilobytes >= STORY) - (a.kilobytes >= STORY) || chance.get(a) - chance.get(b)))
+  for (let round = 0; round < 3 && picks.length < limit * WISHED; round++) {
+    const best = wanted.map((places) => { while (places.length && !free(places[0])) places.shift(); return places.shift() }).filter(Boolean)
+    if (!best.length) break
+    for (const place of best.sort((a, b) => b.wished - a.wished)) {
+      if (picks.length >= limit * WISHED || !free(place)) continue
+      picks.push(place)
+      titles.add(place.title)
+      used.set(subjectOf(place), (used.get(subjectOf(place)) ?? 0) + 1)
     }
+  }
+
+  // Then one place at a time, always for the stretch that is furthest from the places picked so far
+  const open = split(near).map((places, i) => ({ places, middle: ((i + 0.5) / limit) * routeKm })).filter(({ places }) => places.length)
+  const alone = ({ middle }) => Math.min(...picks.map((pick) => Math.abs(pick.alongKm - middle)))
+  while (open.length && picks.length < limit) {
+    const next = open.reduce((best, stretch) => (alone(stretch) > alone(best) ? stretch : best))
+    if (!take(next.places)) open.splice(open.indexOf(next), 1)
   }
 
   // Then the long empty stretches, the widest first

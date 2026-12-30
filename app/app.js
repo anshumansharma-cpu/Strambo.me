@@ -14,6 +14,7 @@ import { articleView } from './reader.js'
 import { tripLine, cumulativeKm, haversineKm, gapsIn } from './geo.js'
 import { realPath, flightOptions, airlineName } from './flights.js'
 import { LIKES } from './likes.js'
+import { readWish } from './wish.js'
 
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
 const PICKS = 6 // raise this when the way the places are picked changes, so that kept flights get new ones
@@ -86,10 +87,13 @@ for (const [key, { label }] of Object.entries(LIKES)) {
   $('likes').append(make('label', {}, box, make('span', { textContent: label })))
 }
 
+$('wish').value = store.get('wish', '')
+
 const ask = askWhere($('finder'), { onRoute: pickFlight, onNumber: findNumber })
 
 /* What you love: a step of its own that you can skip. The paths load behind it. */
 const likes = () => new FormData($('taste')).getAll('like')
+const typed = () => $('wish').value.trim()
 let answer = () => {}
 let asked = null // the flight on the map meanwhile
 function askLikes(flight) {
@@ -101,11 +105,19 @@ function askLikes(flight) {
 }
 function countLikes() {
   const count = likes().length
-  $('likes-done').textContent = count ? `Show my places (${count} picked)` : 'Surprise me'
+  $('likes-done').textContent = count ? `Show my places (${count} picked)` : typed() ? 'Show my places' : 'Surprise me'
 }
 $('likes').addEventListener('change', countLikes)
+$('wish').addEventListener('input', countLikes)
+$('wish').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
+  event.preventDefault()
+  $('taste').requestSubmit()
+})
 function doneLiking() {
   store.set('likes', likes())
+  store.set('wish', typed())
+  $('wish').blur() // so that the keyboard goes away
   answer(likes())
 }
 $('taste').addEventListener('submit', (event) => {
@@ -114,6 +126,7 @@ $('taste').addEventListener('submit', (event) => {
 })
 $('skip').addEventListener('click', () => {
   $('taste').reset()
+  $('wish').value = ''
   for (const box of $('likes').querySelectorAll('input')) box.checked = false
   doneLiking()
 })
@@ -176,6 +189,7 @@ async function findNumber(number) {
 /** Finds the places for a flight and shows them. True when it worked. */
 async function find(a, b, likes, flight = null) {
   const turn = ++search
+  const text = typed()
   say('')
   stage('searching')
   scrollTo({ top: 0 }) // on a phone the map is above the panel
@@ -183,15 +197,17 @@ async function find(a, b, likes, flight = null) {
   try {
     const path = flight?.path ?? null
     const wait = new Promise((resolve) => setTimeout(resolve, 1600)) // long enough to read
-    const result = await choose({ from: a.coord, to: b.coord, path, likes, seed: Date.now() }, (count) => {
-      $('progress').textContent = `Sorting through ${count.toLocaleString('en')} places…`
+    const wish = await readWish(text)
+    if (turn !== search) return
+    const result = await choose({ from: a.coord, to: b.coord, path, likes, wish, seed: Date.now() }, (count) => {
+      $('progress').textContent = wish ? `Looking for “${wish.text}” among ${count.toLocaleString('en')} places…` : `Sorting through ${count.toLocaleString('en')} places…`
     })
     await wait
     if (turn !== search) return
     $('progress').textContent = `Fetching ${result.places.length} stories…`
     await addStories(result.places)
     if (turn !== search) return
-    trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), picks: PICKS }
+    trip = { from: a, to: b, likes, wish, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), picks: PICKS }
     if (flight?.legs) planStop(flight)
     store.set('trip', trip)
     history.replaceState(null, '', `?from=${a.code}&to=${b.code}`)
@@ -371,7 +387,7 @@ function showTrip() {
   $('trip-flight').textContent = trip.number ? trip.number + '.' : ''
   $('trip-flight').hidden = !trip.number
   $('trip-facts').textContent = `${trip.km.toLocaleString('en')} km, about ${duration(airMinutes())} in the air. ` +
-    `${trip.places.length} places picked from ${trip.nearby.toLocaleString('en')} near your route.`
+    `${trip.places.length} places picked from ${trip.nearby.toLocaleString('en')} near your route.` + wishNote()
   forgetPdf()
   $('path-note').textContent = pathNote()
   $('ocean').hidden = longestGap() < 1500
@@ -380,7 +396,7 @@ function showTrip() {
       make('strong', { textContent: place.name }), make('em', { textContent: place.teaser || place.about || place.kind }),
       make('span', { className: 'when', textContent: `${duration(Math.round(minuteAt(place.at)))} in` })) // after take-off
     button.addEventListener('click', () => openPlace(place, 'trip'))
-    return make('li', { value: i + 1 }, button)
+    return make('li', { value: i + 1, className: place.wished ? 'wished' : '' }, button)
   }))
   if (trip.stop) {
     const after = trip.places.findIndex((place) => place.at > trip.stop.at)
@@ -388,6 +404,13 @@ function showTrip() {
   }
   storiesMissing()
   map.show(trip)
+}
+
+function wishNote() {
+  if (!trip.wish) return ''
+  const count = trip.places.filter((place) => place.wished).length
+  if (!count) return ` Nothing near it matches “${trip.wish.text}”, so this is a mix.`
+  return ` ${count === 1 ? 'The one in purple matches' : `The ${count} in purple match`} “${trip.wish.text}”.`
 }
 
 function pathNote() {
@@ -733,7 +756,7 @@ function resume() {
 async function pickAgain() {
   const old = trip
   try {
-    const result = await choose({ from: old.from.coord, to: old.to.coord, path: old.path, likes: old.likes ?? [], seed: Date.now() }, () => {})
+    const result = await choose({ from: old.from.coord, to: old.to.coord, path: old.path, likes: old.likes ?? [], wish: old.wish, seed: Date.now() }, () => {})
     if (await addStories(result.places) === result.places.length || trip !== old || view !== 'trip') return
     trip = { ...old, ...result, picks: PICKS }
     store.set('trip', trip)

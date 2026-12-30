@@ -1,7 +1,7 @@
 // One paragraph with the most interesting things about a place:
 //   GET /?summary=Hashima Island      gives { title, summary }
 // The article comes from Wikipedia here and not from the caller, so nobody can use the model for anything else.
-const MODEL = '@cf/google/gemma-4-26b-a4b-it' // on Cloudflare Workers AI, about 36 of the 10,000 free neurons a day for each place
+export const MODEL = '@cf/google/gemma-4-26b-a4b-it' // on Cloudflare Workers AI, about 36 of the 10,000 free neurons a day for each place
 const FORM = 2 // raise when the instructions change, so that kept summaries are written again
 const KEEP_SECONDS = 180 * 86400
 const MOST_LETTERS = 12000 // of the article, to keep each summary cheap

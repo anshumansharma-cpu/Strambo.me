@@ -1,11 +1,12 @@
 // Finds the places along a route, off the main thread so the page stays smooth.
-// In:  { from: [lon, lat], to: [lon, lat], path: [[lon, lat], ...] or null, likes: ['castles', ...], seed }
+// In:  { from: [lon, lat], to: [lon, lat], path: [[lon, lat], ...] or null, likes: ['castles', ...], wish (see wish.js), seed }
 // The places of the whole world are in small tiles (data/places/), and only those along the route are loaded.
 // Out: { count } once the places are loaded, then { places, km, nearby }, or { error }
 import { tripLine, cumulativeKm, samplePoints, locateOnLine, simplify } from './geo.js'
 import { selectPlaces, defaultLimit } from './score.js'
 import { stampFor, kindOf } from './likes.js'
 import { oddness } from './facts.js'
+import { finder, searchAlong } from './wish.js'
 
 const CORRIDOR_KM = 15 // either side of the route
 const WIDE_KM = 30 // in a long gap a place may be this far away
@@ -57,7 +58,8 @@ async function loadPlaces(line) {
   return { rows: tiles.flat(), subjects: index.subjects }
 }
 
-export function choose({ from, to, path, likes, seed = 0 }, { rows, subjects: names }) {
+export function choose({ from, to, path, likes, wish, seed = 0 }, { rows, subjects: names, hits = new Map() }) {
+  const says = finder(wish?.words ?? [])
   const line = tripLine({ from, to, path })
   const routeKm = cumulativeKm(line).at(-1)
   const thin = simplify(line, 0.5)
@@ -74,8 +76,11 @@ export function choose({ from, to, path, likes, seed = 0 }, { rows, subjects: na
     if (odd <= -4) continue // too grim for a plane
     const fact = told && odd >= TOLD ? told : undefined
     const subjects = about.map((i) => names[i])
+    // How well it fits what was typed: its name or subject says so, or its article is about it
+    const rank = hits.get(title || name)
+    const wished = !wish ? 0 : says(name) ? 4 : (fact && says(fact)) || subjects.some((subject) => wish.subjects.includes(subject)) ? 3 : rank < 10 ? 2 : rank >= 10 ? 1 : 0
     const place = { qid: 'Q' + q, name, title: title || name, coord: [lon, lat], sitelinks, subjects, heritage: Boolean(heritage), fact, kilobytes,
-      liked: subjects.some((subject) => likes.includes(subject)), distanceKm, alongKm, side }
+      liked: subjects.some((subject) => likes.includes(subject)), wished, distanceKm, alongKm, side }
     if (distanceKm <= CORRIDOR_KM) near.push(place)
     spare.push(place)
   }
@@ -89,15 +94,17 @@ export function choose({ from, to, path, likes, seed = 0 }, { rows, subjects: na
     places: places.map((p) => ({
       id: p.qid, name: p.name, title: p.title, coord: p.coord,
       at: Math.round(p.alongKm), off: Math.round(p.distanceKm), side: p.side,
-      fact: p.fact, liked: p.liked, heritage: p.heritage, kind: kindOf(p.subjects), stamp: stampFor(p.qid, p.subjects),
+      fact: p.fact, liked: p.liked, wished: p.wished > 0, heritage: p.heritage, kind: kindOf(p.subjects), stamp: stampFor(p.qid, p.subjects),
     })),
   }
 }
 
 if (typeof self !== 'undefined') self.onmessage = async ({ data }) => {
   try {
-    const loaded = await loadPlaces(tripLine(data))
+    const line = tripLine(data)
+    const loaded = await loadPlaces(line)
     self.postMessage({ count: loaded.rows.length })
+    if (data.wish) loaded.hits = await searchAlong(line, data.wish.words, WIDE_KM)
     self.postMessage(choose(data, loaded))
   } catch (error) {
     self.postMessage({ error: String(error?.message ?? error) })
