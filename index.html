@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&family=Inter:wght@400;600&family=Poppins:wght@500&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=39">
+  <link rel="stylesheet" href="style.css?v=40">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -161,15 +161,19 @@
             <button type="button" class="back-row" id="place-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg><span id="place-back-text">All places</span></button>
             <button type="button" id="bookmark" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4H17.5V20L12 15.8L6.5 20Z"/></svg><span id="bookmark-text">Bookmark</span></button>
           </div>
-          <h2 id="place-name" tabindex="-1"></h2>
-          <p id="place-about" class="note"></p>
-          <a id="place-spot" class="note" target="_blank" rel="noopener" title="Open this point on OpenStreetMap"></a>
-          <img id="place-photo" alt="" hidden>
-          <div id="place-short">
-            <div id="place-text"></div>
-            <button type="button" class="button second" id="keep-reading">Keep reading</button>
-          <p id="source" class="note">Text and photos from <a id="source-link" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a></p>
-          </div>
+          <article class="card">
+            <div id="place-photos" hidden></div>
+            <div class="card-words">
+              <h2 id="place-name" tabindex="-1"></h2>
+              <p id="place-about" class="note"></p>
+              <a id="place-spot" class="note" target="_blank" rel="noopener" title="Open this point on OpenStreetMap"></a>
+              <div id="place-short">
+                <div id="place-text"></div>
+                <button type="button" class="button second" id="keep-reading">Keep reading</button>
+                <p id="source" class="note">Text and photos from <a id="source-link" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a></p>
+              </div>
+            </div>
+          </article>
           <div id="place-article" hidden></div>
           <div class="turn"><button type="button" class="plain" id="previous">Previous</button><button type="button" class="plain" id="following">Next place</button></div>
         </div>
@@ -746,5 +750,19 @@
       show();
     })();
   </script>
+  <dialog id="viewer" aria-label="Photos">
+    <header>
+      <button type="button" class="viewer-all" aria-label="All photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H10V10H5ZM14 5H19V10H14ZM5 14H10V19H5ZM14 14H19V19H14Z"/></svg><span>All photos</span></button>
+      <p><strong class="viewer-name"></strong> <span class="viewer-count" aria-live="polite"></span></p>
+      <button type="button" class="viewer-close" aria-label="Close the photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button>
+    </header>
+    <ul class="viewer-grid"></ul>
+    <div class="viewer-one">
+      <ul class="viewer-strip"></ul>
+      <button type="button" class="viewer-before" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button>
+      <button type="button" class="viewer-after" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L17 12L9 20"/></svg></button>
+    </div>
+    <footer><p class="viewer-caption"></p> <a class="viewer-source" target="_blank" rel="noopener">Photographer and license</a></footer>
+  </dialog>
 </body>
 </html>

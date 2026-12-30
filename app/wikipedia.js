@@ -38,9 +38,12 @@ export function finest(coord, page) {
   return minuteOnly(other) || haversineKm(coord, other) > 5 ? coord : other
 }
 
-/** A second photo for each place, from further down its article. The first may be the only one. */
-export async function addSecondPhotos(places) {
-  const waiting = places.filter((place) => place.long && place.photo2 === undefined)
+const MOST_PHOTOS = 30 // for one place
+const NOT_A_VIEW = /map|mapa|karte|locat|flag|coat|logo|portrait|plan/i
+
+/** All the photos in the article of each place, as `photos`: [{ src, small, caption }], the main one first. */
+export async function addPhotos(places) {
+  const waiting = places.filter((place) => place.long && place.photos === undefined)
   const next = async () => {
     for (let place; (place = waiting.shift());) {
       try {
@@ -48,17 +51,37 @@ export async function addSecondPhotos(places) {
         if (response.status === 429) return // enough for now, the rest can wait for another visit
         if (!response.ok) continue
         const { items = [] } = await response.json()
-        const photo = items.find(({ type, title, srcset }) => type === 'image' && srcset?.length && /\.jpe?g$/i.test(title)
-          && !/map|mapa|karte|locat|flag|coat|logo|portrait|plan/i.test(title) && !place.photo?.includes(fileName(srcset[0].src)))
-        place.photo2 = photo ? new URL(photo.srcset[0].src, 'https://en.wikipedia.org').href : null
+        place.photos = photosFrom(items, place.photo)
       } catch { return }
     }
   }
   await Promise.all([next(), next(), next()])
 }
 
-// The part of a photo's address that stays the same in every size, such as /4/49/The_Temple.jpg/
-const fileName = (address) => address.match(/\/thumb(\/\w\/\w\w\/[^/]+)\//)?.[1] ?? address
+export function photosFrom(items, main) {
+  const photos = new Map(main ? [[fileOf(main), { src: main, small: main, caption: '' }]] : [])
+  for (const { type, title, srcset, caption, showInGallery } of items) {
+    if (type !== 'image' || !srcset?.length || showInGallery === false) continue
+    const src = new URL(srcset.at(-1).src, 'https://en.wikipedia.org').href
+    const file = fileOf(src)
+    const words = (caption?.text ?? '').replace(/\s+/g, ' ').trim()
+    const known = photos.get(file)
+    if (known) known.caption ||= words
+    else if (photos.size < MOST_PHOTOS && /\.jpe?g$/i.test(title) && !NOT_A_VIEW.test(title)) {
+      photos.set(file, { src, small: smaller(new URL(srcset[0].src, 'https://en.wikipedia.org').href), caption: words })
+    }
+  }
+  return [...photos.values()]
+}
+
+// 330 pixels is one of the sizes that Wikimedia keeps ready
+const smaller = (address) => address.replace(/\/(\d+)px-/, (size, width) => (width > 330 ? '/330px-' : size))
+
+/** The name of a photo's file, which is the same in every size, such as The_Temple.jpg */
+export function fileOf(address) {
+  const name = address.match(/\/(?:thumb\/)?\w\/\w\w\/([^/?]+)/)?.[1] ?? address
+  try { return decodeURIComponent(name) } catch { return name }
+}
 
 async function fetchPages(titles) {
   const query = new URLSearchParams({

@@ -5,7 +5,8 @@ import { startMaps } from './start.js'
 import { RouteMap } from './map.js'
 import { TripMap } from './tripmap.js'
 import { ground } from './basemap.js'
-import { addStories, addSecondPhotos } from './wikipedia.js'
+import { addStories, addPhotos } from './wikipedia.js'
+import { cardPhotos, fillCard, Viewer } from './photos.js'
 import { article, articleLink, keepArticles } from './article.js'
 import { factInArticle } from './facts.js'
 import { articleView } from './reader.js'
@@ -643,6 +644,7 @@ function openPlace(place, from = origin) {
   history[again ? 'replaceState' : 'pushState']({ place: place.id }, '')
   toPanel()
   $('place-name').focus({ preventScroll: true })
+  morePhotosOf(place)
 }
 
 // On a phone the panel is under the map
@@ -657,8 +659,14 @@ async function readFeatured({ title, name, stamp, coord, text }) {
   openPlace(place, 'start')
   await addStories([place])
   if (shown === place && $('place-article').hidden) fillPlace(place)
-  await addSecondPhotos([place])
-  if (shown === place && place.photo2 && $('place-article').hidden) fillPlace(place)
+  await morePhotosOf(place)
+}
+
+/** The rest of the photos of the open place, if they have not come in yet */
+async function morePhotosOf(place) {
+  if (!place.long || place.photos) return
+  await addPhotos([place])
+  if (shown === place && place.photos) showPhotos(place)
 }
 
 function leavePlace() {
@@ -674,6 +682,11 @@ function leavePlace() {
 }
 $('place-back').addEventListener('click', () => (history.state?.place ? history.back() : leavePlace()))
 addEventListener('popstate', ({ state }) => {
+  if (viewer.open) return viewer.close()
+  if (state?.photos) { // forward again, to the photos closed a moment ago
+    if (view === 'place' && opened?.[0] === shown) viewer.show(shown.name, opened[1], opened[2])
+    return
+  }
   if (state?.depth && trail.length >= state.depth) return showTopic(state.depth)
   if (view !== 'topic') return leavePlace()
   stage('place')
@@ -744,21 +757,9 @@ function fillPlace(place) {
   $('place-spot').textContent = spot(place.coord)
   $('place-spot').href = `https://www.openstreetmap.org/?mlat=${place.coord[1]}&mlon=${place.coord[0]}#map=15/${place.coord[1]}/${place.coord[0]}`
   $('place-about').textContent = [place.about || place.kind, inTrip(place) && where(place)].filter(Boolean).join(' · ')
-  const photo = $('place-photo')
-  photo.hidden = !place.photo
-  if (place.photo) photo.src = place.photo
-  else photo.removeAttribute('src')
-  photo.alt = place.photo ? place.name : ''
-
   const paragraphs = (place.teaser || 'The short version has not downloaded yet.').split(/\n+/)
-  // A small picture sits in the corner of the text: a second photo, or the stamp until there is one
-  const corner = make('div', { className: 'corner' }, stamp(place.stamp))
-  if (place.photo2) {
-    const small = make('img', { src: place.photo2, alt: '' })
-    small.addEventListener('error', () => small.replaceWith(stamp(place.stamp)))
-    corner.replaceChildren(small)
-  }
-  $('place-text').replaceChildren(corner, ...paragraphs.map((p) => make('p', { textContent: p })))
+  $('place-text').replaceChildren(...paragraphs.map((p) => make('p', { textContent: p })))
+  showPhotos(place)
   $('source-link').href = articleLink(place.title)
   $('place-short').hidden = false
   $('place-article').hidden = true
@@ -776,7 +777,20 @@ function fillPlace(place) {
   showKept()
 }
 
-$('place-photo').addEventListener('error', () => { $('place-photo').hidden = true })
+/* The photos over the whole screen. The browser's back button closes them. */
+const viewer = new Viewer($('viewer'), { onClose: () => history.back() })
+let opened = null // what the viewer showed last
+function showPhotos(place) {
+  const photos = fillCard($('place-photos'), place, { onOpen: openPhotos })
+  // Without any photo, the stamp sits in the corner of the text
+  $('place-text').querySelector('.corner')?.remove()
+  if (!photos) $('place-text').prepend(make('div', { className: 'corner' }, stamp(place.stamp)))
+}
+function openPhotos(photos, index) {
+  opened = [shown, photos, index]
+  history.pushState({ place: shown.id, photos: true }, '')
+  viewer.show(shown.name, photos, index)
+}
 
 /* Bookmarks */
 function showKept() {
@@ -834,10 +848,10 @@ async function morePhotos(current) {
     if (line) line.textContent = fact
     if (view === 'place' && shown === place && $('place-article').hidden) fillPlace(place)
   }).catch(() => {})
-  await addSecondPhotos(current.places)
+  await addPhotos(current.places)
   if (trip !== current) return
   store.set('trip', trip)
-  if (view === 'place' && shown?.photo2 && $('place-article').hidden) fillPlace(shown)
+  if (view === 'place' && shown?.photos) showPhotos(shown)
   keepPhotos()
 }
 
@@ -845,7 +859,7 @@ async function keepPhotos() {
   if (!('caches' in window) || !trip) return
   try {
     const cache = await caches.open('strambo-photos')
-    const wanted = new Set([...trip.places, ...saved].flatMap((p) => [p.photo, p.photo2]).filter(Boolean))
+    const wanted = new Set([...trip.places, ...saved].flatMap(cardPhotos))
     for (const request of await cache.keys()) if (!wanted.has(request.url)) await cache.delete(request)
     for (const url of wanted) if (!(await cache.match(url))) await keepPhoto(cache, url).catch(() => {})
   } catch { /* the stories still work without photos */ }
