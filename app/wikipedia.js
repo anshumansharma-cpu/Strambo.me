@@ -83,6 +83,21 @@ export function fileOf(address) {
   try { return decodeURIComponent(name) } catch { return name }
 }
 
+const summaries = new Map()
+/** The start of an article in a few sentences: { title, about, text, photo }, or null when it has no text */
+export function summary(title) {
+  if (!summaries.has(title)) {
+    const loading = fetchPages([title]).then((pages) => {
+      const page = pages.get(title)
+      const text = teaserFrom(page?.extract, page?.description, 300)
+      return text ? { title: page.title, about: capitalise(page.description ?? ''), text, photo: page.thumbnail ? smaller(page.thumbnail.source) : null } : null
+    })
+    summaries.set(title, loading)
+    loading.catch(() => summaries.delete(title))
+  }
+  return summaries.get(title)
+}
+
 async function fetchPages(titles) {
   const query = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '2', redirects: '1', origin: '*',

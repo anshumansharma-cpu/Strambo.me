@@ -1,5 +1,6 @@
 // Shows a Wikipedia article in the panel, with a small credit at the end
 import { articleLink } from './article.js'
+import { previewOn } from './preview.js'
 
 const make = (tag, props = {}, ...children) => {
   const element = Object.assign(document.createElement(tag), props)
@@ -17,11 +18,7 @@ export function articleView({ title, blocks, lead: photo }, { onTopic, lead = fa
     if (typeof part === 'string') return part
     const [text, topic] = part
     const link = make('a', { href: articleLink(topic), textContent: text })
-    link.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey) return // a new tab goes to Wikipedia itself
-      event.preventDefault()
-      onTopic(topic)
-    })
+    previewOn(link, topic, () => onTopic(topic))
     return link
   })
   const picture = (block) => {

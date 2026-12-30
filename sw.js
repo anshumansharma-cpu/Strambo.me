@@ -1,7 +1,7 @@
 // Keeps Strambo working without wifi. Raise VERSION when the list of files changes.
-const VERSION = 'strambo-15'
+const VERSION = 'strambo-16'
 const KEEP = [VERSION, 'strambo-photos', 'strambo-fonts', 'strambo-stories', 'strambo-data-9']
-const PAGE = ['./', 'app/app.js', 'app/airports.js', 'app/ask.js', 'app/start.js', 'app/settings.js', 'app/closeup.js', 'app/basemap.js', 'app/tripmap.js', 'app/plane.js', 'app/map.js', 'app/wikipedia.js', 'app/photos.js', 'app/article.js', 'app/reader.js', 'app/pdf.js', 'app/facts.js', 'app/geo.js', 'app/flights.js', 'app/likes.js', 'app/score.js', 'app/worker.js', 'vendor/geo-map.js', 'manifest.webmanifest', 'icon.png']
+const PAGE = ['./', 'app/app.js', 'app/airports.js', 'app/ask.js', 'app/start.js', 'app/settings.js', 'app/closeup.js', 'app/basemap.js', 'app/tripmap.js', 'app/plane.js', 'app/map.js', 'app/wikipedia.js', 'app/photos.js', 'app/article.js', 'app/reader.js', 'app/preview.js', 'app/pdf.js', 'app/facts.js', 'app/geo.js', 'app/flights.js', 'app/likes.js', 'app/score.js', 'app/worker.js', 'vendor/geo-map.js', 'manifest.webmanifest', 'icon.png']
 const DATA = ['data/countries.json', 'data/doodles.svg', 'data/airports.json', 'data/airlines.json', 'data/featured.json'] // the places join on your first search
 
 self.addEventListener('install', (event) => {
