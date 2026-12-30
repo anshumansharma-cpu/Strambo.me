@@ -4,6 +4,7 @@ The Strambo web app: say where you are flying, see the places below, and read ab
 
 - `index.html`, `style.css`: the page. The first screen is the questions on the left, the map, and a panel that asks where you are flying and then shows the flights to choose from, what you love, the list of places or one place. The answers and demonstrations are below it
 - `app/`: the web app (`app.js` runs it, `worker.js` picks the places, `start.js` and `closeup.js` make the close-up maps on the first screen, `plane.js` models and paints the airliners on them, `ask.js` completes the cities you type, `tripmap.js` is the map of your flight down to the streets, `basemap.js` the views on its menu, `map.js` draws the globe with the flight list and the route without a connection, `wikipedia.js` fetches the short stories, `photos.js` the photos in a place's card and over the whole screen, `facts.js` finds the most surprising sentence about a place, `article.js` and `reader.js` the whole articles with their links, `pdf.js` makes the PDF of a flight)
+- `library/`: the buttons, map pieces and illustrations the look is built from, to copy from. Open strambo.me/library/ to see them all. The site itself does not load them
 - `flight-service/`: the small service that holds the FlightAware key and gives the path a flight really flew; `wrangler.jsonc` is its Cloudflare setup
 - `app/settings.js`: how close the first maps are, their tilt and more. Open strambo.me/?tune to try values with sliders
 - `data/`: `featured.json` with the flights on the first screen (usual take-off in minutes after midnight UTC, and the places they pass), airports (OurAirports), airline names (Wikidata), 148,509 places (Wikidata), little-known places for the empty parts of the world (`remote.json.gz`, Wikidata; `tools/remote/build.py` makes it), 18,397 surprising facts about places (`facts.json.gz`, from Wikipedia's "Did you know" archive, CC BY-SA 4.0; `tools/facts/build.py` makes it), country outlines (Natural Earth), the doodle stamps
@@ -23,5 +24,6 @@ Then open http://localhost:8000.
 
 ## Changing it
 
+- The page is dark until someone picks light with the moon button. The colors of both are at the top of `style.css`; the ground colors of the maps are `DARK` and `LIGHT` in `app/basemap.js`.
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
 - Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-8` there when something in `data/` changes.

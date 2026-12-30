@@ -43,7 +43,8 @@ new MutationObserver(() => ground.tell()).observe(document.documentElement, { at
 const dark = () => document.documentElement.dataset.theme === 'dark'
 const ROUTE = { light: '#6B5BD6', dark: '#B0A5FA' }
 const LIGHT = { land: '#EDEDEE', sea: '#C6C6C9', wood: '#E3E3E5', road: '#D8D8DB', edge: '#D8D8DB', big: '#D8D8DB', build: '#DCDCDF', border: '#BDBCC3', name: '#6E6D75', halo: '#EDEDEE', shade: '#77757C', light: '#FFFFFF', route: ROUTE.light }
-const DARK = { land: '#3A3842', sea: '#211F29', wood: '#35333D', road: '#4A4754', edge: '#4A4754', big: '#4A4754', build: '#4A4754', border: '#5E5B6A', name: '#A9A5B5', halo: '#3A3842', shade: '#100E15', light: '#5A5766', route: ROUTE.dark }
+// Slate land, navy water and deep green woods, as on Apple's maps at night
+const DARK = { land: '#3B4258', sea: '#16224F', wood: '#28534C', road: '#5A6484', edge: '#4B5470', big: '#6A7596', build: '#4B5470', border: '#8590B3', name: '#E6E8F0', halo: '#1A2036', shade: '#151A2E', light: '#5C6788', route: ROUTE.dark }
 const STREETS = { land: '#F5F2EA', sea: '#A8CFE6', wood: '#CFE4C0', road: '#FFFFFF', edge: '#D5CEBF', big: '#F9CF7F', build: '#E1D9CB', border: '#A79FB0', name: '#46444F', halo: '#FBFAF4', shade: '#8A8272', light: '#FFFFFF', route: ROUTE.light }
 const PHOTO = { land: '#14202B', name: '#FFFFFF', halo: 'rgb(0 0 0 / 0.75)', border: 'rgb(255 255 255 / 0.55)', route: '#8F7FF5' }
 

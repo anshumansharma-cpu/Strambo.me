@@ -15,6 +15,12 @@
   --land: #EDEDEE;
   --sea: #C6C6C9;
   --border: #D3D3D6;
+  --edge: #D8D4E6; /* the lower edge of a light button */
+  --soft: #E7E3F8;
+  --tint: #E7E3F8;
+  --tint-ink: #5546C2;
+  --sheet: rgb(255 255 255 / 0.94); /* what floats over the maps */
+  --float: 0 0.125rem 1rem rgb(49 49 49 / 0.18);
   --heading: "Newsreader", Georgia, "Times New Roman", serif;
   /* SF Pro Rounded on Apple devices, Nunito everywhere else */
   --body: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
@@ -23,16 +29,22 @@
 
 [data-theme="dark"] {
   --link: #B0A5FA;
-  --text: #ECEAF2;
-  --quiet: #A9A5B5;
-  --faint: #8F8B9C;
-  --paper: #17151D;
-  --panel: #1F1C28;
-  --field: #24212D;
-  --line: #3A3647;
-  --land: #3A3842;
-  --sea: #211F29;
-  --border: #4A4754;
+  --text: #F5F5F7;
+  --quiet: #AEAEB5;
+  --faint: #8E8E93;
+  --paper: #111113;
+  --panel: #1C1C1E;
+  --field: #2C2C2E;
+  --line: #414145;
+  --land: #3B4258;
+  --sea: #16224F;
+  --border: #6A7596;
+  --edge: rgb(0 0 0 / 0.5);
+  --soft: #3A3A3C;
+  --tint: #3D3761;
+  --tint-ink: #CFC8FF;
+  --sheet: rgb(28 28 30 / 0.94);
+  --float: 0 0.125rem 1rem rgb(0 0 0 / 0.35), inset 0 0 0 0.5px #414145;
   color-scheme: dark;
 }
 
@@ -289,13 +301,20 @@ h2 {
   display: inline-block;
   padding: 0.7em 1.4em;
   border: 1px solid transparent;
-  border-radius: 0.75rem;
+  border-radius: 2rem;
   background: var(--purple);
+  box-shadow: 0 2px 0 var(--lower, #4537A6);
   color: #FFF;
   font-size: 1.0625rem;
+  font-weight: 600;
   line-height: 1.4;
   text-decoration: none;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s, transform 0.1s, box-shadow 0.1s;
+}
+
+.button:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--lower, #4537A6);
+  transform: translateY(2px);
 }
 
 .button:hover {
@@ -303,6 +322,7 @@ h2 {
 }
 
 .button.second {
+  --lower: var(--edge);
   border-color: var(--line);
   background: var(--field);
   color: var(--text);
@@ -477,8 +497,8 @@ h2 {
 [role="listbox"] {
   margin-top: 0.75rem;
   padding: 0.375rem;
-  border-radius: 0.875rem;
-  background: var(--paper);
+  border-radius: 1.25rem;
+  background: var(--field);
   list-style: none;
 }
 
@@ -486,7 +506,7 @@ h2 {
   display: grid;
   grid-template-columns: 1fr auto;
   padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: 0.875rem;
   line-height: 1.35;
   cursor: pointer;
 }
@@ -524,15 +544,16 @@ h2 {
   min-height: 2.75rem;
   margin: -0.75rem 0 0;
   padding: 0 1.125rem;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 2rem;
-  background: var(--field);
+  background: var(--soft);
   color: var(--text);
   font-size: 1rem;
+  font-weight: 600;
 }
 
 #skip:hover {
-  border-color: var(--link);
+  color: var(--link);
 }
 
 #panel #likes-title {
@@ -568,11 +589,12 @@ h2 {
 
 #likes span {
   display: block;
-  padding: 0.4375rem 1rem;
+  padding: 0.5625rem 1.125rem;
   border: 1px solid var(--line);
   border-radius: 2rem;
   background: var(--field);
-  font-size: 1.0625rem;
+  font-size: 1rem;
+  font-weight: 600;
   line-height: 1.5;
   transition: background-color 0.2s, color 0.2s;
 }
@@ -698,10 +720,12 @@ h2 {
   inset: auto auto 1.25rem 1.25rem;
   z-index: 1;
   width: min(27rem, 100% - 2.5rem);
-  padding: 1.125rem 1.25rem 1.25rem;
-  border-radius: 1.25rem;
-  background: var(--paper);
-  box-shadow: 0 0.25rem 1.5rem rgb(49 49 49 / 0.18);
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-radius: 2rem;
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--float);
 }
 
 .close-card h2 {
@@ -792,8 +816,8 @@ h2 {
   scale: var(--smaller, 1);
   width: 3rem;
   height: 3rem;
-  padding: 0.4375rem;
-  border: 2px solid #FFF;
+  padding: 0.375rem;
+  border: 3px solid #FFF;
   border-radius: 50%;
   background: var(--purple);
   box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.3);
@@ -908,7 +932,7 @@ h2 {
 }
 
 [data-theme="dark"] #map .water {
-  fill: #2B2836;
+  fill: #16224F;
 }
 
 #map .grid {
@@ -985,9 +1009,11 @@ h2 {
 #views {
   display: grid;
   overflow: hidden;
-  border-radius: 0.75rem;
-  background: var(--paper);
-  box-shadow: 0 0.125rem 0.75rem rgb(49 49 49 / 0.16);
+  border-radius: 2rem;
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--float);
 }
 
 .zoom button,
@@ -1040,11 +1066,13 @@ h2 {
   right: calc(100% + 0.5rem);
   display: grid;
   width: max-content;
-  padding: 0.75rem 1.125rem 0.75rem 1rem;
+  padding: 0.875rem 1.25rem;
   border: 0;
-  border-radius: 0.75rem;
-  background: var(--paper);
-  box-shadow: 0 0.125rem 0.75rem rgb(49 49 49 / 0.16);
+  border-radius: 1.5rem;
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--float);
   font-size: 1rem;
 }
 
@@ -1099,7 +1127,8 @@ h2 {
 .trip-pin svg {
   width: 100%;
   height: 100%;
-  padding: 0.1875rem;
+  padding: 0.125rem;
+  border: 1.5px solid #FFF;
   border-radius: 50%;
   background: var(--purple);
   box-shadow: 0 0.0625rem 0.1875rem rgb(0 0 0 / 0.35);
@@ -1140,7 +1169,7 @@ h2 {
 
 .trip-pin.active svg {
   padding: 0.375rem;
-  border: 2px solid #FFF;
+  border: 3px solid #FFF;
   stroke-width: 2;
 }
 
@@ -1252,10 +1281,12 @@ h2 {
 .fly-bar {
   position: absolute;
   inset: auto 1.25rem 1.25rem;
-  padding: 1rem 1.25rem 1.25rem;
-  border-radius: 1.25rem;
-  background: var(--paper);
-  box-shadow: 0 0.25rem 1.5rem rgb(49 49 49 / 0.18);
+  padding: 1.125rem 1.5rem 1.5rem;
+  border-radius: 2rem;
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--float);
 }
 
 #next {
@@ -1300,9 +1331,11 @@ h2 {
 /* Lists: flights to browse, places on the way, bookmarks */
 .rows {
   display: grid;
-  gap: 0.5rem;
+  overflow: hidden;
   margin-top: 1.25rem;
   padding: 0;
+  border-radius: 1.5rem;
+  background: var(--field);
   list-style: none;
 }
 
@@ -1312,11 +1345,8 @@ h2 {
   column-gap: 0.875rem;
   width: 100%;
   padding: 0.75rem 1rem 0.75rem 0.75rem;
-  border: 1px solid transparent;
-  border-radius: 0.875rem;
-  background: var(--paper);
   text-align: left;
-  transition: border-color 0.2s;
+  transition: background-color 0.2s;
 }
 
 #options button {
@@ -1332,9 +1362,22 @@ h2 {
   grid-column: 2;
 }
 
+.rows li + li button {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
 .rows button:hover,
 .rows .next button {
-  border-color: var(--link);
+  background: var(--tint);
+}
+
+.rows .next :is(strong, em, .when) {
+  color: var(--tint-ink);
+}
+
+.rows button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 1.5rem;
 }
 
 .rows svg {
@@ -1401,8 +1444,12 @@ h2 {
   gap: 0.375rem;
   min-height: 2.75rem;
   margin-top: -0.75rem;
-  color: var(--link);
+  padding: 0 1.125rem;
+  border-radius: 2rem;
+  background: var(--tint);
+  color: var(--tint-ink);
   font-size: 1rem;
+  font-weight: 600;
 }
 
 #bookmark[aria-pressed="true"] svg {
@@ -1418,8 +1465,7 @@ h2 {
 .card {
   margin-top: 0.75rem;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 1.25rem;
+  border-radius: 1.5rem;
   background: var(--field);
 }
 
@@ -1505,7 +1551,7 @@ html:has(#viewer[open]) {
   margin: 0;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   border: 0;
-  background: #121017;
+  background: #111113;
   color: #ECEAF2;
 }
 
@@ -1728,8 +1774,7 @@ html:has(#viewer[open]) {
   align-items: center;
   margin-top: 1.25rem;
   padding: 0.875rem 1.125rem;
-  border: 1px solid var(--line);
-  border-radius: 0.875rem;
+  border-radius: 1.25rem;
   background: var(--field);
   font-size: 0.9375rem;
   line-height: 1.45;
@@ -3077,6 +3122,7 @@ html:has(#viewer[open]) {
     padding: 0.875rem 1.25rem 1.125rem;
     border-radius: 0;
     box-shadow: none;
+    background: var(--panel);
   }
 
   #closeups {
@@ -3104,6 +3150,7 @@ html:has(#viewer[open]) {
     width: auto;
     border-radius: 0;
     box-shadow: none;
+    background: var(--panel);
   }
 
   .small-words {
