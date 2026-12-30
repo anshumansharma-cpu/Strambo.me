@@ -18,7 +18,7 @@ const NOTICE_KM = 60 // a quiet notice says a place is coming up this far ahead
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
 const OFF_ROUTE_KM = 250 // farther than this from the route, the location is not from this flight
 const PREVIEW_SECONDS = 40
-const PICKS = 3 // raise this when the way the places are picked changes, so that kept flights get new ones
+const PICKS = 4 // raise this when the way the places are picked changes, so that kept flights get new ones
 
 const $ = (id) => document.getElementById(id)
 const store = {
@@ -196,7 +196,7 @@ async function find(a, b, likes, flight = null) {
   try {
     const path = flight?.path ?? null
     const wait = new Promise((resolve) => setTimeout(resolve, 1600)) // long enough to read
-    const result = await choose({ from: a.coord, to: b.coord, path, likes }, (count) => {
+    const result = await choose({ from: a.coord, to: b.coord, path, likes, seed: Date.now() }, (count) => {
       $('progress').textContent = `Sorting through ${count.toLocaleString('en')} places…`
     })
     await wait
@@ -914,7 +914,7 @@ function resume() {
 async function pickAgain() {
   const old = trip
   try {
-    const result = await choose({ from: old.from.coord, to: old.to.coord, path: old.path, likes: old.likes ?? [] }, () => {})
+    const result = await choose({ from: old.from.coord, to: old.to.coord, path: old.path, likes: old.likes ?? [], seed: Date.now() }, () => {})
     if (await addStories(result.places) === result.places.length || trip !== old || view !== 'trip' || mode !== 'still') return
     trip = { ...old, ...result, picks: PICKS }
     store.set('trip', trip)

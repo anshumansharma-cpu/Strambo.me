@@ -7,7 +7,7 @@ The Strambo web app: say where you are flying, see the places below, and read ab
 - `library/`: the buttons, map pieces and illustrations the look is built from, to copy from. Open strambo.me/library/ to see them all. The site itself does not load them
 - `flight-service/`: the small service that holds the FlightAware key and gives the path a flight really flew; `wrangler.jsonc` is its Cloudflare setup
 - `app/settings.js`: how close the first maps are, their tilt and more. Open strambo.me/?tune to try values with sliders
-- `data/`: `featured.json` with the flights on the first screen (usual take-off in minutes after midnight UTC, and the places they pass), airports (OurAirports), airline names (Wikidata), 148,509 places (Wikidata), little-known places for the empty parts of the world (`remote.json.gz`, Wikidata; `tools/remote/build.py` makes it), 18,397 surprising facts about places (`facts.json.gz`, from Wikipedia's "Did you know" archive, CC BY-SA 4.0; `tools/facts/build.py` makes it), country outlines (Natural Earth), the doodle stamps
+- `data/`: `featured.json` with the flights on the first screen (usual take-off in minutes after midnight UTC, and the places they pass), airports (OurAirports), airline names (Wikidata), every place with an English Wikipedia article, tiny ones too (`places/`, from Wikidata and Wikipedia, cut into tiles so that a flight loads only the ones along its route; `index.json` says where each tile is), 18,397 surprising facts about places (`facts.json.gz`, from Wikipedia's "Did you know" archive, CC BY-SA 4.0; `tools/facts/build.py` makes it), country outlines (Natural Earth), the doodle stamps
 - `vendor/`: `geo-map.js` (d3-geo and topojson-client, bundled) jsPDF for the PDF, and MapLibre GL for the zoomable maps. Those use map tiles from OpenFreeMap, hills from AWS Terrain Tiles and satellite photos from Esri World Imagery (free for sites without income, with credits on the map and a free ArcGIS developer account)
 - `fonts/`: Newsreader and Nunito (SIL Open Font License) for the PDF
 - `sw.js`: keeps the page and your flight working without wifi
@@ -22,9 +22,21 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
+## The list of places
+
+Places are labelled by what they are about and never ranked, because what is interesting differs from person to person. `app/score.js` picks per flight: what you love first, then a mix of subjects, of known and unknown places, spread along the route. The labels are `SUBJECTS` in `tools/places/build.py` and `app/likes.js`; keep the two in step. To refresh the list:
+
+```
+python3 tools/places/pull.py /tmp/places        # about an hour, goes on where it stopped
+python3 tools/places/wikipedia.py /tmp/places   # needs three files from dumps.wikimedia.org, see the top of the script
+python3 tools/places/build.py /tmp/places
+```
+
+Left out: schools, stations, roads, companies and events (unless they are a listed monument or have a surprising fact), whole regions, and articles too short to read (`SHORT`).
+
 ## Changing it
 
 - The maps open in the Window seat view (`window` in `app/basemap.js`): satellite photos over 3D mountains with haze and sky. `seat` (how far it leans) and `height` (how tall the mountains are) are in `app/settings.js`, with sliders at strambo.me/?tune. A device that draws under 12 frames a second gets flat ground.
 - The page is dark until someone picks light with the moon button. The colors of both are at the top of `style.css`; the ground colors of the maps are `DARK` and `LIGHT` in `app/basemap.js`.
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
-- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-8` there when something in `data/` changes.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-9` there when something in `data/` changes.
