@@ -140,7 +140,7 @@ $('run-example').addEventListener('click', async () => {
   scrollTo({ top: 0 })
   const [a, b] = await Promise.all(['LHR', 'IST'].map(airport))
   const flight = await realPath({ flight: 'TK1980', from: 'LHR', to: 'IST' }).catch(() => null)
-  await find(a, b, [], flight)
+  await find(a, b, [], flight, '')
 })
 
 let worker
@@ -187,9 +187,8 @@ async function findNumber(number) {
 }
 
 /** Finds the places for a flight and shows them. True when it worked. */
-async function find(a, b, likes, flight = null) {
+async function find(a, b, likes, flight = null, text = typed()) {
   const turn = ++search
-  const text = typed()
   say('')
   stage('searching')
   scrollTo({ top: 0 }) // on a phone the map is above the panel

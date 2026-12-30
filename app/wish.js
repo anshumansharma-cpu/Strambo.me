@@ -48,7 +48,8 @@ export async function searchAlong(line, words, reachKm) {
   const step = Math.max(200, km / MOST_CIRCLES)
   const radius = Math.ceil(Math.hypot(step / 2, reachKm) + 10)
   const spots = samplePoints(line, step).map(({ coord }) => coord)
-  const wanted = words.map((word) => `"${word.replaceAll('"', '')}"`).join(' OR ').slice(0, 220).replace(/ OR [^"]*("[^"]*)?$/, '')
+  const wanted = words.map((word) => `"${word.replaceAll('"', '')}"${word.includes(' ') ? '~3' : ''}`) // up to 3 words in between
+    .reduce((all, word) => (all.length + word.length > 220 ? all : all ? `${all} OR ${word}` : word), '') // Wikipedia takes 300 letters
   const until = AbortSignal.timeout(12000)
   const next = async () => {
     for (let spot; (spot = spots.shift());) {
