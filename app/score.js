@@ -91,7 +91,7 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     return true
   }
 
-  for (const place of near) {
+  for (const place of spare) { // up to 80 km away
     if (!ALWAYS.has(place.qid) || !free(place) || picks.length >= limit) continue
     picks.push(place)
     titles.add(place.title)
