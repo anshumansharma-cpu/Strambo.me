@@ -16,7 +16,9 @@ export async function readWish(text) {
     const response = await fetch(`${SERVICE}/?${new URLSearchParams({ wish: text })}`, { signal: AbortSignal.timeout(12000) })
     if (response.ok) {
       const { subjects, words } = await response.json()
-      if (subjects.length || words.length) return { text, subjects, words }
+      // With words to look for, a whole subject only counts when it was named: Indian boarding schools are not all forts and prisons
+      const named = plainWish(text).subjects
+      if (subjects.length || words.length) return { text, subjects: words.length ? subjects.filter((key) => named.includes(key)) : subjects, words }
     }
   } catch (error) { console.warn('Reading the words as they are:', error.message) }
   return plainWish(text)
