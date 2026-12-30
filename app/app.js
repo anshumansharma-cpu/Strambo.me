@@ -408,8 +408,9 @@ function showTrip() {
 function wishNote() {
   if (!trip.wish) return ''
   const count = trip.places.filter((place) => place.wished).length
-  if (!count) return ` Nothing near it matches “${trip.wish.text}”, so this is a mix.`
-  return ` ${count === 1 ? 'The one in purple matches' : `The ${count} in purple match`} “${trip.wish.text}”.`
+  const missed = trip.missed ? ' Wikipedia did not answer everything, so we may have missed some. Search again in a few minutes.' : ''
+  if (!count) return trip.missed ? ` We found nothing for “${trip.wish.text}”, so this is a mix.${missed}` : ` Nothing near it matches “${trip.wish.text}”, so this is a mix.`
+  return ` ${count === 1 ? 'The one in purple matches' : `The ${count} in purple match`} “${trip.wish.text}”.${missed}`
 }
 
 function pathNote() {

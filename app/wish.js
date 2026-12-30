@@ -45,6 +45,7 @@ const HITS = 40 // of each. After that the words are only mentioned in passing
 /** Asks Wikipedia which articles near the route are about the words: Map of title -> how high it was on the list, from 0 */
 export async function searchAlong(line, words, reachKm) {
   const found = new Map()
+  found.missed = false // whether some of the questions went without an answer
   if (!words.length) return found
   const km = cumulativeKm(line).at(-1)
   const step = Math.max(200, km / MOST_CIRCLES)
@@ -59,10 +60,10 @@ export async function searchAlong(line, words, reachKm) {
         const query = new URLSearchParams({ action: 'query', list: 'search', format: 'json', formatversion: '2', origin: '*', srprop: '', srlimit: HITS,
           srsearch: `nearcoord:${radius}km,${spot[1].toFixed(3)},${spot[0].toFixed(3)} ${wanted}` })
         const response = await fetch(`https://en.wikipedia.org/w/api.php?${query}`, { signal: until })
-        if (!response.ok) { spots.length = 0; return } // too many questions for now
+        if (!response.ok) { spots.length = 0; found.missed = true; return } // too many questions for now
         const { query: result } = await response.json()
         result?.search?.forEach(({ title }, rank) => found.set(title, Math.min(rank, found.get(title) ?? rank)))
-      } catch { return }
+      } catch { found.missed = true; return }
     }
   }
   await Promise.all([next(), next(), next()])

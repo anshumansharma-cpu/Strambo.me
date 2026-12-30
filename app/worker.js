@@ -91,6 +91,7 @@ export function choose({ from, to, path, likes, wish, seed = 0 }, { rows, subjec
   return {
     km: Math.round(routeKm),
     nearby: near.length,
+    missed: Boolean(hits.missed),
     places: places.map((p) => ({
       id: p.qid, name: p.name, title: p.title, coord: p.coord,
       at: Math.round(p.alongKm), off: Math.round(p.distanceKm), side: p.side,
