@@ -701,7 +701,7 @@ $('keep-reading').addEventListener('click', async () => {
     const page = await article(place.title)
     if (shown !== place) return
     $('place-article').replaceChildren(...articleView(page, { onTopic: (title) => openTopic(title, 1) }))
-    $('keep-reading').hidden = $('source').hidden = true // the article ends with its own credit
+    $('longer').hidden = $('keep-reading').hidden = $('source').hidden = true // the article ends with its own credit
     $('place-article').hidden = false
   } catch {
     if (shown === place) $('keep-reading').textContent = navigator.onLine ? 'That did not load. Try again' : 'You are offline. Try again later'
@@ -749,16 +749,21 @@ async function showTopic(at) {
 }
 $('topic-back').addEventListener('click', () => history.back())
 
-/* The summary, grey lines while it is being written, or the short version when there is none */
+/* The summary with the beginning of the article under it. Grey lines while the summary is being written,
+   and without one the article begins right away: a single odd sentence makes no sense on its own. */
 const unsummed = new WeakSet()
 function showText(place) {
   const waiting = !place.summary && !unsummed.has(place)
-  const words = place.summary || place.teaser || 'The short version has not downloaded yet.'
+  const beginning = place.long?.replace(/\n+/g, ' ')
+  const words = place.summary || beginning?.slice(0, 700).replace(/([.!?]) [^.!?]*$/, '$1') || place.teaser || 'The short version has not downloaded yet.'
   $('place-text').classList.toggle('waiting', waiting)
   $('place-text').replaceChildren(...(waiting
     ? [make('span', { textContent: 'Summing up…' }), ...Array.from({ length: 5 }, () => make('i', { ariaHidden: 'true' }))]
     : words.split(/\n+/).map((p) => make('p', { textContent: p }))))
   $('summed').hidden = !place.summary
+  $('longer').hidden = !beginning || !(waiting || place.summary) || !$('place-article').hidden
+  $('longer-text').textContent = beginning?.slice(0, 600) ?? ''
+  $('longer-text').classList.toggle('cut', beginning?.length > 180)
   showPhotos(place)
 }
 
@@ -768,6 +773,8 @@ function fillPlace(place) {
   $('place-name').textContent = place.name
   $('place-about').textContent = place.about || place.kind || ''
   $('place-where').textContent = inTrip(place) ? capital(where(place)) : ''
+  $('place-article').hidden = true
+  $('place-article').replaceChildren()
   showText(place)
   if (!place.summary && !unsummed.has(place)) {
     addSummary(place).then(() => {
@@ -778,8 +785,6 @@ function fillPlace(place) {
   }
   $('source-link').href = articleLink(place.title)
   $('keep-reading').hidden = $('source').hidden = false
-  $('place-article').hidden = true
-  $('place-article').replaceChildren()
   $('keep-reading').textContent = 'Keep reading'
   trail = []
 

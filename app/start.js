@@ -1,4 +1,4 @@
-// The first screen: four flights, each moved in close on one place it passes over.
+// The first screen: four flights, each moved in close on one place it passes over, with a sentence on why it is worth a look.
 // data/featured.json has their usual times and places. The paths come from the flight service.
 import { airport } from './airports.js'
 import { Closeup } from './closeup.js'
@@ -37,14 +37,14 @@ export async function startMaps({ onRead, onFlight }) {
     const { place, flight, from, to } = shots[i]
     if (i === 0) {
       $('close-name').textContent = place.name
-      $('close-text').textContent = place.text
-      $('close-flight').textContent = `${flight.airline} ${flight.flight}, ${from.city} to ${to.city}`
+      $('close-text').textContent = place.short ?? place.text
+      $('close-flight').textContent = `${flight.airline} ${flight.flight}, ${from.city} to ${to.city} · Summarized\u00A0with\u00A0AI`
       return
     }
     const button = document.querySelectorAll('.small-shot')[i - 1]
-    button.querySelector('strong').textContent = place.name
+    button.querySelector('strong').textContent = place.short ?? place.text
     button.querySelector('em').textContent = `${from.city} to ${to.city}`
-    button.setAttribute('aria-label', `Show ${place.name} on the large map, below ${flight.airline} ${flight.flight} from ${from.city} to ${to.city}`)
+    button.setAttribute('aria-label', `${place.short ?? place.text} Show ${place.name} on the large map, below ${flight.airline} ${flight.flight} from ${from.city} to ${to.city}`)
   }
   const show = (i) => {
     caption(i)

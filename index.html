@@ -55,7 +55,7 @@
             <div id="big-map" role="img" aria-label="Map of the place, with the plane flying over it"></div>
             <div class="close-card">
               <h2 id="close-name"></h2>
-              <p id="close-text"></p>
+              <p id="close-text" aria-live="polite"></p>
               <p id="close-flight" class="note"></p>
               <div class="fly-buttons">
                 <button type="button" class="button" id="close-read">Read about it</button>
@@ -169,6 +169,10 @@
               <div id="place-short">
                 <div id="place-text" aria-live="polite"></div>
                 <p id="summed" class="note" hidden>Summarized with AI</p>
+                <div id="longer" hidden>
+                  <p class="note">From the Wikipedia article</p>
+                  <p id="longer-text"></p>
+                </div>
                 <button type="button" class="button second" id="keep-reading">Keep reading</button>
                 <p id="source" class="note">Text and photos from <a id="source-link" target="_blank" rel="noopener">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a></p>
               </div>
