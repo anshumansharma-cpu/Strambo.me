@@ -36,7 +36,7 @@ Left out: schools, stations, roads, companies and events (unless they are a list
 
 ## Changing it
 
-- The maps open in the Window seat view (`window` in `app/basemap.js`): satellite photos over 3D mountains with haze and sky. `seat` (how far it leans) and `height` (how tall the mountains are) are in `app/settings.js`, with sliders at strambo.me/?tune. A device that draws under 12 frames a second gets flat ground.
+- The maps open in the Window seat view (`window` in `app/basemap.js`): satellite photos over 3D mountains with haze and sky. In every view the flight map is flat from far away and leans back over 3D mountains as you zoom in. `seat` (how far it leans in Window seat), `lean` (in the other views) and `height` (how tall the mountains are) are in `app/settings.js`, with sliders at strambo.me/?tune. A device that draws under 12 frames a second gets flat ground.
 - The look is flat like a printed poster: ink, cream and one purple, one serif (Newsreader), square corners, no shadows.
 - The page is dark until someone picks light with the moon button. The colors of both are at the top of `style.css`; the ground colors of the maps are `DARK` and `LIGHT` in `app/basemap.js`.
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.

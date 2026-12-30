@@ -26,7 +26,8 @@ const keep = (key, value) => { try { localStorage.setItem(`strambo.${key}`, valu
 export const ground = {
   view: VIEWS.includes(read('ground-view')) ? read('ground-view') : 'window',
   names: read('ground-names') !== 'no',
-  slow: false, // true once this device turns out not to keep up with 3D mountains. Then they stay flat.
+  slow: false, // true once this device turns out not to keep up with 3D mountains on the first screen, with its four maps. Then they stay flat.
+  slowTrip: false, // the same for the map of your flight, which has the screen to itself
   listeners: [],
   set(change) {
     Object.assign(this, change)
@@ -72,8 +73,8 @@ const SKY = {
 // The photos through several kilometres of air
 const LENS = { 'raster-saturation': -0.08, 'raster-contrast': 0.06, 'raster-brightness-min': 0.03 }
 
-/** How far the map leans back at a zoom: straight down on the globe, towards the horizon close by */
-export const leanAt = (zoom) => (ground.view !== 'window' ? 0 : CLOSEUPS.seat * Math.min(1, Math.max(0, (zoom - 5) / 4)) * (zoom > 15 ? 0.7 : 1))
+/** How far the map leans back at a zoom: straight down on the globe, and further the closer you come, so that the mountains stand up */
+export const leanAt = (zoom) => (ground.view === 'window' ? CLOSEUPS.seat : CLOSEUPS.lean) * Math.min(1, Math.max(0, (zoom - 5) / 4)) * (zoom > 15 ? 0.7 : 1)
 
 /** Metres in a pixel at the middle of a map */
 export const metresAt = (map, zoom = map.getZoom()) => (40075016.7 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / (512 * 2 ** zoom)
@@ -118,17 +119,16 @@ export function style(kind, view = kind === 'small' && ground.view !== 'window' 
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     ...(kind === 'trip' && { projection: { type: 'globe' } }),
-    ...(real && {
-      sky: SKY,
-      ...(large && !ground.slow && { terrain: { source: 'relief', exaggeration: CLOSEUPS.height } }),
-    }),
+    ...(real && { sky: SKY }),
+    // The mountains stand up in every view. The map of your flight finds out for itself whether that is too slow.
+    ...(large && !(kind === 'trip' ? ground.slowTrip : ground.slow) && { terrain: { source: 'relief', exaggeration: CLOSEUPS.height } }),
     sources: {
       world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
       ...(photo
         ? { photos: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false'], tileSize: 256, maxzoom: 19 } }
         : {}),
       ...((real || !photo) && { hills: HEIGHTS }),
-      ...(real && large && { relief: HEIGHTS }), // the mountains themselves need a source of their own
+      ...(large && { relief: HEIGHTS }), // the mountains themselves need a source of their own
       ...Object.fromEntries(['route', 'ends'].map((id) => [id, { type: 'geojson', data: lines([]) }])),
     },
     layers: [

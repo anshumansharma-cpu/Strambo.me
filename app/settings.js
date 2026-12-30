@@ -10,6 +10,7 @@ export const CLOSEUPS = {
   },
   // The three small maps below it
   small: { across: 30, tilt: 30, turn: 0, plane: 0.34 },
+  lean: 55, // degrees: the tilt close by in the other views, which lets the mountains stand up
   seat: 73, // degrees: the tilt in the Window seat view. From about 70 on the horizon shows
   height: 1.3, // how tall the mountains are in that view: 1 is their real height
   relief: 0.5, // how strongly the hills are shaded, from 0 to 1

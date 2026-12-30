@@ -6,12 +6,14 @@ import { tripLine, cumulativeKm, pointAtKm, haversineKm } from './geo.js'
 const NEAR_KM = 40 // how much of the land around a place fits across the map
 const NAMES_FROM = 8.5 // the zoom from which every place shows its name
 const PATIENCE = 6 // this many failed tiles in a row, and the drawing comes back
+const SLOW_FRAME = 125 // milliseconds. After this many of moving that slowly, the mountains go flat:
+const SLOW_FOR = 4000
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 
 export class TripMap {
   /** `onState` hears whether this map can be seen */
   constructor(container, { onPlace, onState }) {
-    Object.assign(this, { container, onPlace, onState, pins: [], failed: 0, up: false })
+    Object.assign(this, { container, onPlace, onState, pins: [], tip: 0, failed: 0, up: false })
     new ResizeObserver(() => {
       if (!this.map || !container.clientWidth) return
       this.map.resize()
@@ -59,6 +61,20 @@ export class TripMap {
       cooperativeGestures: !mouse, // on a phone one finger scrolls the page, two move the map
       maxPitch: 80,
     })
+    // However you zoom, with the wheel, two fingers or the buttons, the map leans back on the way in.
+    // Unless you tilt it yourself: then it follows your hand, and keeps that difference afterwards
+    let hand = null
+    map.setTransformCameraUpdate(({ zoom, pitch }) => {
+      if (hand) hand.from ??= pitch
+      const lean = hand ? hand.shown + pitch - hand.from : leanAt(zoom) + this.tip
+      return { pitch: Math.min(80, Math.max(0, lean)) }
+    })
+    map.on('pitchstart', ({ originalEvent }) => { if (originalEvent) hand = { shown: map.getPitch() } })
+    map.on('pitchend', () => {
+      if (hand) this.tip = map.getPitch() - leanAt(map.getZoom())
+      hand = null
+    })
+    this.#watchSpeed()
     map.touchZoomRotate.disableRotation()
     credits(this.container)
     this.ready = new Promise((resolve) => map.once('style.load', resolve))
@@ -75,6 +91,22 @@ export class TripMap {
       this.#cover()
     })
 
+  }
+
+  #watchSpeed() {
+    const { map } = this
+    let last = 0
+    let slow = 0
+    map.on('render', () => {
+      const now = performance.now()
+      const took = now - last
+      last = now
+      if (!map.isMoving() || took > 1000 || !map.getTerrain()) return
+      slow = took > SLOW_FRAME ? slow + took : Math.max(0, slow - took)
+      if (slow < SLOW_FOR) return
+      ground.slowTrip = true
+      map.setTerrain(null)
+    })
   }
 
   #pins() {
@@ -120,6 +152,7 @@ export class TripMap {
     const { clientWidth: width, clientHeight: height } = this.container
     if (!width || !points) return
     this.whole = true
+    this.tip = 0
     const [lon, lat] = pointAtKm(points, cum.at(-1) / 2, cum)
     const edge = width < 500 ? 44 : 60
     const right = width < 500 ? 60 : 0 // below the buttons
@@ -164,6 +197,7 @@ export class TripMap {
     if (!this.map || !this.trip) return
     if (!place) return this.#frame(true)
     this.whole = false
+    this.tip = 0
     const km = Math.max(NEAR_KM, (place.off ?? 0) * 2.6)
     const zoom = Math.log2((40075 * Math.cos((place.coord[1] * Math.PI) / 180) * this.container.clientWidth) / (512 * km))
     this.map.flyTo({ center: place.coord, zoom, pitch: leanAt(zoom), padding: { top: 0, left: 0, right: 0, bottom: 0 }, duration: still.matches ? 0 : 2200 })
@@ -173,7 +207,7 @@ export class TripMap {
     this.whole = false
     if (!this.map) return
     const zoom = this.map.getZoom() + Math.log2(factor)
-    this.map.easeTo({ zoom, pitch: leanAt(zoom), duration: still.matches ? 0 : 300 })
+    this.map.easeTo({ zoom, pitch: leanAt(zoom) + this.tip, duration: still.matches ? 0 : 300 })
   }
 
   #restyle() {
