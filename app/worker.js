@@ -7,9 +7,8 @@ import { selectPlaces, defaultLimit } from './score.js'
 import { stampFor, kindOf } from './likes.js'
 import { oddness } from './facts.js'
 
-const CORRIDOR_KM = 30 // either side of the route
-const FACT_KM = 50 // a place with a surprising fact may be a little further away
-const WIDE_KM = 80 // in a long gap a place may be this far away. From a plane you see much further than that
+const CORRIDOR_KM = 15 // either side of the route
+const WIDE_KM = 30 // in a long gap a place may be this far away
 const GAP_KM = 250 // a stretch this long without a place is a gap
 const TOLD = 1 // how odd a fact must be to count as a surprise
 
@@ -77,7 +76,7 @@ export function choose({ from, to, path, likes, seed = 0 }, { rows, subjects: na
     const subjects = about.map((i) => names[i])
     const place = { qid: 'Q' + q, name, title: title || name, coord: [lon, lat], sitelinks, subjects, heritage: Boolean(heritage), fact, kilobytes,
       liked: subjects.some((subject) => likes.includes(subject)), distanceKm, alongKm, side }
-    if (distanceKm <= (fact ? FACT_KM : CORRIDOR_KM)) near.push(place)
+    if (distanceKm <= CORRIDOR_KM) near.push(place)
     spare.push(place)
   }
 

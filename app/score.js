@@ -56,12 +56,13 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     known: (place) => place.sitelinks >= KNOWN,
   }
 
+  const close = new Set(near)
   const isSettlement = (place) => !place.fact && SETTLEMENTS.has(subjectOf(place))
   const named = (place, town) => norm(place.name).startsWith(norm(town.name))
   /** The place beside a town that has more of a story than the town, or the town itself */
   function story(town, chosen) {
     if (!isSettlement(town)) return town
-    const beside = spare.filter((place) => !isSettlement(place) && (place.fact || place.kilobytes >= STORY)
+    const beside = (close.has(town) ? near : spare).filter((place) => !isSettlement(place) && (place.fact || place.kilobytes >= STORY)
       && (named(place, town) || (!chosen && !SCENERY.has(subjectOf(place))))
       && haversineKm(place.coord, town.coord) <= BESIDE_KM && free(place))
     return beside.sort((a, b) => named(b, town) - named(a, town) || Boolean(b.fact) - Boolean(a.fact) || b.kilobytes - a.kilobytes)[0] ?? town
@@ -91,7 +92,7 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     return true
   }
 
-  for (const place of spare) { // up to 80 km away
+  for (const place of spare) { // also the ones further out
     if (!ALWAYS.has(place.qid) || !free(place) || picks.length >= limit) continue
     picks.push(place)
     titles.add(place.title)
