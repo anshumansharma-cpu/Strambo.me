@@ -9,7 +9,7 @@ The Strambo web app: say where you are flying, see the places below, and read ab
 - `app/settings.js`: how close the first maps are, their tilt and more. Open strambo.me/?tune to try values with sliders
 - `data/`: `featured.json` with the flights on the first screen (usual take-off in minutes after midnight UTC, and the places they pass), airports (OurAirports), airline names (Wikidata), every place with an English Wikipedia article, tiny ones too (`places/`, from Wikidata and Wikipedia, cut into tiles so that a flight loads only the ones along its route; `index.json` says where each tile is), 18,397 surprising facts about places (`facts.json.gz`, from Wikipedia's "Did you know" archive, CC BY-SA 4.0; `tools/facts/build.py` makes it), country outlines (Natural Earth), the doodle stamps
 - `vendor/`: `geo-map.js` (d3-geo and topojson-client, bundled) jsPDF for the PDF, and MapLibre GL for the zoomable maps. Those use map tiles from OpenFreeMap, hills from AWS Terrain Tiles and satellite photos from Esri World Imagery (free for sites without income, with credits on the map and a free ArcGIS developer account)
-- `fonts/`: Newsreader and Nunito (SIL Open Font License) for the PDF
+- `fonts/`: Newsreader (SIL Open Font License) for the PDF
 - `sw.js`: keeps the page and your flight working without wifi
 
 ## Preview

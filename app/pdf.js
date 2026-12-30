@@ -12,7 +12,11 @@ const EDGE = 44
 const TOP = 48
 const FOOT = HEIGHT - 52
 const LINE = WIDTH - 2 * EDGE
-const [INK, QUIET, PURPLE] = ['#313131', '#6E6D75', '#6B5BD6']
+const SIGN = 430 / 600 // the shape of the drawing on the cover
+const MAP = 0.8 // and of the route map, which runs from side to side
+// The colors of the site in light mode. Only the cover is dark, so that the rest prints well.
+const [INK, CREAM, SAND, QUIET, PURPLE] = ['#0C0E18', '#F2ECE0', '#E5DBC5', '#625E5C', '#6B5BD6']
+const DIM = '#A8A39B' // the small lines on the cover
 
 /* Words the fonts can show */
 const FONT_HAS = /[^\n\x20-\x7e\xa0-\u024f\u1e00-\u1eff\u2010-\u2015\u2018-\u201e\u2020-\u2022\u2026\u2032\u2033\u2044\u20ac\u2212]/g
@@ -81,7 +85,7 @@ async function creditsFor(files) {
   return credits
 }
 
-/* The purple stamps, as pictures */
+/* The stamps on their purple squares, as pictures */
 async function stampMaker() {
   const sheet = new DOMParser().parseFromString(await (await fetch(new URL('../data/doodles.svg', import.meta.url))).text(), 'image/svg+xml')
   const made = new Map()
@@ -90,7 +94,7 @@ async function stampMaker() {
     return made.get(name)
   }
   async function draw(doodle) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="-8 -8 64 64" color="#fff"><circle cx="24" cy="24" r="32" fill="${PURPLE}"/>${doodle}</svg>`
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="-8 -8 64 64" color="#fff"><rect x="-8" y="-8" width="64" height="64" fill="${PURPLE}"/>${doodle}</svg>`
     const image = new Image()
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
     await image.decode()
@@ -98,6 +102,27 @@ async function stampMaker() {
     ctx.drawImage(image, 0, 0)
     return canvas.toDataURL('image/png')
   }
+}
+
+/* The drawing under the question on the first screen, for the foot of the cover */
+async function signPicture() {
+  const sign = document.querySelector('.sign').cloneNode(true)
+  sign.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+  sign.setAttribute('width', 1680)
+  sign.setAttribute('height', 1680 * SIGN)
+  const paint = (selector, looks) => { for (const shape of sign.querySelectorAll(selector)) for (const [key, value] of Object.entries(looks)) shape.setAttribute(key, value) }
+  paint('.beam, .name', { fill: PURPLE })
+  paint('.flyer', { fill: CREAM })
+  paint('.castle', { fill: CREAM, 'fill-rule': 'evenodd' })
+  paint('.gap', { fill: 'none', stroke: INK, 'stroke-width': 22, 'stroke-linejoin': 'round' })
+  const image = new Image()
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(sign))}`
+  await image.decode()
+  const [canvas, ctx] = canvasOf(1680, 1680 * SIGN)
+  ctx.fillStyle = INK
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/png')
 }
 
 /** The route with a number for each place, `ratio` times as high as it is wide */
@@ -118,10 +143,10 @@ async function routeMap(trip, ratio) {
     if (fill) { ctx.fillStyle = fill; ctx.fill() }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = size; ctx.stroke() }
   }
-  ctx.fillStyle = '#C6C6C9'
+  ctx.fillStyle = '#F7F2E7'
   ctx.fillRect(0, 0, width, height)
-  draw(feature(topology, topology.objects.countries), { fill: '#EDEDEE' })
-  draw(mesh(topology, topology.objects.countries, (a, b) => a !== b), { stroke: '#D3D3D6', size: 2 })
+  draw(feature(topology, topology.objects.countries), { fill: SAND })
+  draw(mesh(topology, topology.objects.countries, (a, b) => a !== b), { stroke: '#C6BAA0', size: 2 })
   ctx.lineCap = ctx.lineJoin = 'round'
   draw(route, { stroke: PURPLE, size: 7 })
   ctx.textAlign = 'center'
@@ -138,7 +163,7 @@ async function routeMap(trip, ratio) {
   const print = (text, x, y, font, color) => {
     ctx.font = font
     ctx.lineWidth = 8
-    ctx.strokeStyle = '#EDEDEE'
+    ctx.strokeStyle = SAND
     if (color === INK) ctx.strokeText(text, x, y)
     ctx.fillStyle = color
     ctx.fillText(text, x, y)
@@ -146,7 +171,7 @@ async function routeMap(trip, ratio) {
   trip.places.forEach((place, i) => {
     const at = projection(place.coord)
     dot(at, 19, PURPLE)
-    print(i + 1, at[0], at[1] + 1, '600 20px Nunito, sans-serif', '#FFF')
+    print(i + 1, at[0], at[1] + 1, '600 22px Newsreader, serif', '#FFF')
   })
   for (const [airport, end] of [[trip.from, line[0]], ...(trip.stop ? [[trip.stop.airport, trip.stop.airport.coord]] : []), [trip.to, line.at(-1)]]) {
     const [x, y] = projection(end)
@@ -163,7 +188,7 @@ async function routeMap(trip, ratio) {
  */
 export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} }) {
   const total = trip.places.length
-  const [serif, sans, stamp, map] = await Promise.all([base64('../fonts/Newsreader.ttf'), base64('../fonts/Nunito.ttf'), stampMaker(), document.fonts.ready.then(() => routeMap(trip, 0.72))])
+  const [serif, stamp, sign, map] = await Promise.all([base64('../fonts/Newsreader.ttf'), stampMaker(), signPicture(), document.fonts.ready.then(() => routeMap(trip, MAP))])
 
   // The stories and their photos, a few at a time
   let done = 0
@@ -192,22 +217,22 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
   const credits = await creditsFor([...new Set(pictures.map(({ file }) => file))])
 
   const doc = new jsPDF({ unit: 'pt', format: [WIDTH, HEIGHT], compress: true })
-  for (const [name, data] of [['Newsreader', serif], ['Nunito', sans]]) {
-    doc.addFileToVFS(`${name}.ttf`, data)
-    doc.addFont(`${name}.ttf`, name, 'normal')
-  }
+  doc.addFileToVFS('Newsreader.ttf', serif)
+  doc.addFont('Newsreader.ttf', 'Newsreader', 'normal')
+  doc.setFont('Newsreader', 'normal')
   const title = plain(`${trip.from.city} to ${trip.to.city}`)
   doc.setProperties({ title: `${title}, seen from above`, subject: 'The places below your flight', creator: 'strambo.me' })
 
   let y = TOP
   let running = '' // the name at the foot of the page
-  const page = () => { doc.addPage(); y = TOP }
+  const ground = (color) => { doc.setFillColor(color); doc.rect(0, 0, WIDTH, HEIGHT, 'F') }
+  const page = () => { doc.addPage(); ground(CREAM); y = TOP }
   const room = (height) => { if (y + height > FOOT) page() }
   /** Writes text and moves down. `lead` is the distance between lines. */
-  const write = (text, { font = 'Newsreader', size = 10.5, lead = size * 1.45, color = INK, x = EDGE, width = LINE - (x - EDGE), after = 0, link, keep = 1 } = {}) => {
+  const write = (text, { size = 11, lead = size * 1.4, color = INK, x = EDGE, width = LINE - (x - EDGE), after = 0, link, keep = 1 } = {}) => {
     const words = plain(text)
     if (!words) return
-    const style = () => { doc.setFont(font, 'normal'); doc.setFontSize(size); doc.setTextColor(color) }
+    const style = () => { doc.setFontSize(size); doc.setTextColor(color) }
     style()
     const lines = doc.splitTextToSize(words, width)
     lines.forEach((line, i) => {
@@ -227,15 +252,20 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
     y += width * picture.ratio
   }
 
-  /* Cover */
-  y = 74
-  write('Strambo', { size: 15, color: PURPLE, after: 18 })
-  write(title, { size: 32, lead: 36, after: 8 })
-  for (const fact of facts) write(fact, { font: 'Nunito', size: 10, color: QUIET })
-  y += 16
-  doc.addImage(map, 'JPEG', EDGE, y, LINE, LINE * 0.72, undefined, 'FAST')
-  y += LINE * 0.72 + 14
-  write('Every flight passes over something remarkable. These are the places below this one, in the order you pass them. The times count from take-off, and left and right are as you face forward.', { size: 11 })
+  /* Cover: dark, with the drawing from side to side at its foot */
+  ground(INK)
+  doc.addImage(sign, 'PNG', 0, HEIGHT - WIDTH * SIGN, WIDTH, WIDTH * SIGN, undefined, 'FAST')
+  y = 50
+  const large = title.length > 34 ? 34 : 44
+  write(title, { size: large, lead: large * 1.02, color: CREAM, after: 14 })
+  for (const fact of facts) write(fact, { size: 11.5, color: DIM })
+
+  /* The route */
+  page()
+  doc.addImage(map, 'JPEG', 0, 0, WIDTH, WIDTH * MAP, undefined, 'FAST')
+  y = WIDTH * MAP + 24
+  write('Every flight passes over something remarkable', { size: 25, lead: 27, after: 8 })
+  write('These are the places below this one, in the order you pass them. The times count from take-off, and left and right are as you face forward.', { size: 12 })
 
   /* Contents: the pages are left free and filled in at the end */
   const ROW = 21
@@ -254,16 +284,15 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
     doc.outline.add(null, `${i + 1}. ${plain(spot.name)}`, { pageNumber: start })
     running = plain(spot.name)
     doc.addImage(await stamp(spot.stamp), 'PNG', EDGE, y, 40, 40, spot.stamp, 'FAST')
-    doc.setFont('Nunito', 'normal')
-    doc.setFontSize(9.5)
+    doc.setFontSize(10.5)
     doc.setTextColor(QUIET)
     doc.text(plain(`${i + 1} of ${total}`), EDGE + 52, y + 16)
     doc.text(plain(`${whenOf(spot)} · ${whereOf(spot)}`), EDGE + 52, y + 31)
     y += 54
-    write(spot.name, { size: 25, lead: 29, after: 3 })
-    write(spot.about || spot.kind, { font: 'Nunito', size: 10, color: QUIET })
+    write(spot.name, { size: 30, lead: 31, after: 4 })
+    write(spot.about || spot.kind, { size: 11, color: QUIET })
     const [lon, lat] = spot.coord
-    write(`${Math.round(spot.at).toLocaleString('en')} km along the route · ${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`, { font: 'Nunito', size: 9, color: QUIET, after: 10 })
+    write(`${Math.round(spot.at).toLocaleString('en')} km along the route · ${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`, { size: 10, color: QUIET, after: 10 })
     if (spot.fact) write(spot.fact, { size: 14, lead: 18.5, color: PURPLE, after: 12 })
     if (first) { place(first, 230); y += 14 }
 
@@ -273,7 +302,7 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
         y += 4
         place(block.picture, 200, 26)
         y += 5
-        write(wordsOf(block.parts), { font: 'Nunito', size: 8.5, color: QUIET, after: 12, keep: 0 })
+        write(wordsOf(block.parts), { size: 9.5, color: QUIET, after: 12, keep: 0 })
       } else if (block.type === 'h2' || block.type === 'h3') {
         const size = block.type === 'h2' ? 16 : 12.5
         room(size * 4)
@@ -282,13 +311,13 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
       } else if (block.type === 'li') {
         room(16)
         doc.setFillColor(PURPLE)
-        doc.circle(EDGE + 3, y + 7.5, 1.5, 'F')
+        doc.rect(EDGE + 1.5, y + 6, 3, 3, 'F')
         write(wordsOf(block.parts), { x: EDGE + 13, after: 3, keep: 0 })
       } else write(wordsOf(block.parts), { x: block.type === 'quote' ? EDGE + 16 : EDGE, after: 7 })
     }
     room(30)
     y += 4
-    write(chapter.whole ? 'Continue reading on Wikipedia' : 'Read the whole article on Wikipedia', { font: 'Nunito', size: 9, color: PURPLE, link: articleLink(spot.title) })
+    write(chapter.whole ? 'Continue reading on Wikipedia' : 'Read the whole article on Wikipedia', { size: 10, color: PURPLE, link: articleLink(spot.title) })
     for (let n = start; n <= doc.getNumberOfPages(); n++) feet[n] = running
     await new Promise((resolve) => setTimeout(resolve)) // let the page breathe
   }
@@ -296,14 +325,14 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
   /* Where it all comes from */
   page()
   const last = doc.getNumberOfPages()
-  write('Sources', { size: 25, lead: 29, after: 8 })
+  write('Sources', { size: 30, lead: 31, after: 8 })
   write('The text is powered by Wikipedia. It comes from the articles named here, written by their contributors, and is shared under CC BY-SA 4.0. It was shortened and set again for this file, which is shared under the same license.', { after: 8 })
-  write('https://creativecommons.org/licenses/by-sa/4.0/', { font: 'Nunito', size: 9, color: PURPLE, link: 'https://creativecommons.org/licenses/by-sa/4.0/', after: 8 })
+  write('https://creativecommons.org/licenses/by-sa/4.0/', { size: 10, color: PURPLE, link: 'https://creativecommons.org/licenses/by-sa/4.0/', after: 8 })
   write(`Places from Wikidata, country outlines from Natural Earth.${trip.path ? ' Flight data from FlightAware.' : ''}`, { after: 12 })
   if (pictures.length) write('Photos', { size: 16, color: PURPLE, after: 4 })
   for (const { place: spot, file } of pictures) {
     const credit = credits.get(file)
-    write([`${spot.name}: ${file.replace(/\.\w+$/, '')}`, credit?.by, credit?.license].filter(Boolean).join(', '), { font: 'Nunito', size: 8, color: QUIET, after: 2, keep: 0, link: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(' ', '_'))}` })
+    write([`${spot.name}: ${file.replace(/\.\w+$/, '')}`, credit?.by, credit?.license].filter(Boolean).join(', '), { size: 9, color: QUIET, after: 2, keep: 0, link: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(' ', '_'))}` })
   }
   for (let n = last; n <= doc.getNumberOfPages(); n++) feet[n] = 'Sources'
 
@@ -312,20 +341,17 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
     doc.setPage(contents[Math.floor(i / perPage)])
     const row = i % perPage
     if (row === 0) {
-      doc.setFont('Newsreader', 'normal')
-      doc.setFontSize(25)
+      doc.setFontSize(30)
       doc.setTextColor(INK)
       doc.text(i ? 'The places, continued' : 'The places', EDGE, TOP + 24)
     }
     const at = TOP + 58 + row * ROW
-    doc.setFont('Nunito', 'normal')
-    doc.setFontSize(9)
+    doc.setFontSize(10)
     doc.setTextColor(QUIET)
     doc.text(String(i + 1), EDGE + 12, at, { align: 'right' })
     doc.text(plain(whenOf(spot)), EDGE + LINE - 34, at, { align: 'right' })
     doc.text(String(starts[i]), EDGE + LINE, at, { align: 'right' })
-    doc.setFont('Newsreader', 'normal')
-    doc.setFontSize(12)
+    doc.setFontSize(13)
     doc.setTextColor(INK)
     const [name, more] = doc.splitTextToSize(plain(spot.name), LINE - 150)
     doc.text(more ? `${name}…` : name, EDGE + 22, at)
@@ -333,8 +359,7 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
   })
   for (let n = 2; n <= doc.getNumberOfPages(); n++) {
     doc.setPage(n)
-    doc.setFont('Nunito', 'normal')
-    doc.setFontSize(8)
+    doc.setFontSize(9)
     doc.setTextColor(QUIET)
     doc.text(feet[n] ?? title, EDGE, HEIGHT - 28)
     doc.text(String(n), WIDTH - EDGE, HEIGHT - 28, { align: 'right' })
