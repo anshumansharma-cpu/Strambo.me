@@ -1199,15 +1199,6 @@ h2 {
   pointer-events: none;
 }
 
-#place-spot {
-  display: inline-block;
-  text-decoration: none;
-}
-
-#place-spot:hover {
-  text-decoration: underline;
-}
-
 #map .land {
   fill: var(--land);
 }
@@ -1486,6 +1477,20 @@ h2 {
 
 .card-words {
   padding: 1.25rem 1.25rem 1.375rem;
+}
+
+/* What the place is, second only to its name */
+#place-about {
+  margin-top: 0.5rem;
+  font-size: 1.4375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+#place-about:empty,
+#place-where:empty {
+  display: none;
 }
 
 /* One large photo with two beside it, or fewer when there are fewer */
@@ -1771,9 +1776,9 @@ html:has(#viewer[open]) {
 
 #place-text {
   display: flow-root;
-  margin-top: 1.25rem;
+  margin-top: 1.125rem;
   font-family: var(--heading);
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   line-height: 1.5;
 }
 
@@ -1782,39 +1787,6 @@ html:has(#viewer[open]) {
 }
 
 /* The whole article, from Wikipedia */
-.powered {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0 0.875rem;
-  align-items: center;
-  margin-top: 1.25rem;
-  padding: 0.875rem 1.125rem;
-  border-radius: 1.25rem;
-  background: var(--field);
-  font-size: 0.9375rem;
-  line-height: 1.45;
-}
-
-.powered b {
-  grid-row: 1 / 3;
-  font-family: var(--heading);
-  font-size: 2.25rem;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.powered strong {
-  font-size: 1.0625rem;
-}
-
-.powered span {
-  color: var(--quiet);
-}
-
-.powered a {
-  color: inherit;
-}
-
 .article {
   margin-top: 1.5rem;
   font-family: var(--heading);
@@ -1923,11 +1895,13 @@ html:has(#viewer[open]) {
   padding: 14%;
 }
 
-#source {
+#source,
+.credit {
   margin-top: 1.25rem;
 }
 
-#source a {
+#source a,
+.credit a {
   color: inherit;
 }
 
