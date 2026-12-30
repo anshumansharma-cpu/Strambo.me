@@ -8,8 +8,12 @@
     // The only websites that may ask
     "SITES": "https://strambo.me,https://www.strambo.me",
     // FlightAware's personal plan includes $5 of use a month
-    "MONTHLY_BUDGET_USD": "4.5"
+    "MONTHLY_BUDGET_USD": "4.5",
+    // New summaries of places a day. More would go over what Workers AI gives for free
+    "SUMMARIES_A_DAY": "250"
   },
+  // Writes the summaries. It needs no key
+  "ai": { "binding": "AI" },
   // Remembers what this month has cost. Cloudflare creates it on the first deploy.
   "kv_namespaces": [{ "binding": "BUDGET" }]
 }
