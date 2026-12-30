@@ -44,9 +44,9 @@ new MutationObserver(() => ground.tell()).observe(document.documentElement, { at
 
 const dark = () => document.documentElement.dataset.theme === 'dark'
 const ROUTE = { light: '#6B5BD6', dark: '#B0A5FA' }
-const LIGHT = { land: '#EDEDEE', sea: '#C6C6C9', wood: '#E3E3E5', road: '#D8D8DB', edge: '#D8D8DB', big: '#D8D8DB', build: '#DCDCDF', border: '#BDBCC3', name: '#6E6D75', halo: '#EDEDEE', shade: '#77757C', light: '#FFFFFF' }
-// Slate land, navy water and deep green woods, as on Apple's maps at night
-const DARK = { land: '#3B4258', sea: '#16224F', wood: '#28534C', road: '#5A6484', edge: '#4B5470', big: '#6A7596', build: '#4B5470', border: '#8590B3', name: '#E6E8F0', halo: '#1A2036', shade: '#151A2E', light: '#5C6788' }
+const LIGHT = { land: '#E5DBC5', sea: '#F7F2E7', wood: '#DBD1B6', road: '#F2ECE0', edge: '#CFC4A9', big: '#F7F2E7', build: '#D8CDB3', border: '#A89C80', name: '#5C5853', halo: '#EFE8D9', shade: '#8A7F66', light: '#FFFFFF' }
+// Ink water and land a few steps lighter, in the colors of the page
+const DARK = { land: '#2B2F45', sea: '#131626', wood: '#30384A', road: '#454A66', edge: '#383D56', big: '#565C7C', build: '#383D56', border: '#767C9C', name: '#EDE7DB', halo: '#0C0E18', shade: '#0C0E18', light: '#4A5070' }
 const STREETS = { land: '#F5F2EA', sea: '#A8CFE6', wood: '#CFE4C0', road: '#FFFFFF', edge: '#D5CEBF', big: '#F9CF7F', build: '#E1D9CB', border: '#A79FB0', name: '#46444F', halo: '#FBFAF4', shade: '#8A8272', light: '#FFFFFF' }
 const PHOTO = { land: '#14202B', name: '#FFFFFF', halo: 'rgb(0 0 0 / 0.75)', border: 'rgb(255 255 255 / 0.55)' }
 

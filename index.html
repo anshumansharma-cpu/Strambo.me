@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Strambo</title>
   <meta name="description" content="Every flight passes over something remarkable">
-  <meta name="theme-color" content="#111113">
+  <meta name="theme-color" content="#0C0E18">
   <meta property="og:title" content="Strambo">
   <meta property="og:description" content="Every flight passes over something remarkable">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader&family=Nunito&family=Inter:wght@400;600&family=Poppins:wght@500&display=block">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=Nunito&family=Inter:wght@400;600&family=Poppins:wght@500&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=50">
+  <link rel="stylesheet" href="style.css?v=51">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -35,9 +35,9 @@
     <a class="home" href="./" aria-label="Strambo, to the map"><svg class="logo" viewBox="6 6 108.6 109.4" aria-hidden="true"><path id="pinwheel" fill="currentColor" fill-rule="evenodd" d="M53 35.5L44 10.7C42.7 6.7 38.7 6.5 36.9 9.9L24.8 33.9Q24.2 34.9 24.6 36.1L35.1 68L10.3 77C6.3 78.3 6.1 82.3 9.5 84.1L33.5 96.2Q34.5 96.8 35.7 96.4L67.6 85.9L76.6 110.7C77.9 114.7 81.9 114.9 83.7 111.5L95.8 87.5Q96.4 86.5 96 85.3L85.5 53.4L110.3 44.4C114.3 43.1 114.5 39.1 111.1 37.3L87.1 25.2Q86.1 24.6 84.9 25ZM48.7 60.7a11.6 11.6 0 1 0 23.2 0a11.6 11.6 0 1 0 -23.2 0Z"/></svg><span>Strambo</span></a>
     <nav aria-label="Questions">
       <ul>
-        <li><a href="#what">What is this?<svg class="arrow" viewBox="0 0 26 14" aria-hidden="true"><path d="M24.5 6.2C17 7.6 9.500 7.900 2 7.200M7.600 1.800C5.800 3.900 3.900 5.600 1.800 7.100C4 8.500 6.200 10.200 8.200 12.300"/></svg></a></li>
-        <li><a href="#run">See it run<svg class="arrow" viewBox="0 0 26 14" aria-hidden="true"><path d="M24.5 6.2C17 7.6 9.500 7.900 2 7.200M7.600 1.800C5.800 3.900 3.900 5.600 1.800 7.100C4 8.500 6.200 10.200 8.200 12.300"/></svg></a></li>
-        <li><a href="#faq">FAQ<svg class="arrow" viewBox="0 0 26 14" aria-hidden="true"><path d="M24.5 6.2C17 7.6 9.500 7.900 2 7.200M7.600 1.800C5.800 3.900 3.900 5.600 1.800 7.100C4 8.500 6.200 10.200 8.200 12.300"/></svg></a></li>
+        <li><a href="#what">What is this?</a></li>
+        <li><a href="#run">See it run</a></li>
+        <li><a href="#faq">FAQ</a></li>
       </ul>
     </nav>
     <div class="tools-row">
@@ -56,7 +56,6 @@
             <div class="close-card">
               <h2 id="close-name"></h2>
               <p id="close-text" aria-live="polite"></p>
-              <p id="close-flight" class="note"></p>
               <div class="fly-buttons">
                 <button type="button" class="button" id="close-read">Read about it</button>
                 <button type="button" class="button second" id="close-flight-button">See the whole flight</button>
@@ -106,6 +105,14 @@
             <button class="button" type="submit" hidden>Find my flight</button>
             <button type="button" class="plain" id="resume" hidden></button>
           </form>
+          <!-- The sign: a plane shines its light down on a castle that stands on the name -->
+          <svg class="sign" viewBox="0 0 600 430" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <path class="beam" d="M497 60L566 285L196 285Z"/>
+            <path class="flyer" transform="translate(-6 -14)" d="M448 58L470 58L486 72L518 72L500 42L516 42L543 72L566 72Q584 74 588 82Q584 88 566 89L548 89L532 112L517 112L525 89L474 89Z"/>
+            <path class="castle" transform="translate(110 -7) scale(0.74)" d="M330 392V262H342V274H354V262H366V274H378V262H390V310H404V300H416V310H428V300H440V310H452V230L475 196L498 230V392ZM350 296V318H370V296ZM467 246V272H483V246ZM410 392V360A16 16 0 0 1 442 360V392Z"/>
+            <g transform="translate(0 -110)"><path class="gap" d="M34 440.6H62.1Q62.5 445.5 65 447.8Q67.6 450.1 71.6 450.1Q75.3 450.1 77.6 448.3Q80 446.5 80 443.3Q80 439.1 76.1 436.8Q72.2 434.5 63.4 431.7Q54.2 428.6 48.4 425.7Q42.7 422.8 38.5 417.3Q34.3 411.7 34.3 402.7Q34.3 393.5 38.8 387Q43.4 380.5 51.5 377.1Q59.5 373.8 69.7 373.8Q86.3 373.8 96.1 381.5Q106 389.2 106.7 403.2H78.1Q77.9 398.9 75.5 396.8Q73 394.6 69.1 394.6Q66.1 394.6 64.2 396.4Q62.4 398.1 62.4 401.3Q62.4 404 64.4 406Q66.5 407.9 69.6 409.3Q72.7 410.7 78.7 412.9Q87.8 416 93.6 419Q99.4 422 103.7 427.5Q107.9 432.9 107.9 441.2Q107.9 449.7 103.7 456.4Q99.4 463.1 91.4 467Q83.5 470.9 72.6 470.9Q56 470.9 45.4 463.1Q34.8 455.2 34 440.6ZM155.6 447.6V470H144.2Q115.3 470 115.3 441.4V416.5H106V394.6H115.3V376.3H141.8V394.6H155.5V416.5H141.8V441.8Q141.8 444.9 143.2 446.2Q144.6 447.6 148 447.6ZM204.4 393.9V422H197Q188.4 422 184.2 425.4Q180.1 428.7 180.1 437.1V470H153.7V394.6H180.1V407.9Q184.5 401.5 190.8 397.7Q197.1 393.9 204.4 393.9ZM234.6 393.7Q242.4 393.7 248.1 396.8Q253.7 399.9 256.8 405.1V394.6H283.1V470H256.8V459.5Q253.7 464.8 248 467.8Q242.3 470.9 234.6 470.9Q225.6 470.9 218.3 466.2Q211 461.5 206.7 452.7Q202.5 443.9 202.5 432.2Q202.5 420.5 206.7 411.8Q211 403.1 218.3 398.4Q225.6 393.7 234.6 393.7ZM243.1 416.7Q237.2 416.7 233.3 420.8Q229.4 424.8 229.4 432.2Q229.4 439.5 233.3 443.7Q237.2 448 243.1 448Q248.9 448 252.8 443.8Q256.8 439.6 256.8 432.2Q256.8 425 252.8 420.8Q248.9 416.7 243.1 416.7ZM410.3 426.1V470H383.9V429.6Q383.9 423.5 380.6 420.1Q377.2 416.8 371.4 416.8Q365.6 416.8 362.3 420.1Q358.9 423.5 358.9 429.6V470H332.6V429.6Q332.6 423.5 329.3 420.1Q326 416.8 320.2 416.8Q314.3 416.8 311 420.1Q307.6 423.5 307.6 429.6V470H281.3V394.6H307.6V404.6Q311.1 399.7 316.7 396.8Q322.2 393.9 329.5 393.9Q337.8 393.9 344.3 397.6Q350.9 401.2 354.6 407.8Q358.7 401.6 365.2 397.8Q371.8 393.9 379.8 393.9Q394 393.9 402.1 402.5Q410.3 411.1 410.3 426.1ZM456.8 393.7Q465.8 393.7 473.1 398.4Q480.4 403.1 484.6 411.8Q488.9 420.5 488.9 432.2Q488.9 443.9 484.6 452.7Q480.4 461.5 473.1 466.2Q465.8 470.9 456.8 470.9Q449.1 470.9 443.4 467.9Q437.8 464.9 434.7 459.5V470H408.4V370.6H434.7V405.1Q437.8 399.7 443.4 396.7Q449.1 393.7 456.8 393.7ZM448.4 416.7Q442.6 416.7 438.7 420.8Q434.7 425 434.7 432.2Q434.7 439.6 438.7 443.8Q442.6 448 448.4 448Q454.2 448 458.2 443.7Q462.1 439.5 462.1 432.2Q462.1 424.8 458.2 420.8Q454.2 416.7 448.4 416.7ZM487 432.2Q487 420.5 492.2 411.8Q497.3 403.1 506.3 398.4Q515.2 393.7 526.5 393.7Q537.8 393.7 546.7 398.4Q555.7 403.1 560.8 411.8Q566 420.5 566 432.2Q566 443.9 560.8 452.7Q555.7 461.5 546.6 466.2Q537.6 470.9 526.4 470.9Q515.1 470.9 506.1 466.2Q497.2 461.5 492.1 452.8Q487 444.1 487 432.2ZM539.3 432.2Q539.3 424.6 535.6 420.5Q531.9 416.5 526.5 416.5Q521.1 416.5 517.5 420.5Q513.9 424.6 513.9 432.2Q513.9 440 517.4 444.1Q520.8 448.1 526.4 448.1Q531.9 448.1 535.6 444Q539.3 439.9 539.3 432.2Z"/>
+            <path class="name" d="M0 468H600V550H0ZM34 440.6H62.1Q62.5 445.5 65 447.8Q67.6 450.1 71.6 450.1Q75.3 450.1 77.6 448.3Q80 446.5 80 443.3Q80 439.1 76.1 436.8Q72.2 434.5 63.4 431.7Q54.2 428.6 48.4 425.7Q42.7 422.8 38.5 417.3Q34.3 411.7 34.3 402.7Q34.3 393.5 38.8 387Q43.4 380.5 51.5 377.1Q59.5 373.8 69.7 373.8Q86.3 373.8 96.1 381.5Q106 389.2 106.7 403.2H78.1Q77.9 398.9 75.5 396.8Q73 394.6 69.1 394.6Q66.1 394.6 64.2 396.4Q62.4 398.1 62.4 401.3Q62.4 404 64.4 406Q66.5 407.9 69.6 409.3Q72.7 410.7 78.7 412.9Q87.8 416 93.6 419Q99.4 422 103.7 427.5Q107.9 432.9 107.9 441.2Q107.9 449.7 103.7 456.4Q99.4 463.1 91.4 467Q83.5 470.9 72.6 470.9Q56 470.9 45.4 463.1Q34.8 455.2 34 440.6ZM155.6 447.6V470H144.2Q115.3 470 115.3 441.4V416.5H106V394.6H115.3V376.3H141.8V394.6H155.5V416.5H141.8V441.8Q141.8 444.9 143.2 446.2Q144.6 447.6 148 447.6ZM204.4 393.9V422H197Q188.4 422 184.2 425.4Q180.1 428.7 180.1 437.1V470H153.7V394.6H180.1V407.9Q184.5 401.5 190.8 397.7Q197.1 393.9 204.4 393.9ZM234.6 393.7Q242.4 393.7 248.1 396.8Q253.7 399.9 256.8 405.1V394.6H283.1V470H256.8V459.5Q253.7 464.8 248 467.8Q242.3 470.9 234.6 470.9Q225.6 470.9 218.3 466.2Q211 461.5 206.7 452.7Q202.5 443.9 202.5 432.2Q202.5 420.5 206.7 411.8Q211 403.1 218.3 398.4Q225.6 393.7 234.6 393.7ZM243.1 416.7Q237.2 416.7 233.3 420.8Q229.4 424.8 229.4 432.2Q229.4 439.5 233.3 443.7Q237.2 448 243.1 448Q248.9 448 252.8 443.8Q256.8 439.6 256.8 432.2Q256.8 425 252.8 420.8Q248.9 416.7 243.1 416.7ZM410.3 426.1V470H383.9V429.6Q383.9 423.5 380.6 420.1Q377.2 416.8 371.4 416.8Q365.6 416.8 362.3 420.1Q358.9 423.5 358.9 429.6V470H332.6V429.6Q332.6 423.5 329.3 420.1Q326 416.8 320.2 416.8Q314.3 416.8 311 420.1Q307.6 423.5 307.6 429.6V470H281.3V394.6H307.6V404.6Q311.1 399.7 316.7 396.8Q322.2 393.9 329.5 393.9Q337.8 393.9 344.3 397.6Q350.9 401.2 354.6 407.8Q358.7 401.6 365.2 397.8Q371.8 393.9 379.8 393.9Q394 393.9 402.1 402.5Q410.3 411.1 410.3 426.1ZM456.8 393.7Q465.8 393.7 473.1 398.4Q480.4 403.1 484.6 411.8Q488.9 420.5 488.9 432.2Q488.9 443.9 484.6 452.7Q480.4 461.5 473.1 466.2Q465.8 470.9 456.8 470.9Q449.1 470.9 443.4 467.9Q437.8 464.9 434.7 459.5V470H408.4V370.6H434.7V405.1Q437.8 399.7 443.4 396.7Q449.1 393.7 456.8 393.7ZM448.4 416.7Q442.6 416.7 438.7 420.8Q434.7 425 434.7 432.2Q434.7 439.6 438.7 443.8Q442.6 448 448.4 448Q454.2 448 458.2 443.7Q462.1 439.5 462.1 432.2Q462.1 424.8 458.2 420.8Q454.2 416.7 448.4 416.7ZM487 432.2Q487 420.5 492.2 411.8Q497.3 403.1 506.3 398.4Q515.2 393.7 526.5 393.7Q537.8 393.7 546.7 398.4Q555.7 403.1 560.8 411.8Q566 420.5 566 432.2Q566 443.9 560.8 452.7Q555.7 461.5 546.6 466.2Q537.6 470.9 526.4 470.9Q515.1 470.9 506.1 466.2Q497.2 461.5 492.1 452.8Q487 444.1 487 432.2ZM539.3 432.2Q539.3 424.6 535.6 420.5Q531.9 416.5 526.5 416.5Q521.1 416.5 517.5 420.5Q513.9 424.6 513.9 432.2Q513.9 440 517.4 444.1Q520.8 448.1 526.4 448.1Q531.9 448.1 535.6 444Q539.3 439.9 539.3 432.2Z"/></g>
+          </svg>
         </div>
 
         <div data-view="searching" hidden>
@@ -197,8 +204,10 @@
 
       <section id="run">
         <h2>See it run</h2>
-        <p>See a real flight from London to Istanbul on the map, and open any story on the way.</p>
-        <button type="button" class="button" id="run-example">Show me a flight</button>
+        <div class="beside">
+          <p>See a real flight from London to Istanbul on the map, and open any story on the way.</p>
+          <button type="button" class="button" id="run-example">Show me a flight</button>
+        </div>
         <div class="demos">
         <article>
           <h3>It finds the places</h3>
@@ -264,7 +273,6 @@
           <h3>Every story is open</h3>
           <p>Read before you fly, on the plane, or without any flight at all. Each one links on to the next topic, as deep as you like.</p>
           <div class="demo tall">
-            <div class="gradient"><canvas id="wave" aria-hidden="true"></canvas></div>
             <div class="phone" role="img" aria-label="The Strambo app on an iPhone, showing Pamukkale on a map of the flight from Beirut to Geneva">
               <div class="screen">
                 <div class="status">
@@ -379,6 +387,7 @@
 
       <section id="faq">
         <h2>FAQ</h2>
+        <div class="questions">
         <details>
           <summary>Do I need a flight to use it?</summary>
           <p>No. The maps on the first screen are real flights passing over real places, and you can open any of them. Every story can be read at any time, wherever you are.</p>
@@ -407,6 +416,7 @@
           <summary>What happens to my location?</summary>
           <p>Strambo never asks for it.</p>
         </details>
+        </div>
       </section>
     </div>
   </main>
@@ -530,139 +540,6 @@
     })();
   </script>
 
-  <!-- The wave that ripples up through the gradient. If WebGL is missing, the plain CSS gradient shows. -->
-  <script>
-    (() => {
-      const LOOP_SECONDS = 12; // one full loop; two waves pass in this time
-
-      const canvas = document.getElementById("wave");
-      const gl = canvas.getContext("webgl", { antialias: false });
-      if (!gl) return;
-
-      const vertexSource = `
-        attribute vec2 position;
-        void main() { gl_Position = vec4(position, 0.0, 1.0); }
-      `;
-
-      const fragmentSource = `
-        #ifdef GL_FRAGMENT_PRECISION_HIGH
-        precision highp float;
-        #else
-        precision mediump float;
-        #endif
-        uniform vec2 size;       // canvas size in CSS pixels
-        uniform float density;   // canvas pixels per CSS pixel
-        uniform float loop;      // 0 to 1 over one full loop
-        const float TAU = 6.2831853;
-
-        // The resting gradient, grey at the top to lavender at the bottom right
-        vec3 gradient(float t) {
-          vec3 c = mix(vec3(0.902), vec3(0.875, 0.871, 0.910), smoothstep(0.20, 0.55, t));
-          c = mix(c, vec3(0.804, 0.784, 0.937), smoothstep(0.45, 0.82, t));
-          return mix(c, vec3(0.718, 0.686, 0.961), smoothstep(0.75, 1.0, t));
-        }
-
-        void main() {
-          vec2 p = gl_FragCoord.xy / density;  // y runs from bottom to top
-          vec2 uv = p / size;
-          float spacing = 150.0 + 0.25 * size.x;  // distance between waves
-
-          // Bend the wave front so it is never a straight line.
-          // Every time term completes whole turns, so the loop has no seam.
-          float x = p.x / spacing;
-          float bend = 0.13 * sin(x * 2.1 + TAU * loop)
-                     + 0.05 * sin(x * 4.3 - TAU * loop + 1.3);
-          float phase = TAU * (p.y / spacing + bend - 2.0 * loop);
-
-          // One broad swell with finer ripples trailing behind it
-          float crest = 0.5 + 0.5 * cos(phase);
-          float swell = crest * crest * crest;
-          float trail = 0.5 + 0.5 * cos(phase + 1.3);
-          float ripple = trail * trail * cos(phase * 4.0);
-          float slope = -sin(phase) * crest;
-
-          float strength = mix(1.0, 0.45, uv.y);  // calmer towards the top
-          float t = (1.0 - uv.y) * 0.88 + uv.x * 0.12;
-          vec3 color = gradient(clamp(t, 0.0, 1.0));
-          color = mix(color, vec3(0.604, 0.549, 0.949), strength * 0.55 * swell);
-          color += strength * (0.05 * slope + 0.022 * ripple);
-
-          // A little noise stops the soft colors from showing bands
-          float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-          gl_FragColor = vec4(color + (noise - 0.5) / 255.0, 1.0);
-        }
-      `;
-
-      const program = gl.createProgram();
-      for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
-        const shader = gl.createShader(type);
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        gl.attachShader(program, shader);
-      }
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-      gl.useProgram(program);
-
-      // One triangle that covers the whole canvas
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const position = gl.getAttribLocation(program, "position");
-      gl.enableVertexAttribArray(position);
-      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-
-      const uniform = (name) => gl.getUniformLocation(program, name);
-      const sizeUniform = uniform("size");
-      const densityUniform = uniform("density");
-      const loopUniform = uniform("loop");
-
-      const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-      let frame = 0;
-      let onScreen = true;
-
-      function draw(now) {
-        gl.uniform1f(loopUniform, (now / 1000 / LOOP_SECONDS) % 1);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      }
-
-      function tick(now) {
-        draw(now);
-        frame = requestAnimationFrame(tick);
-      }
-
-      // Run only while the gradient is visible and motion is welcome
-      function update() {
-        cancelAnimationFrame(frame);
-        if (stillMotion.matches) draw(0);
-        else if (onScreen) frame = requestAnimationFrame(tick);
-      }
-
-      function resize() {
-        const { clientWidth: width, clientHeight: height } = canvas;
-        const density = 1; // the wave is soft, so extra pixels would only cost speed
-        if (!width || !height) return;
-        canvas.width = Math.round(width * density);
-        canvas.height = Math.round(height * density);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.uniform2f(sizeUniform, width, height);
-        gl.uniform1f(densityUniform, density);
-        draw(stillMotion.matches ? 0 : performance.now());
-        canvas.classList.add("ready");
-      }
-
-      canvas.addEventListener("webglcontextlost", () => {
-        cancelAnimationFrame(frame);
-        canvas.remove();
-      });
-      stillMotion.addEventListener("change", update);
-      new ResizeObserver(resize).observe(canvas);
-      new IntersectionObserver(([entry]) => {
-        onScreen = entry.isIntersecting;
-        update();
-      }).observe(canvas);
-    })();
-  </script>
-
   <!-- Marks the question you are reading, and switches dark mode -->
   <script>
     (() => {
@@ -690,7 +567,7 @@
       function show() {
         const dark = root.dataset.theme === "dark";
         theme.setAttribute("aria-pressed", dark);
-        document.querySelector("meta[name=theme-color]").content = dark ? "#111113" : "#FBFAF4";
+        document.querySelector("meta[name=theme-color]").content = dark ? "#0C0E18" : "#F2ECE0";
       }
       theme.addEventListener("click", () => {
         root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";

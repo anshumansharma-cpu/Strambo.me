@@ -92,7 +92,9 @@ export class Closeup {
     this.moved = false
     // The card covers the foot of the large map
     const foot = this.size === 'big' ? Math.min(height * 0.22, 130) : 0
-    this.map.jumpTo({ center: middle, zoom, pitch: tilt, bearing: turn, padding: { top: 0, left: 0, right: 0, bottom: foot } })
+    // and, where there is room beside it, its left side
+    const left = this.size === 'big' && width > 700 ? 100 : 0
+    this.map.jumpTo({ center: middle, zoom, pitch: tilt, bearing: turn, padding: { top: 0, left, right: 0, bottom: foot } })
   }
 
   // Zoomed out, the plane shrinks along with the map until it is a small icon

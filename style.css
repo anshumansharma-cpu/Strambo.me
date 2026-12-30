@@ -1,52 +1,48 @@
+/* Flat like a printed poster: ink, cream and one purple, one serif for everything, square corners and no shadows.
+   Only pins and the drawn phones are round. */
 :root {
   --purple: #6B5BD6;
-  --link: #6B5BD6;
-  --charcoal: #313131;
-  --cream: #FBFAF4;
-  --lavender: #EFEDF8;
-  --text: #313131;
-  --reading: #48474F; /* long text, a step softer than its heading */
-  --quiet: #6E6D75;
-  --faint: #8C8A93;
-  --paper: #FBFAF4;
-  --panel: #F1EFF7;
-  --side: clamp(13rem, 21.6vw, 22rem);
-  --field: #FFF;
-  --line: #E3E0EE;
-  --land: #EDEDEE;
-  --sea: #C6C6C9;
-  --border: #D3D3D6;
-  --edge: #D8D4E6; /* the lower edge of a light button */
-  --soft: #E7E3F8;
-  --tint: #E7E3F8;
-  --tint-ink: #5546C2;
-  --sheet: rgb(255 255 255 / 0.94); /* what floats over the maps */
-  --float: 0 0.125rem 1rem rgb(49 49 49 / 0.18);
+  --press: #5546C2; /* purple under the pointer */
+  --cream: #F2ECE0;
+  --ink: #0C0E18;
+  --sand: #E5DBC5;
+  --charcoal: var(--ink);
+  --link: #5546C2;
+  --text: var(--ink);
+  --reading: #2E2F3A; /* long text, a step softer than its heading */
+  --quiet: #625E5C;
+  --faint: #7B7671;
+  --paper: var(--cream);
+  --panel: var(--cream);
+  --field: #FAF6ED;
+  --line: #D2C8B4;
+  --land: #E5DBC5;
+  --sea: #F7F2E7;
+  --border: #C6BAA0;
+  --tint: #E5DBC5;
+  --sheet: var(--cream); /* what lies over the maps */
+  --bar: 4.5rem;
+  --edge: clamp(1.25rem, 3.4vw, 3.5rem); /* from the side of the window to the words */
   --heading: "Newsreader", Georgia, "Times New Roman", serif;
-  /* SF Pro Rounded on Apple devices, Nunito everywhere else */
-  --body: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  --body: var(--heading);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --link: #B0A5FA;
-  --text: #F5F5F7;
-  --reading: #D4D4D9;
-  --quiet: #AEAEB5;
-  --faint: #8E8E93;
-  --paper: #111113;
-  --panel: #1C1C1E;
-  --field: #2C2C2E;
-  --line: #414145;
-  --land: #3B4258;
-  --sea: #16224F;
-  --border: #6A7596;
-  --edge: rgb(0 0 0 / 0.5);
-  --soft: #3A3A3C;
-  --tint: #3D3761;
-  --tint-ink: #CFC8FF;
-  --sheet: rgb(28 28 30 / 0.94);
-  --float: 0 0.125rem 1rem rgb(0 0 0 / 0.35), inset 0 0 0 0.5px #414145;
+  --link: #B3A9FF;
+  --text: var(--cream);
+  --reading: #D9D3C8;
+  --quiet: #A8A39B;
+  --faint: #8B8781;
+  --paper: var(--ink);
+  --panel: var(--ink);
+  --field: #171A28;
+  --line: #303344;
+  --land: #2B2F45;
+  --sea: #131626;
+  --border: #4A4F6B;
+  --tint: #22263A;
+  --sheet: var(--ink);
   color-scheme: dark;
 }
 
@@ -60,7 +56,7 @@
 }
 
 html {
-  scroll-padding-top: 0;
+  scroll-padding-top: var(--bar);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -73,8 +69,9 @@ body {
   background: var(--paper);
   color: var(--text);
   font-family: var(--body);
-  font-size: 1.125rem;
-  line-height: 1.6;
+  font-size: 1.1875rem;
+  font-optical-sizing: auto;
+  line-height: 1.5;
 }
 
 h1,
@@ -102,100 +99,67 @@ button {
   outline-offset: 3px;
 }
 
-/* The questions stay on the left, beside the map and beside the answers */
+/* The bar along the top: the name, the questions, and light or dark */
 .side {
-  --indent: clamp(1.5rem, 6vw - 1.5rem, 6rem);
-  position: fixed;
-  z-index: 2;
-  inset: 0 auto 0 0;
-  display: flex;
-  flex-direction: column;
-  width: var(--side);
-  padding: 7vh 0 2rem var(--indent);
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--bar);
+  padding: 0 var(--edge);
+  background: var(--paper);
 }
 
 .home {
   display: flex;
   align-items: center;
-  align-self: flex-start;
-  gap: 0.3em;
+  justify-self: start;
+  gap: 0.375em;
+  min-height: 2.75rem;
   color: inherit;
-  font-family: var(--heading);
-  font-size: 1.625rem;
-  line-height: 1.5;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  line-height: 1;
   text-decoration: none;
 }
 
 .logo {
-  width: 1.5em;
-  height: 1.5em;
-}
-
-.side nav {
-  margin: 15vh 0 auto;
+  width: 1.375em;
+  height: 1.375em;
+  color: var(--purple);
 }
 
 .side ul {
-  display: grid;
-  gap: 0.375rem;
+  display: flex;
+  gap: 2.25rem;
   padding: 0;
   list-style: none;
 }
 
 .side nav a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--quiet);
-  font-family: var(--heading);
-  font-size: 1.25rem;
-  line-height: 1.4;
+  min-height: 2.75rem;
+  color: var(--text);
+  font-size: 1.125rem;
   text-decoration: none;
-  transition: color 0.2s;
 }
 
 .side nav [aria-current] {
-  color: var(--text);
+  color: var(--link);
 }
 
 @media (hover: hover) {
   .side nav a:hover {
-    color: var(--text);
+    color: var(--link);
   }
 }
 
-/* The hand-drawn arrow points at the question you are on */
-.arrow {
-  width: 1.5rem;
-  fill: none;
-  stroke: var(--link);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
-  transform: translateX(0.5rem);
-  transition: opacity 0.25s, transform 0.25s;
-}
-
-[aria-current] .arrow {
-  opacity: 1;
-  transform: none;
-}
-
 .tools-row {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.tools-row button {
-  color: var(--quiet);
-  font-family: var(--heading);
-  font-size: 1.25rem;
-}
-
-.tools-row button:hover {
-  color: var(--text);
+  justify-self: end;
+  margin-right: -0.75rem;
 }
 
 #theme {
@@ -203,6 +167,10 @@ button {
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
+}
+
+#theme:hover {
+  color: var(--link);
 }
 
 #theme svg {
@@ -217,16 +185,13 @@ button {
   fill: currentColor;
 }
 
-main {
-  margin-left: var(--side);
-}
-
 /* The app fills the window: map in the middle, panel on the right */
 #app {
   display: grid;
   grid-template-columns: 59fr 41fr;
-  height: 100vh;
-  height: 100svh;
+  height: calc(100vh - var(--bar));
+  height: calc(100svh - var(--bar));
+  min-height: 34rem;
 }
 
 .map-area {
@@ -238,15 +203,17 @@ main {
 #panel {
   min-width: 0;
   overflow-y: auto;
-  padding: 7vh clamp(1.5rem, 3vw, 3rem) 3rem;
+  padding: 2.5rem var(--edge) 3rem;
   background: var(--panel);
 }
 
 #panel h2 {
   margin: 0;
   color: var(--text);
-  font-size: 1.75rem;
-  line-height: 1.2;
+  font-size: 2.25rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 
 #panel h2:focus {
@@ -256,78 +223,87 @@ main {
 .note {
   margin-top: 0.5rem;
   color: var(--quiet);
-  font-size: 0.9375rem;
-  line-height: 1.5;
+  font-size: 1.0625rem;
+  line-height: 1.4;
 }
 
-/* The answers, further down the page */
+/* The answers, further down the page: a large heading, and what there is to say beside it */
 .answers {
-  max-width: 58rem;
-  padding: 0 clamp(1.5rem, 5vw, 5rem) 20vh;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: 0 var(--edge) 9rem;
 }
 
 .answers section {
-  padding-top: 7rem;
-}
-
-.answers section > .button {
-  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  gap: 0 4rem;
+  padding-top: 8rem;
 }
 
 h1 {
-  margin-bottom: 4.5rem;
-  font-size: clamp(2.5rem, 4.2vw, 3.75rem);
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  grid-row: 1 / 3;
+  font-size: clamp(2.5rem, 4.9vw, 5.25rem);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
   white-space: nowrap;
 }
 
-h2 {
-  margin-bottom: 0.5rem;
-  color: var(--faint);
+.answers h2 {
+  font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.answers #what h2 {
+  color: var(--link);
+  font-size: 1.1875rem;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+.answers h3 {
   font-size: 1.75rem;
-  line-height: 1.3;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2.5rem;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+  font-size: 1.3125rem;
+  line-height: 1.35;
 }
 
+.beside .button {
+  margin-top: 1.25rem;
+}
+
+/* A flat block. The one beside it is only words */
 .button {
   display: inline-block;
-  padding: 0.7em 1.4em;
-  border: 1px solid transparent;
-  border-radius: 2rem;
+  padding: 0.5625rem 1.125rem 0.625rem;
   background: var(--purple);
-  box-shadow: 0 2px 0 var(--lower, #4537A6);
   color: #FFF;
-  font-size: 1.0625rem;
-  font-weight: 600;
+  font-size: 1.1875rem;
   line-height: 1.4;
+  text-align: center;
   text-decoration: none;
-  transition: background-color 0.2s, transform 0.1s, box-shadow 0.1s;
-}
-
-.button:active:not(:disabled) {
-  box-shadow: 0 0 0 var(--lower, #4537A6);
-  transform: translateY(2px);
+  transition: background-color 0.15s;
 }
 
 .button:hover {
-  background: #5546C2;
+  background: var(--press);
 }
 
 .button.second {
-  --lower: var(--edge);
-  border-color: var(--line);
-  background: var(--field);
-  color: var(--text);
+  background: var(--text);
+  color: var(--paper);
 }
 
 .button.second:hover {
-  border-color: var(--link);
+  background: var(--link);
 }
 
 .plain {
@@ -408,36 +384,62 @@ h2 {
   }
 }
 
-/* Behind the phone among the demonstrations */
-.demo .gradient {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  max-width: none;
-  background: linear-gradient(170deg, #E6E6E6 25%, #DFDEE8 55%, #CDC8EF 80%, #B7AFF5);
-}
-
-#wave {
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 0.8s;
-}
-
-#wave.ready {
-  opacity: 1;
-}
-
 /* One question, answered in one line */
+[data-view="start"] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+#panel:has(> [data-view="start"]:not([hidden])) {
+  padding-bottom: 0;
+}
+
+/* The sign at the foot of the panel runs from side to side. When there is little room its sky goes first */
+.sign {
+  flex: 0 1 auto;
+  width: calc(100% + 2 * var(--edge));
+  min-height: 11rem;
+  max-height: 60vh;
+  margin: auto calc(-1 * var(--edge)) 0;
+  aspect-ratio: 600 / 430;
+}
+
+.sign :is(.beam, .name) {
+  fill: var(--purple);
+}
+
+.sign .flyer {
+  fill: var(--text);
+}
+
+.sign .castle {
+  fill: var(--cream);
+  fill-rule: evenodd;
+}
+
+.sign .gap {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 22;
+  stroke-linejoin: round;
+}
+
+#finder {
+  flex: none;
+  padding-bottom: 2rem;
+}
+
 #finder h2 {
-  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  font-size: clamp(2.25rem, 3.5vw, 3.5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
 }
 
 .answer {
   display: grid;
   margin-top: 1.5rem;
-  border-bottom: 1.5px solid var(--line);
+  border-bottom: 1px solid var(--faint);
   font-family: var(--heading);
   font-size: clamp(1.75rem, 2.6vw, 2.5rem);
   line-height: 1.25;
@@ -487,9 +489,8 @@ h2 {
 }
 
 [role="listbox"] {
-  margin-top: 0.75rem;
-  padding: 0.375rem;
-  border-radius: 1.25rem;
+  margin-top: 0;
+  padding: 0;
   background: var(--field);
   list-style: none;
 }
@@ -498,14 +499,13 @@ h2 {
   display: grid;
   grid-template-columns: 1fr auto;
   padding: 0.5rem 0.75rem;
-  border-radius: 0.875rem;
   line-height: 1.35;
   cursor: pointer;
 }
 
 [role="option"][aria-selected="true"],
 [role="option"]:hover {
-  background: color-mix(in srgb, var(--purple) 14%, transparent);
+  background: var(--tint);
 }
 
 [role="option"] b {
@@ -534,18 +534,12 @@ h2 {
 /* What you love: a step you can skip */
 #skip {
   min-height: 2.75rem;
-  margin: -0.75rem 0 0;
-  padding: 0 1.125rem;
-  border: 0;
-  border-radius: 2rem;
-  background: var(--soft);
-  color: var(--text);
-  font-size: 1rem;
-  font-weight: 600;
+  color: var(--link);
+  font-size: 1.125rem;
 }
 
 #skip:hover {
-  color: var(--link);
+  color: var(--text);
 }
 
 #panel #likes-title {
@@ -581,14 +575,11 @@ h2 {
 
 #likes span {
   display: block;
-  padding: 0.5625rem 1.125rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 2rem;
-  background: var(--field);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.5;
-  transition: background-color 0.2s, color 0.2s;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 #likes :checked + span {
@@ -649,7 +640,7 @@ h2 {
   min-height: 2.75rem;
   margin: -0.75rem 0 0.5rem -0.375rem;
   color: var(--quiet);
-  font-size: 1rem;
+  font-size: 1.125rem;
 }
 
 .back-row:hover {
@@ -676,8 +667,8 @@ h2 {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) clamp(9rem, 26%, 15rem);
-  gap: 0.5rem;
+  grid-template-rows: minmax(0, 1fr) clamp(13rem, 33%, 18rem);
+  gap: 2px;
   background: var(--paper);
 }
 
@@ -706,25 +697,19 @@ h2 {
   opacity: 1;
 }
 
+/* A purple block in the corner of the map */
 .close-card {
   position: absolute;
-  inset: auto auto 1.25rem 1.25rem;
+  inset: auto auto 0 0;
   z-index: 1;
-  width: min(27rem, 100% - 2.5rem);
-  padding: 1.25rem 1.5rem 1.5rem;
-  border-radius: 2rem;
-  background: var(--sheet);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: var(--float);
+  width: min(27rem, 100%);
+  padding: 1.5rem var(--edge) 1.75rem;
+  background: var(--purple);
+  color: #FFF;
 }
 
 .close-card h2 {
-  margin: 0;
-  color: var(--quiet);
-  font-family: var(--body);
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.1875rem;
   line-height: 1.4;
 }
 
@@ -732,31 +717,57 @@ h2 {
   display: -webkit-box;
   overflow: hidden;
   margin-top: 0.25rem;
-  color: var(--text);
-  font-family: var(--heading);
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-size: clamp(1.625rem, 2.1vw, 2rem);
+  letter-spacing: -0.02em;
+  line-height: 1.12;
   text-wrap: pretty;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
+  -webkit-line-clamp: 7;
 }
 
 .close-card .fly-buttons {
-  margin-top: 0.875rem;
+  align-items: center;
+  gap: 0.5rem 1.125rem;
+  margin-top: 1.25rem;
 }
 
 .close-card .button {
-  padding: 0.5em 1em;
-  font-size: 1rem;
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.close-card .button:hover {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.close-card .button.second {
+  padding-inline: 0;
+  background: none;
+  color: #FFF;
+}
+
+.close-card .button.second:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.close-card :focus-visible {
+  outline-color: #FFF;
 }
 
 .small-shots {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 2px;
 }
 
+/* The map above, the words on the flat ground below it */
 .small-shot {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--paper);
   text-align: left;
 }
 
@@ -765,50 +776,44 @@ h2 {
 }
 
 /* A map in a button should not take the click */
-.small-map {
+.small-shot .small-map {
+  position: relative;
+  overflow: hidden;
   pointer-events: none;
 }
 
 .small-words {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 1.75rem 0.875rem 0.625rem;
-  background: linear-gradient(transparent, var(--land) 2.5rem);
+  padding: 0.75rem 1rem 1rem;
 }
 
-/* Over photos: dark at the foot, with white words */
-[data-ground="window"] .small-words {
-  background: linear-gradient(transparent, rgb(8 12 20 / 0.72) 3rem);
-  color: #FFF;
+.small-shot:first-child .small-words {
+  padding-left: var(--edge);
 }
 
-[data-ground="window"] .small-words em {
-  color: rgb(255 255 255 / 0.8);
-}
-
-.small-words > * {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.small-shot:hover strong {
+  color: var(--link);
 }
 
 .small-words strong {
   display: -webkit-box;
-  font-family: var(--heading);
-  font-size: 1.0625rem;
+  overflow: hidden;
+  font-size: 1.125rem;
   font-weight: 400;
-  line-height: 1.3;
-  white-space: normal;
+  line-height: 1.22;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
+  -webkit-line-clamp: 4;
 }
 
 .small-words em {
+  display: block;
+  overflow: hidden;
+  margin-top: 0.25rem;
   color: var(--quiet);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-style: normal;
-  line-height: 1.4;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .close-pin {
@@ -897,9 +902,7 @@ h2 {
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
   padding: 1rem 1.25rem;
-  border-radius: 1rem;
   background: var(--field);
-  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.25);
   font-size: 0.875rem;
 }
 
@@ -940,11 +943,7 @@ h2 {
 }
 
 #map .water {
-  fill: color-mix(in srgb, var(--sea) 82%, #FFF);
-}
-
-[data-theme="dark"] #map .water {
-  fill: #16224F;
+  fill: var(--sea);
 }
 
 #map .grid {
@@ -1010,10 +1009,10 @@ h2 {
 .map-tools {
   position: absolute;
   z-index: 3;
-  top: 1.25rem;
-  right: 1.25rem;
+  top: 1rem;
+  right: 1rem;
   display: grid;
-  gap: 0.5rem;
+  gap: 2px;
   justify-items: end;
 }
 
@@ -1021,11 +1020,7 @@ h2 {
 #views {
   display: grid;
   overflow: hidden;
-  border-radius: 2rem;
   background: var(--sheet);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: var(--float);
 }
 
 .zoom button,
@@ -1080,16 +1075,12 @@ h2 {
 #view-menu {
   position: absolute;
   top: 0;
-  right: calc(100% + 0.5rem);
+  right: calc(100% + 2px);
   display: grid;
   width: max-content;
   padding: 0.875rem 1.25rem;
   border: 0;
-  border-radius: 1.5rem;
   background: var(--sheet);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
-  box-shadow: var(--float);
   font-size: 1rem;
 }
 
@@ -1128,7 +1119,7 @@ h2 {
 }
 
 :is([data-ground="streets"], [data-ground="terrain"]) :is(#big-map, #trip-map) {
-  --text: #313131;
+  --text: var(--ink);
   --land: #FBFAF4;
 }
 
@@ -1271,8 +1262,7 @@ h2 {
   overflow: hidden;
   margin-top: 1.25rem;
   padding: 0;
-  border-radius: 1.5rem;
-  background: var(--field);
+  border-block: 1px solid var(--line);
   list-style: none;
 }
 
@@ -1281,14 +1271,13 @@ h2 {
   grid-template-columns: 2.75rem minmax(0, 1fr) auto;
   column-gap: 0.875rem;
   width: 100%;
-  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  padding: 0.875rem 0;
   text-align: left;
   transition: background-color 0.2s;
 }
 
 #options button {
   grid-template-columns: minmax(0, 1fr) auto;
-  padding-left: 1rem;
 }
 
 #options em {
@@ -1303,13 +1292,12 @@ h2 {
   box-shadow: inset 0 1px 0 var(--line);
 }
 
-.rows button:hover {
-  background: var(--tint);
+.rows button:hover strong {
+  color: var(--link);
 }
 
 .rows button:focus-visible {
-  outline-offset: -4px;
-  border-radius: 1.5rem;
+  outline-offset: -2px;
 }
 
 .rows svg {
@@ -1324,18 +1312,19 @@ h2 {
 
 .rows strong {
   font-family: var(--heading);
-  font-size: 1.1875rem;
+  font-size: 1.375rem;
   font-weight: 400;
-  line-height: 1.3;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
 .rows em {
   display: -webkit-box;
   overflow: hidden;
   color: var(--quiet);
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   font-style: normal;
-  line-height: 1.45;
+  line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
 }
@@ -1345,7 +1334,7 @@ h2 {
 }
 
 .rows .change {
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0;
   color: var(--quiet);
   font-size: 1rem;
 }
@@ -1354,9 +1343,9 @@ h2 {
   grid-row: 1;
   grid-column: 3;
   color: var(--quiet);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
-  line-height: 1.75;
+  line-height: 1.65;
 }
 
 #path-note {
@@ -1364,8 +1353,7 @@ h2 {
 }
 
 /* One place, read from the top down: photos, name, what it is, the short read,
-   the longer one. Serif is only for names and headings, and the one color is
-   for links. */
+   the longer one. The one color is for links. */
 .place-bar {
   display: flex;
   justify-content: space-between;
@@ -1385,8 +1373,8 @@ h2 {
 
 #panel #place-name,
 #panel #topic-name {
-  font-size: 2.25rem;
-  line-height: 1.15;
+  font-size: clamp(2.5rem, 3.4vw, 3.25rem);
+  line-height: 1.02;
 }
 
 .card-words {
@@ -1398,8 +1386,6 @@ h2 {
 }
 
 #panel #place-name {
-  font-size: 2.125rem;
-  font-weight: 500;
   text-wrap: balance;
 }
 
@@ -1420,9 +1406,8 @@ h2 {
 #place-photos {
   display: grid;
   grid-template: 1fr 1fr / 2fr 1fr;
-  gap: 3px;
+  gap: 2px;
   overflow: hidden;
-  border-radius: 1.25rem;
   aspect-ratio: 4 / 3;
 }
 
@@ -1496,8 +1481,8 @@ html:has(#viewer[open]) {
   margin: 0;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   border: 0;
-  background: #111113;
-  color: #ECEAF2;
+  background: #0C0E18;
+  color: #F2ECE0;
 }
 
 #viewer[open] {
@@ -1522,7 +1507,7 @@ html:has(#viewer[open]) {
 
 #viewer .viewer-count {
   display: block;
-  color: #A9A5B5;
+  color: #A8A39B;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
@@ -1597,8 +1582,7 @@ html:has(#viewer[open]) {
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 0.5rem;
-  background: #24212D;
+  background: #171A28;
 }
 
 .viewer-grid img {
@@ -1653,9 +1637,8 @@ html:has(#viewer[open]) {
   width: 3rem;
   height: 3rem;
   place-content: center;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 0.55);
-  color: #FFF;
+  background: #0C0E18;
+  color: #F2ECE0;
 }
 
 .viewer-before {
@@ -1688,7 +1671,7 @@ html:has(#viewer[open]) {
 }
 
 #viewer footer a {
-  color: #A9A5B5;
+  color: #A8A39B;
 }
 
 /* Fingers swipe, so the arrows would only cover the photo */
@@ -1703,14 +1686,14 @@ html:has(#viewer[open]) {
   display: flow-root;
   margin-top: 1.5rem;
   color: var(--reading);
-  font-size: 1.125rem;
-  line-height: 1.6;
+  font-size: 1.25rem;
+  line-height: 1.5;
 }
 
 #panel #summed,
 #panel #source,
 #panel .credit {
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 
 /* The longer read: how it begins, fading out above the button, then all of it */
@@ -1724,18 +1707,18 @@ html:has(#viewer[open]) {
 #panel #longer h3,
 #panel #place-article > h3 {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 500;
-  line-height: 1.3;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
 #longer-text {
-  max-height: 6.8rem;
+  max-height: 7.125rem;
   margin-top: 0.5rem;
   overflow: hidden;
   color: var(--reading);
-  font-size: 1.0625rem;
-  line-height: 1.6;
+  font-size: 1.1875rem;
+  line-height: 1.5;
 }
 
 #place-article > .article {
@@ -1752,7 +1735,6 @@ html:has(#viewer[open]) {
   display: block;
   height: 0.875rem;
   margin: 0.375rem 0 0.8125rem;
-  border-radius: 0.4375rem;
   background: var(--line);
   animation: wait 1.2s ease-in-out infinite alternate;
 }
@@ -1779,8 +1761,8 @@ html:has(#viewer[open]) {
 .article {
   margin-top: 1.5rem;
   color: var(--reading);
-  font-size: 1.0625rem;
-  line-height: 1.6;
+  font-size: 1.1875rem;
+  line-height: 1.5;
   overflow-wrap: break-word;
 }
 
@@ -1824,7 +1806,6 @@ html:has(#viewer[open]) {
   max-width: 100%;
   max-height: 26rem;
   height: auto;
-  border-radius: 0.75rem;
   background: var(--sea);
 }
 
@@ -1832,8 +1813,8 @@ html:has(#viewer[open]) {
   margin-top: 0.5rem;
   color: var(--quiet);
   font-family: var(--body);
-  font-size: 0.875rem;
-  line-height: 1.45;
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
 /* A short summary beside a link in the article */
@@ -1844,11 +1825,10 @@ html:has(#viewer[open]) {
   max-height: calc(100vh - 1rem);
   padding: 1rem 1.125rem 1.125rem;
   overflow-y: auto;
-  border-radius: 1.25rem;
+  outline: 1px solid var(--line);
   background: var(--field);
-  box-shadow: var(--float);
-  font-size: 0.9375rem;
-  line-height: 1.45;
+  font-size: 1.0625rem;
+  line-height: 1.4;
 }
 
 #preview img {
@@ -1856,7 +1836,6 @@ html:has(#viewer[open]) {
   width: 5.5rem;
   height: 5.5rem;
   margin: 0 0 0.5rem 0.875rem;
-  border-radius: 0.75rem;
   background: var(--sea);
   object-fit: cover;
 }
@@ -1931,7 +1910,6 @@ html:has(#viewer[open]) {
   aspect-ratio: 6 / 5;
   margin: 0.375rem 1rem 0.5rem 0;
   overflow: hidden;
-  border-radius: 0.75rem;
   background: var(--purple);
   color: #FFF;
 }
@@ -1964,7 +1942,7 @@ html:has(#viewer[open]) {
   color: var(--quiet);
 }
 
-/* The demonstrations. They keep their own light colors in dark mode. */
+/* The demonstrations: flat blocks that keep their own light colors in dark mode */
 .demo {
   position: relative;
   isolation: isolate;
@@ -1973,16 +1951,16 @@ html:has(#viewer[open]) {
   margin-top: 1rem;
   padding: 2.5rem 1.5rem;
   overflow: hidden;
-  border-radius: 1.75rem;
-  background: var(--lavender);
+  background: var(--sand);
   color: var(--charcoal);
 }
 
 .demos {
   display: grid;
+  grid-column: 1 / -1;
   grid-template-columns: 1fr 1fr;
-  gap: 3rem 1.5rem;
-  margin-top: 3rem;
+  gap: 4rem 2px;
+  margin-top: 4rem;
 }
 
 .demos article {
@@ -2000,8 +1978,8 @@ html:has(#viewer[open]) {
 }
 
 .demos article > p {
-  margin-top: 0.25rem;
-  font-size: 1.0625rem;
+  max-width: 32rem;
+  margin-top: 0.5rem;
 }
 
 .demo > * {
@@ -2013,6 +1991,7 @@ html:has(#viewer[open]) {
 
 .demo.tall {
   padding-bottom: 0;
+  background: var(--purple);
 }
 
 .demo > .search {
@@ -2020,6 +1999,12 @@ html:has(#viewer[open]) {
 }
 
 /* Answers that open one at a time */
+.questions {
+  grid-column: 1 / -1;
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--line);
+}
+
 .answers details {
   border-bottom: 1px solid var(--line);
 }
@@ -2031,8 +2016,9 @@ html:has(#viewer[open]) {
   gap: 1rem;
   padding: 1.125rem 0;
   font-family: var(--heading);
-  font-size: 1.375rem;
-  line-height: 1.35;
+  font-size: 1.625rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
   cursor: pointer;
   list-style: none;
 }
@@ -2331,7 +2317,6 @@ html:has(#viewer[open]) {
   color: #3E3E3E;
 }
 
-
 .story p {
   font-size: calc(18 * var(--pt));
   line-height: calc(28 * var(--pt));
@@ -2600,8 +2585,8 @@ html:has(#viewer[open]) {
 }
 
 .dims:has(.reader[data-scene="dark"]) {
-  background: #1C1926;
-  color: #ECEAF2;
+  background: #22263A;
+  color: var(--cream);
 }
 
 /* The categories */
@@ -2621,10 +2606,9 @@ html:has(#viewer[open]) {
 
 .chips span {
   padding: 0.3em 0.7em;
-  border: 1px solid #E3E0EE;
-  border-radius: 1rem;
-  background: #FFF;
-  color: #72727A;
+  border: 1px solid var(--cream);
+  background: var(--cream);
+  color: #625E5C;
   line-height: 1.4;
 }
 
@@ -2635,9 +2619,9 @@ html:has(#viewer[open]) {
 }
 
 [data-scene="browsing"] .yours {
-  border-color: #E3E0EE;
-  background: #FFF;
-  color: #72727A;
+  border-color: var(--cream);
+  background: var(--cream);
+  color: #625E5C;
   transition: background-color 0.4s, color 0.4s, border-color 0.4s;
 }
 
@@ -2769,7 +2753,7 @@ html:has(#viewer[open]) {
   height: 2.75rem;
   padding: 0.4375rem;
   border-radius: 50%;
-  background: #FFF;
+  background: var(--cream);
   color: var(--purple);
   stroke-width: 2;
 }
@@ -2783,7 +2767,7 @@ html:has(#viewer[open]) {
 }
 
 .stop em {
-  color: #72727A;
+  color: #625E5C;
   font-size: 0.875rem;
   font-style: normal;
   line-height: 1.4;
@@ -2856,9 +2840,7 @@ html:has(#viewer[open]) {
   position: relative; /* above any stamp still sliding away */
   display: grid;
   padding: 1.125rem 1rem;
-  border-radius: 0.75rem;
-  background: #FFF;
-  box-shadow: 0 0.25rem 1.25rem rgb(49 49 49 / 0.1);
+  background: var(--cream);
 }
 
 .captions > div {
@@ -2889,7 +2871,7 @@ html:has(#viewer[open]) {
 
 .captions em {
   margin-top: 0.375rem;
-  color: #72727A;
+  color: #625E5C;
   font-size: 0.9375rem;
   line-height: 1.4;
 }
@@ -2908,64 +2890,31 @@ html:has(#viewer[open]) {
 /* On a phone: the questions along the top, then the map, then the panel */
 @media (max-width: 900px) {
   :root {
-    --side: 0;
+    --bar: 6.25rem;
   }
 
   html {
-    scroll-padding-top: 4rem;
+    scroll-padding-top: var(--bar);
   }
 
   .side {
-    position: sticky;
-    inset: 0 0 auto;
-    display: grid;
     grid-template-columns: 1fr auto;
-    align-items: center;
-    width: auto;
-    padding: 0.5rem 1.25rem 0;
-    background: var(--paper);
+    align-content: center;
   }
 
   .side nav {
     grid-row: 2;
     grid-column: 1 / 3;
-    margin: 0;
   }
 
   .side ul {
-    display: flex;
-    gap: 1.5rem;
-  }
-
-  .side nav a {
-    min-height: 2.75rem;
-    font-size: 1.125rem;
-  }
-
-  .side nav [aria-current] {
-    box-shadow: inset 0 -2px var(--link);
-  }
-
-  .arrow {
-    display: none;
-  }
-
-  .tools-row {
-    gap: 0.5rem;
-  }
-
-  .tools-row button {
-    min-height: 2.75rem;
-    font-size: 1.125rem;
-  }
-
-  main {
-    margin: 0;
+    gap: 1.75rem;
   }
 
   #app {
     display: block;
     height: auto;
+    min-height: 0;
   }
 
   #trip-map {
@@ -2982,7 +2931,7 @@ html:has(#viewer[open]) {
 
   #closeups {
     position: static;
-    grid-template-rows: auto 14rem;
+    grid-template-rows: auto 18rem;
   }
 
   [data-map="route"] #closeups,
@@ -3003,14 +2952,11 @@ html:has(#viewer[open]) {
   .close-card {
     position: static;
     width: auto;
-    border-radius: 0;
-    box-shadow: none;
-    background: var(--panel);
   }
 
   /* Wide enough to read, so the next one peeks in from the side */
   .small-shots {
-    grid-template-columns: repeat(3, min(15.5rem, 72vw));
+    grid-template-columns: repeat(3, min(17rem, 74vw));
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
@@ -3026,7 +2972,7 @@ html:has(#viewer[open]) {
   }
 
   #panel {
-    padding: 1.75rem 1.25rem 2.5rem;
+    padding: 2.25rem var(--edge) 2.5rem;
     overflow: visible;
   }
 
@@ -3038,29 +2984,39 @@ html:has(#viewer[open]) {
     min-height: 18rem;
   }
 
+  .sign {
+    max-height: none;
+  }
+
   .answers {
-    padding: 0 1.25rem 5rem;
+    padding-bottom: 5rem;
   }
 
   .answers section {
-    padding-top: 4rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 5rem;
+  }
+}
+
+@media (max-width: 900px) {
+  h1 {
+    grid-row: auto;
+    margin-bottom: 2.5rem;
+  }
+
+  .beside {
+    margin-top: 1rem;
   }
 }
 
 @media (max-width: 700px) {
-  .columns,
   .demos {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .columns {
-    gap: 1rem;
+    gap: 3.5rem;
   }
 
   h1 {
-    margin-bottom: 2.5rem;
-    font-size: clamp(2.25rem, 11vw, 4rem);
-    line-height: 1.15;
+    font-size: clamp(2.25rem, 12vw, 4.5rem);
   }
 
   /* One phrase per line */
@@ -3074,16 +3030,5 @@ html:has(#viewer[open]) {
 
   .loop {
     margin-right: -0.302em;
-  }
-
-  .fly-buttons {
-    gap: 0.5rem;
-  }
-
-  .fly-buttons .button {
-    flex: 1 1 auto;
-    padding-inline: 0.5rem;
-    font-size: 1rem;
-    white-space: nowrap;
   }
 }
