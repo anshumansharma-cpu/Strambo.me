@@ -5,6 +5,7 @@
   --cream: #FBFAF4;
   --lavender: #EFEDF8;
   --text: #313131;
+  --reading: #48474F; /* long text, a step softer than its heading */
   --quiet: #6E6D75;
   --faint: #8C8A93;
   --paper: #FBFAF4;
@@ -30,6 +31,7 @@
 [data-theme="dark"] {
   --link: #B0A5FA;
   --text: #F5F5F7;
+  --reading: #D4D4D9;
   --quiet: #AEAEB5;
   --faint: #8E8E93;
   --paper: #111113;
@@ -1318,11 +1320,24 @@ h2 {
   margin-top: 1.25rem;
 }
 
-/* One place: a card with its photos and the text */
+/* One place, read from the top down: photos, name, what it is, the short read,
+   the longer one. Serif is only for names and headings, and the one color is
+   for links. */
 .place-bar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 1rem;
+  margin: -0.75rem 0 0.5rem;
+}
+
+.place-bar .back-row {
+  margin-block: 0;
+}
+
+.place-bar .note {
+  margin: 0;
+  text-align: right;
 }
 
 #panel #place-name,
@@ -1331,23 +1346,25 @@ h2 {
   line-height: 1.15;
 }
 
-.card {
-  margin-top: 0.75rem;
-  overflow: hidden;
-  border-radius: 1.5rem;
-  background: var(--field);
-}
-
 .card-words {
-  padding: 1.25rem 1.25rem 1.375rem;
+  padding-top: 1.5rem;
 }
 
-/* What the place is, second only to its name */
+#place-photos[hidden] + .card-words {
+  padding-top: 0.5rem;
+}
+
+#panel #place-name {
+  font-size: 2.125rem;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
 #place-about {
   margin-top: 0.5rem;
-  font-size: 1.4375rem;
-  font-weight: 600;
-  line-height: 1.3;
+  color: var(--quiet);
+  font-size: 1.375rem;
+  line-height: 1.35;
   text-wrap: pretty;
 }
 
@@ -1361,6 +1378,8 @@ h2 {
   display: grid;
   grid-template: 1fr 1fr / 2fr 1fr;
   gap: 3px;
+  overflow: hidden;
+  border-radius: 1.25rem;
   aspect-ratio: 4 / 3;
 }
 
@@ -1639,31 +1658,45 @@ html:has(#viewer[open]) {
 
 #place-text {
   display: flow-root;
-  margin-top: 1.125rem;
-  font-family: var(--heading);
-  font-size: 1.1875rem;
-  line-height: 1.5;
+  margin-top: 1.5rem;
+  color: var(--reading);
+  font-size: 1.125rem;
+  line-height: 1.6;
 }
 
-#summed {
-  margin-top: 0.75rem;
+#panel #summed,
+#panel #source,
+#panel .credit {
+  font-size: 0.8125rem;
 }
 
-/* How the longer read begins, fading out above the button */
-#longer {
-  margin-top: 1.125rem;
-  padding-top: 0.625rem;
+/* The longer read: how it begins, fading out above the button, then all of it */
+#longer,
+#place-article {
+  margin-top: 1.75rem;
+  padding-top: 1.75rem;
   border-top: 1px solid var(--line);
 }
 
+#panel #longer h3,
+#panel #place-article > h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
 #longer-text {
-  max-height: 7.75rem;
-  margin-top: 0.375rem;
+  max-height: 6.8rem;
+  margin-top: 0.5rem;
   overflow: hidden;
-  color: var(--quiet);
-  font-family: var(--heading);
+  color: var(--reading);
   font-size: 1.0625rem;
-  line-height: 1.5;
+  line-height: 1.6;
+}
+
+#place-article > .article {
+  margin-top: 0.5rem;
 }
 
 #longer-text.cut {
@@ -1702,9 +1735,9 @@ html:has(#viewer[open]) {
 /* The whole article, from Wikipedia */
 .article {
   margin-top: 1.5rem;
-  font-family: var(--heading);
-  font-size: 1.1875rem;
-  line-height: 1.55;
+  color: var(--reading);
+  font-size: 1.0625rem;
+  line-height: 1.6;
   overflow-wrap: break-word;
 }
 
@@ -1718,6 +1751,7 @@ html:has(#viewer[open]) {
 }
 
 .article h3 {
+  color: var(--text);
   margin: 1.25em 0 0.4em;
   font-size: 1.25rem;
   line-height: 1.3;
@@ -1884,6 +1918,7 @@ html:has(#viewer[open]) {
 
 .turn button {
   min-height: 2.75rem;
+  color: var(--quiet);
 }
 
 /* The demonstrations. They keep their own light colors in dark mode. */

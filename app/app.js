@@ -541,7 +541,7 @@ $('keep-reading').addEventListener('click', async () => {
   try {
     const page = await article(place.title)
     if (shown !== place) return
-    $('place-article').replaceChildren(...articleView(page, { onTopic: (title) => openTopic(title, 1) }))
+    $('place-article').replaceChildren(make('h3', { textContent: 'From the Wikipedia article' }), ...articleView(page, { onTopic: (title) => openTopic(title, 1) }))
     $('longer').hidden = $('keep-reading').hidden = $('source').hidden = true // the article ends with its own credit
     $('place-article').hidden = false
   } catch {

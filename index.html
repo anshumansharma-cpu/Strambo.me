@@ -150,18 +150,18 @@
         <div data-view="place" hidden>
           <div class="place-bar">
             <button type="button" class="back-row" id="place-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg><span id="place-back-text">All places</span></button>
+            <p id="place-where" class="note"></p>
           </div>
-          <article class="card">
+          <article>
             <div id="place-photos" hidden></div>
             <div class="card-words">
               <h2 id="place-name" tabindex="-1"></h2>
               <p id="place-about"></p>
-              <p id="place-where" class="note"></p>
               <div id="place-short">
                 <div id="place-text" aria-live="polite"></div>
                 <p id="summed" class="note" hidden>Summarized with AI</p>
                 <div id="longer" hidden>
-                  <p class="note">From the Wikipedia article</p>
+                  <h3>From the Wikipedia article</h3>
                   <p id="longer-text"></p>
                 </div>
                 <button type="button" class="button second" id="keep-reading">Keep reading</button>
