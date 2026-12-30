@@ -43,6 +43,7 @@ SUBJECTS = {
     'bridges': '12280 12323 44377 474 18870689 12284 105731',
     'railways': '728937 22667 55488 55678',
     'science': '62832 184356 194188 1254933',
+    'historic': '1081138 945507 2096204 18691599 245016 40357 64578911 152081',
     'monuments': '4989906 5003624 179700 860861',
     'museums': '33506 24354 153562',
     'caves': '35509 736917 8514 107679 631305',
@@ -66,6 +67,8 @@ NOT_SPOTS = {'Q' + q for q in '''4830453 891723 6881511 43229 476028 163740 4697
 AREAS = '56061 6256 5107 165 9430 82794 1620908 3024240'  # whole countries, provinces, districts and oceans
 WORLD_HERITAGE = 'Q9259'
 METRO = 'Q928830'  # many are listed, but all are underground
+# What the name gives away when Wikidata files it as something else, such as a state park
+HISTORIC = re.compile(r'\b(Historic(al)? (Site|Park|Landmark)|Massacre|Indian (Industrial|Boarding|Residential) School|Internment Camp)\b', re.I)
 SHOWS = re.compile(r'\b(Contest|Championships?|Olympics|Games|Awards?|Cup|Grand Prix|season|election)\b')
 
 
@@ -117,6 +120,8 @@ def main(folder):
     for qid, (lon, lat, links, title, classes, heritage) in pulled.items():
         above = {root for c in classes for root in family.get(c, ())}
         about = [i for i, roots in kinds if roots & above]
+        if HISTORIC.search(title) and names.index('historic') not in about:
+            about.insert(0, names.index('historic'))
         fact = facts[qid][7] if qid in facts else 0
         telling = [names[i] for i in about if names[i] not in ('railways', 'buildings')]
         if re.match(r'(Lists?|Geography|Geology|History|Demographics|Economy|Climate|Composition|Solar eclipse) of ', title) or SHOWS.search(title) or re.match(r'\d{4} ', title):

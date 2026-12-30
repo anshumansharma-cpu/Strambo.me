@@ -19,6 +19,7 @@ export const SUBJECTS = {
   bridges: { label: 'Bridges and dams', kind: 'Bridge or dam', stamp: 'irongates' },
   railways: { label: 'Railways', kind: 'Railway', stamp: 'irongates' },
   science: { label: 'Science and space', kind: 'Science', stamp: 'montblanc' },
+  historic: { label: 'Forts, camps and prisons', kind: 'Historic site', stamp: 'troy' },
   monuments: { label: 'Monuments', kind: 'Monument', stamp: 'troy' },
   museums: { label: 'Museums and theaters', kind: 'Museum or theater', stamp: 'milan' },
   mountains: { label: 'Mountains', kind: 'Mountain', stamp: 'montblanc' },

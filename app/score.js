@@ -1,11 +1,17 @@
 // Picks the places for one flight out of the thousands near its route. Nothing here says that one place is better than
 // another, because that differs from person to person. What you love comes first, and the rest is a fair mix: spread
-// along the route, a new subject each time, and tiny places as often as famous ones.
+// along the route, a new subject each time, and tiny places as often as famous ones. What does count is the story: a
+// town gives way to the fort, the school or the mine beside it that something happened in.
 import { haversineKm } from './geo.js'
 
 const KNOWN = 20 // a place with articles in this many languages is well known
 const TURNS = ['fact', 'little', 'fact', 'known'] // who goes first in each stretch
 const APART_KM = 8 // two picks are never closer than this
+const STORY = 5 // kilobytes of article from which there is a story to tell
+const BESIDE_KM = 15 // a town gives way to a place with a story this close
+const SETTLEMENTS = new Set(['villages', 'towns'])
+const SCENERY = new Set(['mountains', 'lakes', 'islands', 'rivers', 'parks', 'other']) // something to look at, but no story of a town
+const ALWAYS = new Set(['Q5472191']) // asked for by name, so shown on every route that passes them: Fort Totten State Historic Site
 const EDGE_KM = 40 // the first and last part of a flight is a climb over the city you already know
 const EDGE_MOST = 3
 
@@ -50,6 +56,17 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     known: (place) => place.sitelinks >= KNOWN,
   }
 
+  const isSettlement = (place) => !place.fact && SETTLEMENTS.has(subjectOf(place))
+  const named = (place, town) => norm(place.name).startsWith(norm(town.name))
+  /** The place beside a town that has more of a story than the town, or the town itself */
+  function story(town, chosen) {
+    if (!isSettlement(town)) return town
+    const beside = spare.filter((place) => !isSettlement(place) && (place.fact || place.kilobytes >= STORY)
+      && (named(place, town) || (!chosen && !SCENERY.has(subjectOf(place))))
+      && haversineKm(place.coord, town.coord) <= BESIDE_KM && free(place))
+    return beside.sort((a, b) => named(b, town) - named(a, town) || Boolean(b.fact) - Boolean(a.fact) || b.kilobytes - a.kilobytes)[0] ?? town
+  }
+
   /** Takes one of these places, or none when all are taken */
   function take(places) {
     let left = places.filter(free)
@@ -57,6 +74,7 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     const only = (test) => { const some = left.filter(test); if (some.length) left = some }
     only((place) => place.liked)
     only(fits[TURNS[turn++ % TURNS.length]])
+    only((place) => place.fact || place.kilobytes >= STORY)
     const least = Math.min(...left.map((place) => used.get(subjectOf(place)) ?? 0))
     only((place) => (used.get(subjectOf(place)) ?? 0) === least)
     // Subjects take turns, so that a hundred villages do not outvote one lighthouse
@@ -65,11 +83,19 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     // Of the same subject, the half with the most to read
     const middle = left.map((place) => place.kilobytes).sort((a, b) => a - b)[left.length >> 1]
     only((place) => place.kilobytes >= middle)
-    const pick = left.sort((a, b) => chance.get(a) - chance.get(b))[0]
+    const drawn = left.sort((a, b) => chance.get(a) - chance.get(b))[0]
+    const pick = story(drawn, drawn.liked) // someone who loves villages gets the village, unless the story has its name
     picks.push(pick)
     titles.add(pick.title)
     used.set(subjectOf(pick), (used.get(subjectOf(pick)) ?? 0) + 1)
     return true
+  }
+
+  for (const place of near) {
+    if (!ALWAYS.has(place.qid) || !free(place) || picks.length >= limit) continue
+    picks.push(place)
+    titles.add(place.title)
+    used.set(subjectOf(place), (used.get(subjectOf(place)) ?? 0) + 1)
   }
 
   // One place for every stretch of the same length, and again as long as there is room
