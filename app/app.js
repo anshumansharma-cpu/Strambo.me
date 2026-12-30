@@ -19,7 +19,7 @@ import { LIKES } from './likes.js'
 import { readWish } from './wish.js'
 
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
-const PICKS = 10 // raise this when the way the places are picked changes, so that kept flights get new ones
+const PICKS = 11 // raise this when the way the places are picked changes, so that kept flights get new ones
 
 const $ = (id) => document.getElementById(id)
 const store = {
