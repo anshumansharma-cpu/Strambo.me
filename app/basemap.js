@@ -72,15 +72,11 @@ const SKY = {
 // The photos through several kilometres of air
 const LENS = { 'raster-saturation': -0.08, 'raster-contrast': 0.06, 'raster-brightness-min': 0.03 }
 
-/** How far the map leans back at a zoom: straight down on the globe, and close by far enough to see how high the route runs */
-export const leanAt = (zoom) => (ground.view === 'window' ? CLOSEUPS.seat : CLOSEUPS.lean) * Math.min(1, Math.max(0, (zoom - 5) / 4)) * (zoom > 15 ? 0.7 : 1)
+/** How far the map leans back at a zoom: straight down on the globe, towards the horizon close by */
+export const leanAt = (zoom) => (ground.view !== 'window' ? 0 : CLOSEUPS.seat * Math.min(1, Math.max(0, (zoom - 5) / 4)) * (zoom > 15 ? 0.7 : 1))
 
-/** The paint of the route in the air, for airLayer() */
-export const airLook = () => {
-  const photo = ['window', 'satellite'].includes(ground.view)
-  const night = !photo && ground.view === 'simple' && dark()
-  return { flown: photo ? '#7A68EE' : night ? ROUTE.dark : ROUTE.light, ahead: photo ? '#C9C0FF' : night ? '#7F78B8' : '#A99EEA', rim: photo }
-}
+/** Metres in a pixel at the middle of a map */
+export const metresAt = (map, zoom = map.getZoom()) => (40075016.7 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / (512 * 2 ** zoom)
 
 /** One of the views, over OpenStreetMap data or satellite photos. `kind` is 'small', 'big' or 'trip'. */
 export function style(kind, view = kind === 'small' && ground.view !== 'window' ? 'simple' : ground.view) {
@@ -92,6 +88,7 @@ export function style(kind, view = kind === 'small' && ground.view !== 'window' 
   const grow = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops]
   const name = ['coalesce', ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']]
   const is = (...classes) => ['match', ['get', 'class'], classes, true, false]
+  const wide = kind === 'big' ? 4 : 3
   const written = { visibility: ground.names ? 'visible' : 'none' }
   const ink = { 'text-color': color.name, 'text-halo-color': color.halo, 'text-halo-width': 1.4 }
   const main = is('motorway', 'trunk', 'primary', 'secondary')
@@ -132,15 +129,19 @@ export function style(kind, view = kind === 'small' && ground.view !== 'window' 
         : {}),
       ...((real || !photo) && { hills: HEIGHTS }),
       ...(real && large && { relief: HEIGHTS }), // the mountains themselves need a source of their own
-      ...Object.fromEntries(['shadow', 'ends'].map((id) => [id, { type: 'geojson', data: lines([]) }])),
+      ...Object.fromEntries(['route', 'ends'].map((id) => [id, { type: 'geojson', data: lines([]) }])),
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': color.land } },
       ...(photo ? [{ id: 'photos', type: 'raster', source: 'photos', paint: { 'raster-fade-duration': 200, ...(real && LENS) } }] : drawn),
       // The sun stands in the south-east, as in the photos north of the equator
       ...(real ? [{ id: 'sun', type: 'hillshade', source: 'hills', paint: { 'hillshade-illumination-direction': 150, 'hillshade-illumination-anchor': 'map', 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 5, 0.12, 9, 0.28, 13, 0.2, 15, 0], 'hillshade-shadow-color': '#0B1830', 'hillshade-highlight-color': '#FFF3DC', 'hillshade-accent-color': '#0B1830' } }] : []),
+      ...(large ? [{ id: 'borders', type: 'line', ...from('boundary'), ...(real && { maxzoom: 7 }), filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': color.border, 'line-width': grow(2, 0.6, 10, 1.6) } }] : []),
+      // The route lies on the ground, always as a solid line. On photos it needs a white edge to stand out.
+      // It comes before all names: 3D mountains draw much slower when lines and names take turns.
+      ...(photo ? [{ id: 'route-edge', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': wide + 2.5 } }] : []),
+      { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': photo ? '#7A68EE' : color === DARK ? ROUTE.dark : ROUTE.light, 'line-width': wide } },
       ...(large ? [
-        { id: 'borders', type: 'line', ...from('boundary'), ...(real && { maxzoom: 7 }), filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]], paint: { 'line-color': color.border, 'line-width': grow(2, 0.6, 10, 1.6) } },
         ...(real ? [] : [{ id: 'street-names', type: 'symbol', ...from('transportation_name'), minzoom: 13, layout: { ...written, 'symbol-placement': 'line', 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': grow(13, 10, 18, 14) }, paint: ink }]),
         ...(view === 'simple' || real ? [] : [{ id: 'spots', type: 'symbol', ...from('poi'), minzoom: 15, filter: ['<=', ['get', 'rank'], 25], layout: { ...written, 'text-field': name, 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-max-width': 8, 'text-padding': 6, 'symbol-sort-key': ['get', 'rank'] }, paint: ink }]),
         {
@@ -150,8 +151,6 @@ export function style(kind, view = kind === 'small' && ground.view !== 'window' 
           paint: ink,
         },
       ] : []),
-      // The route itself runs through the air (air.js). On the ground lies only its shadow.
-      { id: 'shadow', type: 'line', source: 'shadow', ...(real && kind !== 'trip' && { maxzoom: 8 }), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#000000', 'line-opacity': photo ? 0.32 : 0.16, 'line-width': 4, 'line-blur': 2 } },
       ...(kind === 'trip' ? [
         { id: 'end-dots', type: 'circle', source: 'ends', paint: { 'circle-radius': 5, 'circle-color': '#6B5BD6', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.5 } },
         { id: 'ends', type: 'symbol', source: 'ends', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.9, 'text-padding': 10, 'text-allow-overlap': true }, paint: { ...ink, 'text-color': photo ? '#FFFFFF' : color === DARK ? '#ECEAF2' : '#313131', 'text-halo-width': 2 } },

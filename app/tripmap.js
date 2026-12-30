@@ -1,8 +1,7 @@
 // The map of your flight: a globe that you can zoom into as far as the streets.
 // Without a connection, the drawing in map.js takes its place.
-import { loadLibrary, style, line, ground, credits, manners, leanAt, airLook } from './basemap.js'
+import { loadLibrary, style, line, ground, credits, manners, leanAt } from './basemap.js'
 import { tripLine, cumulativeKm, pointAtKm, haversineKm } from './geo.js'
-import { airLayer, REAL } from './air.js'
 
 const NEAR_KM = 40 // how much of the land around a place fits across the map
 const NAMES_FROM = 8.5 // the zoom from which every place shows its name
@@ -106,16 +105,11 @@ export class TripMap {
     for (const { marker } of this.pins) marker.setOpacity('1', hidden)
   }
 
-  // The route in the air, its shadow, and the cities at its ends
+  // The route, and the cities at its ends
   #draw() {
     const { map, trip } = this
-    if (!map.getSource('shadow')) return
-    if (!map.getLayer('air')) {
-      this.air = airLayer('air', { look: airLook, lift: () => REAL })
-      map.addLayer(this.air)
-    }
-    this.air.route(this.line)
-    map.getSource('shadow').setData(line(this.line))
+    if (!map.getSource('route')) return
+    map.getSource('route').setData(line(this.line))
     const ends = [[trip.from, this.line[0]], ...(trip.stop ? [[trip.stop.airport, trip.stop.airport.coord]] : []), [trip.to, this.line.at(-1)]]
     map.getSource('ends').setData({ type: 'FeatureCollection', features: ends.map(([airport, coordinates]) => ({ type: 'Feature', properties: { name: airport.city }, geometry: { type: 'Point', coordinates } })) })
   }
