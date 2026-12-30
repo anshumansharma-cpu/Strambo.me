@@ -811,32 +811,53 @@ h2 {
   line-height: 1.4;
 }
 
-.over-map {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+.close-pin {
+  display: grid;
+  justify-items: center;
+  width: 3rem;
+  height: 3rem;
+  color: #FFF;
 }
 
-/* On the head of a pin that air.js draws. --drop is how far below it the pin touches the ground. */
-.over-map > * {
-  position: absolute;
-  top: 0;
-  left: 0;
+.close-pin.small {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+.close-pin svg {
+  scale: var(--smaller, 1);
+  width: 3rem;
+  height: 3rem;
+  padding: 0.375rem;
+  border: 3px solid #FFF;
+  border-radius: 50%;
+  background: var(--purple);
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.3);
+}
+
+.close-pin.small svg {
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0.25rem;
 }
 
 .close-pin span {
-  position: absolute;
-  top: var(--drop, 1rem);
-  left: 0.875rem;
-  translate: 0 -75%;
   width: max-content;
   color: var(--text);
   font-family: var(--heading);
   font-size: 1.25rem;
   line-height: 1.4;
   text-shadow: 0 0 3px var(--land), 0 0 3px var(--land), 0 0 6px var(--land), 0 0 6px var(--land);
+}
+
+.close-pin span {
+  position: absolute;
+  top: 100%;
+}
+
+.close-pin.above span {
+  top: auto;
+  bottom: 100%;
 }
 
 .map-credit {
@@ -1112,18 +1133,33 @@ h2 {
 }
 
 .trip-pin {
-  width: max(1.75rem, var(--head, 0px));
-  height: max(1.75rem, var(--head, 0px));
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
   padding: 0;
+  color: #FFF;
+}
+
+.trip-pin svg {
+  width: 100%;
+  height: 100%;
+  padding: 0.125rem;
+  border: 1.5px solid #FFF;
   border-radius: 50%;
-  pointer-events: auto;
+  background: var(--purple);
+  box-shadow: 0 0.0625rem 0.1875rem rgb(0 0 0 / 0.35);
+  stroke-width: 3;
+}
+
+.near .trip-pin:not(.active) {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 .trip-pin span {
   position: absolute;
-  top: calc(50% + var(--drop, 1rem) + 0.125rem);
-  left: 50%;
-  translate: -50% 0;
+  top: 100%;
   width: max-content;
   max-width: 12rem;
   color: var(--text);
@@ -1133,18 +1169,25 @@ h2 {
   pointer-events: none;
 }
 
-.near .trip-pin:not(.bead) span,
+.near .trip-pin span,
 .trip-pin:is(:hover, :focus-visible, .active) span {
   opacity: 1;
 }
 
-.trip-pin.bead {
-  width: 1rem;
-  height: 1rem;
+.trip-pin:is(:hover, :focus-visible) {
+  z-index: 2;
 }
 
-.trip-pin:is(:hover, :focus-visible, .active) {
-  z-index: 300 !important;
+.trip-pin.active {
+  z-index: 3;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.trip-pin.active svg {
+  padding: 0.375rem;
+  border: 3px solid #FFF;
+  stroke-width: 2;
 }
 
 #map .land {

@@ -72,18 +72,14 @@ const SKY = {
 // The photos through several kilometres of air
 const LENS = { 'raster-saturation': -0.08, 'raster-contrast': 0.06, 'raster-brightness-min': 0.03 }
 
-/** How far the map leans back at a zoom, so that the route stands in the air and the pins stand up: more towards the horizon close by */
-export const leanAt = (zoom) => {
-  const { seat } = CLOSEUPS
-  const whole = CLOSEUPS.whole * (0.55 + 0.45 * Math.min(1, Math.max(0, (zoom - 1.5) / 3))) // less on the globe, or the far side of the route sinks behind its edge
-  return ground.view !== 'window' ? whole : (whole + (seat - whole) * Math.min(1, Math.max(0, (zoom - 5) / 4))) * (zoom > 15 ? 0.7 : 1)
-}
+/** How far the map leans back at a zoom: straight down on the globe, and close by far enough to see how high the route runs */
+export const leanAt = (zoom) => (ground.view === 'window' ? CLOSEUPS.seat : CLOSEUPS.lean) * Math.min(1, Math.max(0, (zoom - 5) / 4)) * (zoom > 15 ? 0.7 : 1)
 
-/** The paint of the route in the air and the pins, for airLayer() */
+/** The paint of the route in the air, for airLayer() */
 export const airLook = () => {
   const photo = ['window', 'satellite'].includes(ground.view)
   const night = !photo && ground.view === 'simple' && dark()
-  return { flown: photo ? '#7A68EE' : night ? ROUTE.dark : ROUTE.light, ahead: photo ? '#C9C0FF' : night ? '#7F78B8' : '#A99EEA', body: '#6B5BD6', rim: photo }
+  return { flown: photo ? '#7A68EE' : night ? ROUTE.dark : ROUTE.light, ahead: photo ? '#C9C0FF' : night ? '#7F78B8' : '#A99EEA', rim: photo }
 }
 
 /** One of the views, over OpenStreetMap data or satellite photos. `kind` is 'small', 'big' or 'trip'. */

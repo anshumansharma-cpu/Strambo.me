@@ -2,11 +2,10 @@
 // Without a connection, the drawing in map.js takes its place.
 import { loadLibrary, style, line, ground, credits, manners, leanAt, airLook } from './basemap.js'
 import { tripLine, cumulativeKm, pointAtKm, haversineKm } from './geo.js'
-import { airLayer, liftOf } from './air.js'
+import { airLayer, REAL } from './air.js'
 
 const NEAR_KM = 40 // how much of the land around a place fits across the map
 const NAMES_FROM = 8.5 // the zoom from which every place shows its name
-const PINS = { far: 40, near: 62, active: 92 } // pixels: how tall the pins stand
 const PATIENCE = 6 // this many failed tiles in a row, and the drawing comes back
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -60,7 +59,6 @@ export class TripMap {
       container: this.container, style: style('trip'), center: this.trip.from.coord, zoom: 2, minZoom: 0, ...manners,
       cooperativeGestures: !mouse, // on a phone one finger scrolls the page, two move the map
       maxPitch: 80,
-      canvasContextAttributes: { antialias: true }, // smooth edges on the pins
     })
     map.touchZoomRotate.disableRotation()
     credits(this.container)
@@ -75,39 +73,37 @@ export class TripMap {
     map.on('zoom', () => {
       this.container.classList.toggle('low', map.getZoom() > 5.5)
       this.container.classList.toggle('near', map.getZoom() > NAMES_FROM)
-      this.#sizes()
+      this.#cover()
     })
 
-    // The names and the buttons on the pins. The air layer keeps them in their place.
-    this.over = Object.assign(document.createElement('div'), { className: 'over-map' })
-    map.getCanvasContainer().append(this.over)
   }
 
   #pins() {
-    for (const { element } of this.pins) element.remove()
+    for (const { marker } of this.pins) marker.remove()
     this.pins = this.trip.places.map((place) => {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'trip-pin'
-      button.append(Object.assign(document.createElement('span'), { textContent: place.name }))
+      button.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><use href="data/doodles.svg#${place.stamp}"/></svg><span></span>`
+      button.querySelector('span').textContent = place.name
       button.addEventListener('click', (event) => {
         event.stopPropagation()
         this.onPlace(place)
       })
+      const marker = new this.maplibre.Marker({ element: button, opacityWhenCovered: '0' }).setLngLat(place.coord).addTo(this.map)
       button.setAttribute('aria-label', place.name)
-      button.style.visibility = 'hidden'
-      this.over.append(button)
-      return { place, coord: place.coord, stamp: place.stamp, element: button }
+      return { place, marker, button }
     })
-    this.#sizes()
+    this.covered = null
+    this.#cover()
   }
 
-  #sizes() {
-    const usual = this.map.getZoom() > NAMES_FROM ? PINS.near : PINS.far
-    for (const pin of this.pins) {
-      pin.front = pin.place.id === this.active?.id ? 1 : 0
-      pin.size = pin.front ? PINS.active : usual
-    }
+  // Seen from far away, a stamp on the other side of the globe is hidden. Close by, a hill in front never hides one.
+  #cover() {
+    const hidden = this.map.getZoom() < 6 ? '0' : '1'
+    if (this.covered === hidden) return
+    this.covered = hidden
+    for (const { marker } of this.pins) marker.setOpacity('1', hidden)
   }
 
   // The route in the air, its shadow, and the cities at its ends
@@ -115,17 +111,16 @@ export class TripMap {
     const { map, trip } = this
     if (!map.getSource('shadow')) return
     if (!map.getLayer('air')) {
-      this.air = airLayer('air', { look: airLook, lift: () => liftOf(map) })
+      this.air = airLayer('air', { look: airLook, lift: () => REAL })
       map.addLayer(this.air)
     }
     this.air.route(this.line)
-    this.air.pins(this.pins)
     map.getSource('shadow').setData(line(this.line))
     const ends = [[trip.from, this.line[0]], ...(trip.stop ? [[trip.stop.airport, trip.stop.airport.coord]] : []), [trip.to, this.line.at(-1)]]
     map.getSource('ends').setData({ type: 'FeatureCollection', features: ends.map(([airport, coordinates]) => ({ type: 'Feature', properties: { name: airport.city }, geometry: { type: 'Point', coordinates } })) })
   }
 
-  /** All of the route, seen from above its middle and a little to the south */
+  /** All of the route, seen from above its middle */
   #frame(slowly) {
     const { map, line: points, cum } = this
     const { clientWidth: width, clientHeight: height } = this.container
@@ -144,7 +139,7 @@ export class TripMap {
       map.jumpTo({ center, zoom, padding, pitch: leanAt(zoom), bearing: 0 })
       return samples.every((point) => {
         const { x, y } = map.project(point)
-        return x > edge && x < width - edge - right && y > edge + width * 0.1 && /* room for the line above it */ y < height - edge - padding.bottom && (round || inFront(point, x, y))
+        return x > edge && x < width - edge - right && y > edge && y < height - edge - padding.bottom && (round || inFront(point, x, y))
       })
     }
     const search = (round) => {
@@ -169,12 +164,10 @@ export class TripMap {
     this.active = place
     for (const pin of this.pins) {
       const on = pin.place.id === place?.id
-      if (on) Object.assign(pin, { coord: place.coord, spot: null }) // its finer position may have come in meanwhile
-      pin.element.classList.toggle('active', on)
+      if (on) pin.marker.setLngLat(place.coord)
+      pin.button.classList.toggle('active', on)
     }
     if (!this.map || !this.trip) return
-    this.#sizes()
-    this.map.triggerRepaint()
     if (!place) return this.#frame(true)
     this.whole = false
     const km = Math.max(NEAR_KM, (place.off ?? 0) * 2.6)

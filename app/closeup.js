@@ -3,7 +3,7 @@ import { cumulativeKm, locateOnLine, pointAtKm, bearingDeg } from './geo.js'
 import { CLOSEUPS } from './settings.js'
 import { planeLayer, planeSize } from './plane.js'
 import { loadLibrary, style, line, ground, credits, manners, airLook } from './basemap.js'
-import { airLayer, liftOf, climbed } from './air.js'
+import { airLayer, metresAt, climbed } from './air.js'
 
 const CLIMB_KM = 60 // these maps show the plane at its full height soon after take-off
 const SMALLER = 0.4 // how much the stamp of the place shrinks on a map that is zoomed out
@@ -35,7 +35,12 @@ export class Closeup {
     await fonts()
     if (this.shot !== shot) return
     this.#frame()
-    this.name.textContent = this.size === 'big' ? shot.place.name : ''
+    this.pin.setLngLat(shot.place.coord)
+    this.pin.getElement().querySelector('use').setAttribute('href', `data/doodles.svg#${shot.place.stamp}`)
+    this.pin.getElement().querySelector('span').textContent = this.size === 'big' ? shot.place.name : ''
+    // The name goes on the side away from the plane
+    this.pin.getElement().classList.toggle('above', shot.place.over[1] <= shot.place.coord[1])
+    this.pin.addTo(this.map)
     this.route(shot.line)
   }
 
@@ -51,17 +56,15 @@ export class Closeup {
     this.ready = new Promise((resolve) => this.map.once('style.load', resolve))
     this.map.once('idle', () => this.container.classList.add('ready'))
 
-    const over = Object.assign(document.createElement('div'), { className: 'over-map' })
-    this.label = Object.assign(document.createElement('div'), { className: 'close-pin' })
-    this.name = document.createElement('span')
-    this.label.append(this.name)
-    over.append(this.label)
-    this.map.getCanvasContainer().append(over)
+    const pin = document.createElement('div')
+    pin.className = `close-pin ${this.size}`
+    pin.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><use/></svg><span></span>'
+    this.pin = new maplibre.Marker({ element: pin, anchor: 'center' }).setLngLat([0, 0])
     this.maplibre = maplibre
     this.map.on('dragstart', () => { this.moved = true })
     this.map.on('zoom', () => {
       this.container.classList.toggle('low', this.map.getZoom() > 5.5)
-      if (this.pin) this.pin.size = this.pin.now = this.#pinSize()
+      pin.style.setProperty('--smaller', 1 - this.#size().icon * SMALLER)
       if (this.landed) this.redraw?.()
     })
   }
@@ -98,16 +101,12 @@ export class Closeup {
     return { pixels, icon }
   }
 
-  #pinSize() {
-    return (this.size === 'big' ? 88 : 58) * (1 - this.#size().icon * SMALLER)
-  }
-
-  // The plane and its route fly at the same height: over the place as high as looks right here, further out higher still
+  // The plane and its route fly at the same height: what looks right here, and the same number of metres when you zoom out
   #lift() {
-    const { pixels, icon } = this.#size()
-    const { metres, climb } = liftOf(this.map, pixels * (ground.view === 'window' ? 0.5 : 0.22) * (1 - Math.min(1, icon * 1.6)), 0, CLIMB_KM)
+    const pixels = this.container.clientWidth * CLOSEUPS[this.size].plane * (ground.view === 'window' ? 0.5 : 0.22)
+    const metres = pixels * metresAt(this.map, Math.max(this.map.getZoom(), this.home))
     const base = this.map.getTerrain() ? this.map.queryTerrainElevation(this.shot.place.coord) ?? 0 : 0
-    return { metres, climb, base }
+    return { metres, climb: CLIMB_KM, base }
   }
 
   // The airliner of this flight: the aircraft that really flew when the service knows it
@@ -125,15 +124,13 @@ export class Closeup {
     this.map.addLayer(this.plane)
   }
 
-  // The route in the air, its shadow and the pin on the place
+  // The route in the air and its shadow
   #rise() {
-    const { place, line: points } = this.shot
+    const { line: points } = this.shot
     if (!this.map.getLayer('air')) {
       this.air = airLayer('air', { look: airLook, lift: () => this.#lift(), width: this.size === 'big' ? 5 : 4 })
       this.map.addLayer(this.air, this.map.getLayer('plane') ? 'plane' : undefined)
     }
-    this.pin = { coord: place.coord, stamp: place.stamp, size: this.#pinSize(), element: this.label }
-    this.air.pins([this.pin])
     this.air.route(points)
     this.map.getSource('shadow')?.setData(line(points ?? []))
   }
