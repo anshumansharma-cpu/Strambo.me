@@ -6,7 +6,7 @@ import { wikiOf, beside, articleLink } from './wiki.js'
 export { articleLink }
 
 const KEEP = 'strambo-stories' // articles for your own flight, to read without wifi
-const FORM = '1' // raise when the blocks change, so that kept ones are fetched again
+const FORM = '2' // raise when the blocks change, so that kept ones are fetched again
 
 // Lists of sources and links, which are no use for reading
 const SKIP = /^(references?|notes?|footnotes|citations?|sources?|bibliography|works cited|further reading|external links|see also|general references|notes and references|references and notes|gallery|explanatory notes|literature)$/i
@@ -88,7 +88,11 @@ function pictureOf(image) {
   if (!image) return null
   const [width, height, full] = ['width', 'height', 'data-file-width'].map((name) => Number(image.getAttribute(name)))
   const src = new URL(image.getAttribute('src'), 'https://en.wikipedia.org').href
-  return { src: full > 960 ? src.replace(/\/\d+px-/, '/960px-') : src, width: Math.min(full || width, 960), height: Math.round((height / width) * Math.min(full || width, 960)) }
+  // Up to 960 wide the photo itself is sharper than the small one in the page
+  const itself = full && full <= 960 && /\/thumb\/.*\.jpe?g$/i.test(src)
+  const sharp = itself ? src.replace('/thumb/', '/').replace(/\/[^/]+$/, '') : full > 960 ? src.replace(/\/\d+px-/, '/960px-') : src
+  const shown = Math.min(full || width, 960)
+  return { src: sharp, width: shown, height: Math.round((height / width) * shown) }
 }
 
 export function blocksOf(page) {

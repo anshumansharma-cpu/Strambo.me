@@ -11,20 +11,66 @@ const failed = new Set() // addresses that did not load, so the card can go on w
 /** Every photo we know of for a place, with the main one first: { src, small, caption } */
 export const photosOf = (place) => place.photos ?? (place.photo ? [{ src: place.photo, small: place.photo, caption: '' }] : [])
 
-/** The addresses that the card itself shows, to keep for reading without wifi */
-export const cardPhotos = (place) => photosOf(place).slice(0, 3).map((photo) => photo.small)
+/* Wikipedia lists its photos in the size of its own page, often 250 or 500 pixels wide, which is blurred in a
+   larger spot here. So ask for the width the spot needs, out of the sizes Wikimedia makes. */
+const WIDTHS = [330, 500, 960, 1280, 1920]
+const WIDTH = /\/\d+px-/
+const isThumb = (src) => src.includes('/thumb/') && WIDTH.test(src)
+const original = (src) => src.replace('/thumb/', '/').replace(/\/[^/]+$/, '')
+
+/** The width in the file that looks sharp in a spot of this size. A photo that fills a spot is often wider than it. */
+export function widthFor(across, high, density = devicePixelRatio) {
+  const need = Math.max(across, high * 1.5) * Math.min(density || 1, 2) * 0.85
+  return WIDTHS.find((width) => width >= need) ?? WIDTHS.at(-1)
+}
+const at = (src, width) => (isThumb(src) ? src.replace(WIDTH, `/${width}px-`) : src)
+
+/** What to try after `src` was refused. Wikimedia makes nothing larger than the photo itself, and then the photo itself is best. */
+function others({ src, small }, width, status) {
+  const lower = WIDTHS.filter((other) => other < width && other >= 960).reverse().map((other) => at(src, other))
+  const busy = !status || status === 429 || status >= 500 // or no connection
+  const list = [...(busy ? lower : []), ...(busy ? [src, small, original(src)] : [original(src), src, small])]
+  return [...new Set(isThumb(src) ? list : [src, small])].filter((address) => address !== at(src, width))
+}
+const statusOf = (address) => fetch(address, { method: 'HEAD' }).then((response) => response.status, () => 0)
+
+/** Shows the photo in this image, sharp at this width. Calls onFail when no size of it loads. */
+function load(image, photo, width, onFail) {
+  let next = null
+  image.addEventListener('error', async () => {
+    next ??= others(photo, width, await statusOf(at(photo.src, width)))
+    if (next.length) image.src = next.shift()
+    else onFail()
+  })
+  image.src = at(photo.src, width)
+}
+
+// The card is as wide as the phone, or the panel on a computer
+const cardWidth = () => (innerWidth <= 900 ? innerWidth : innerWidth * 0.41) - 40
+/** The width of the file for each photo in a card: a large one on the left, and up to two small ones */
+function tileWidth(index, count) {
+  const across = cardWidth()
+  if (index === 0) return widthFor(across * (count === 1 ? 1 : 2 / 3), across * 0.75)
+  return widthFor(across / 3, across * (count === 2 ? 0.75 : 0.375))
+}
+
+/** What the card itself shows, to keep for reading without wifi: for each photo its addresses, the best first */
+export const cardPhotos = (place) => photosOf(place).slice(0, 3).map((photo, i, all) => {
+  const width = tileWidth(i, all.length)
+  return [at(photo.src, width), ...others(photo, width, 0)]
+})
 
 /** One large photo with up to two beside it. The last says how many more there are. */
 export function fillCard(card, place, { onOpen }) {
-  const photos = photosOf(place).filter((photo) => !failed.has(photo.small))
+  const photos = photosOf(place).filter((photo) => !failed.has(photo.src))
   const tiles = photos.slice(0, 3)
   const more = photos.length - tiles.length
   card.hidden = !tiles.length
   card.dataset.tiles = tiles.length
   card.replaceChildren(...tiles.map((photo, i) => {
-    const image = make('img', { src: photo.small, alt: '' })
-    image.addEventListener('error', () => {
-      failed.add(photo.small)
+    const image = make('img', { alt: '' })
+    load(image, photo, tileWidth(i, tiles.length), () => {
+      failed.add(photo.src)
       if (image.isConnected) fillCard(card, place, { onOpen })
     })
     const all = more > 0 && i === tiles.length - 1
@@ -71,17 +117,16 @@ export class Viewer {
     this.index = index ?? 0
     this.find('name').textContent = name
     this.find('grid').replaceChildren(...photos.map((photo, i) => {
-      const image = make('img', { src: photo.small, alt: '', loading: 'lazy' })
+      const image = make('img', { alt: '', loading: 'lazy' })
       const tile = make('button', { type: 'button', ariaLabel: photo.caption || `Photo ${i + 1}` }, image)
-      image.addEventListener('error', () => { tile.hidden = true })
+      load(image, photo, widthFor(innerWidth <= 900 ? innerWidth / 2 : 260, 0), () => { tile.hidden = true })
       tile.addEventListener('click', () => this.showOne(i))
       return make('li', {}, tile)
     }))
     this.strip.replaceChildren(...photos.map((photo) => {
-      const image = make('img', { src: photo.src, alt: photo.caption, loading: 'lazy' })
-      image.addEventListener('error', () => {
-        if (image.src !== photo.small && photo.small !== photo.src) image.src = photo.small
-        else image.replaceWith(make('p', { textContent: navigator.onLine ? 'This photo did not load.' : 'This photo needs a connection.' }))
+      const image = make('img', { alt: photo.caption, loading: 'lazy' })
+      load(image, photo, widthFor(Math.min(innerWidth, innerHeight * 1.5), 0), () => {
+        image.replaceWith(make('p', { textContent: navigator.onLine ? 'This photo did not load.' : 'This photo needs a connection.' }))
       })
       return make('li', {}, image)
     }))

@@ -773,15 +773,21 @@ async function keepPhotos() {
   if (!('caches' in window) || !trip) return
   try {
     const cache = await caches.open('strambo-photos')
-    const wanted = new Set(trip.places.flatMap(cardPhotos))
-    for (const request of await cache.keys()) if (!wanted.has(request.url)) await cache.delete(request)
-    for (const url of wanted) if (!(await cache.match(url))) await keepPhoto(cache, url).catch(() => {})
+    const wanted = trip.places.flatMap(cardPhotos)
+    const known = new Set(wanted.flat())
+    for (const request of await cache.keys()) if (!known.has(request.url)) await cache.delete(request)
+    for (const addresses of wanted) { // the best size that loads
+      const kept = await Promise.all(addresses.map((url) => cache.match(url)))
+      if (!kept.some(Boolean)) for (const url of addresses) if (await keepPhoto(cache, url).catch(() => false)) break
+    }
   } catch { /* the stories still work without photos */ }
 }
 
 async function keepPhoto(cache, url) {
   const response = await fetch(url, { mode: 'cors' }).catch(() => fetch(url, { mode: 'no-cors' }))
-  if (response.ok || response.type === 'opaque') await cache.put(url, response)
+  if (!response.ok && response.type !== 'opaque') return false
+  await cache.put(url, response)
+  return true
 }
 
 if ('serviceWorker' in navigator) {
