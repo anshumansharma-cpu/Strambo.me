@@ -8,7 +8,7 @@ import { ground } from './basemap.js'
 import { addStories, addPhotos } from './wikipedia.js'
 import { addSummary, addSummaries } from './summary.js'
 import { cardPhotos, fillCard, Viewer } from './photos.js'
-import { article, articleLink, keepArticles } from './article.js'
+import { article, articleLink, keepArticles, restOf, wordsOf } from './article.js'
 import { factInArticle } from './facts.js'
 import { articleView } from './reader.js'
 import { tripLine, cumulativeKm, haversineKm, gapsIn } from './geo.js'
@@ -577,15 +577,19 @@ addEventListener('popstate', ({ state }) => {
   if (innerWidth <= 900) scrollTo({ top: scrolled.place[1], behavior: 'instant' })
 })
 
-/* Reading on: the whole article, and from there any topic it links to, one after the other */
+/* Reading on: the rest of the article, and from there any topic it links to, one after the other */
 $('keep-reading').addEventListener('click', async () => {
   const place = shown
   $('keep-reading').disabled = true
   $('keep-reading').textContent = 'Opening the full story…'
   try {
-    const page = await article(place.title)
+    const page = await article(place.title, { keep: inTrip(place) })
+    pages.set(place, page)
     if (shown !== place) return
-    $('place-article').replaceChildren(make('h3', { textContent: 'From the Wikipedia article' }), ...articleView(page, { onTopic: (title) => openTopic(title, 1) }))
+    const rest = restFor(place)
+    if (!rest) return showText(place) // it has nothing to add
+    $('place-article').replaceChildren(...articleView({ ...page, blocks: rest }, { onTopic: (title) => openTopic(title, 1) }))
+    if (rest[0].type !== 'h2') $('place-article').prepend(make('h3', { textContent: FROM_WIKIPEDIA }))
     $('longer').hidden = $('keep-reading').hidden = $('source').hidden = true // the article ends with its own credit
     $('place-article').hidden = false
   } catch {
@@ -634,21 +638,30 @@ async function showTopic(at) {
 }
 $('topic-back').addEventListener('click', () => history.back())
 
-/* The summary with the beginning of the article under it. Grey lines while the summary is being written,
-   and without one the article begins right away: a single odd sentence makes no sense on its own. */
+/* The summary, and under it how the article goes on from there. Grey lines while the summary is being written,
+   and without one the article's own opening: a single odd sentence makes no sense on its own. */
+const FROM_WIKIPEDIA = 'From the Wikipedia article'
 const unsummed = new WeakSet()
+const pages = new WeakMap() // the articles of the places that were opened
+const restFor = (place) => pages.has(place) ? restOf(pages.get(place), { openingShown: !place.summary }) : undefined
 function showText(place) {
   const waiting = !place.summary && !unsummed.has(place)
-  const beginning = place.long?.replace(/\n+/g, ' ')
-  const words = place.summary || beginning?.slice(0, 700).replace(/([.!?]) [^.!?]*$/, '$1') || place.teaser || 'The short version has not downloaded yet.'
+  const rest = restFor(place) // undefined until the article is here, null when it has nothing to add
+  const opening = rest === null ? place.long : place.long?.replace(/\n+/g, ' ').slice(0, 700).replace(/([.!?]) [^.!?]*$/, '$1')
+  const words = place.summary || opening || place.teaser || 'The short version has not downloaded yet.'
   $('place-text').classList.toggle('waiting', waiting)
   $('place-text').replaceChildren(...(waiting
     ? [make('span', { textContent: 'Summing up…' }), ...Array.from({ length: 5 }, () => make('i', { ariaHidden: 'true' }))]
     : words.split(/\n+/).map((p) => make('p', { textContent: p }))))
   $('summed').hidden = !place.summary
-  $('longer').hidden = !beginning || !(waiting || place.summary) || !$('place-article').hidden
-  $('longer-text').textContent = beginning?.slice(0, 600) ?? ''
-  $('longer-text').classList.toggle('cut', beginning?.length > 180)
+  if ($('place-article').hidden) {
+    const more = (rest ?? []).filter(({ type }) => type === 'p' || type === 'li' || type === 'quote').map(({ parts }) => wordsOf(parts)).join(' ')
+    $('longer').hidden = waiting || !more
+    $('longer-name').textContent = rest?.[0].type === 'h2' ? rest[0].text : FROM_WIKIPEDIA
+    $('longer-text').textContent = more.slice(0, 600)
+    $('longer-text').classList.toggle('cut', more.length > 180)
+    $('keep-reading').hidden = !waiting && rest === null
+  }
   showPhotos(place)
 }
 
@@ -661,6 +674,12 @@ function fillPlace(place) {
   $('place-article').hidden = true
   $('place-article').replaceChildren()
   showText(place)
+  if (!pages.has(place)) {
+    article(place.title, { keep: inTrip(place) }).then((page) => {
+      pages.set(place, page)
+      if (shown === place) showText(place)
+    }).catch(() => {}) // the button tries again
+  }
   if (!place.summary && !unsummed.has(place)) {
     addSummary(place).then(() => {
       if (!place.summary) unsummed.add(place)
@@ -669,7 +688,7 @@ function fillPlace(place) {
     })
   }
   $('source-link').href = articleLink(place.title)
-  $('keep-reading').hidden = $('source').hidden = false
+  $('source').hidden = false
   $('keep-reading').textContent = 'Keep reading'
   trail = []
 

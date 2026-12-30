@@ -177,3 +177,20 @@ export function shorten(blocks, limit) {
   while (/^h/.test(out.at(-1)?.type)) out.pop()
   return out
 }
+
+const lettersIn = (blocks) => blocks.reduce((sum, { parts = [] }) => sum + wordsOf(parts).length, 0)
+export const wordsOf = (parts) => parts.map((part) => (typeof part === 'string' ? part : part[0])).join('')
+
+/**
+ * The part of an article to read after its summary, or null when that would only say the same again.
+ * An article opens with a summary of its own, so reading goes on at the first section. An article that is
+ * little more than its opening goes on after the first paragraph, unless the opening was shown in full.
+ */
+export function restOf({ blocks }, { openingShown = false } = {}) {
+  const first = blocks.findIndex(({ type }) => type === 'h2')
+  const sections = first < 0 ? [] : blocks.slice(first)
+  if (lettersIn(sections) >= 400) return sections
+  const paragraph = blocks.findIndex(({ type }) => type === 'p')
+  const rest = openingShown ? sections : blocks.slice(paragraph + 1)
+  return lettersIn(rest) >= 200 ? rest : null
+}

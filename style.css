@@ -1727,6 +1727,16 @@ html:has(#viewer[open]) {
   margin-top: 0.5rem;
 }
 
+#panel #place-article > .article > h2:first-child {
+  margin: 0 0 0.5rem;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+#place-article > .article:first-child {
+  margin-top: 0;
+}
+
 #longer-text.cut {
   -webkit-mask-image: linear-gradient(#000 40%, transparent);
   mask-image: linear-gradient(#000 40%, transparent);
