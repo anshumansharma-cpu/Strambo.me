@@ -6,6 +6,7 @@ import { RouteMap } from './map.js'
 import { TripMap } from './tripmap.js'
 import { ground } from './basemap.js'
 import { addStories, addPhotos } from './wikipedia.js'
+import { addSummary, addSummaries } from './summary.js'
 import { cardPhotos, fillCard, Viewer } from './photos.js'
 import { article, articleLink, keepArticles } from './article.js'
 import { factInArticle } from './facts.js'
@@ -700,7 +701,7 @@ $('keep-reading').addEventListener('click', async () => {
     const page = await article(place.title)
     if (shown !== place) return
     $('place-article').replaceChildren(...articleView(page, { onTopic: (title) => openTopic(title, 1) }))
-    $('place-short').hidden = true
+    $('keep-reading').hidden = $('source').hidden = true // the article ends with its own credit
     $('place-article').hidden = false
   } catch {
     if (shown === place) $('keep-reading').textContent = navigator.onLine ? 'That did not load. Try again' : 'You are offline. Try again later'
@@ -748,17 +749,35 @@ async function showTopic(at) {
 }
 $('topic-back').addEventListener('click', () => history.back())
 
+/* The summary, grey lines while it is being written, or the short version when there is none */
+const unsummed = new WeakSet()
+function showText(place) {
+  const waiting = !place.summary && !unsummed.has(place)
+  const words = place.summary || place.teaser || 'The short version has not downloaded yet.'
+  $('place-text').classList.toggle('waiting', waiting)
+  $('place-text').replaceChildren(...(waiting
+    ? [make('span', { textContent: 'Summing up…' }), ...Array.from({ length: 5 }, () => make('i', { ariaHidden: 'true' }))]
+    : words.split(/\n+/).map((p) => make('p', { textContent: p }))))
+  $('summed').hidden = !place.summary
+  showPhotos(place)
+}
+
 function fillPlace(place) {
   shown = place
   $('place-back-text').textContent = { trip: 'All places', start: 'Back' }[origin]
   $('place-name').textContent = place.name
   $('place-about').textContent = place.about || place.kind || ''
   $('place-where').textContent = inTrip(place) ? capital(where(place)) : ''
-  const paragraphs = (place.teaser || 'The short version has not downloaded yet.').split(/\n+/)
-  $('place-text').replaceChildren(...paragraphs.map((p) => make('p', { textContent: p })))
-  showPhotos(place)
+  showText(place)
+  if (!place.summary && !unsummed.has(place)) {
+    addSummary(place).then(() => {
+      if (!place.summary) unsummed.add(place)
+      else if (inTrip(place)) store.set('trip', trip)
+      if (shown === place) showText(place)
+    })
+  }
   $('source-link').href = articleLink(place.title)
-  $('place-short').hidden = false
+  $('keep-reading').hidden = $('source').hidden = false
   $('place-article').hidden = true
   $('place-article').replaceChildren()
   $('keep-reading').textContent = 'Keep reading'
@@ -780,7 +799,7 @@ function showPhotos(place) {
   const photos = fillCard($('place-photos'), place, { onOpen: openPhotos })
   // Without any photo, the stamp sits in the corner of the text
   $('place-text').querySelector('.corner')?.remove()
-  if (!photos) $('place-text').prepend(make('div', { className: 'corner' }, stamp(place.stamp)))
+  if (!photos && !$('place-text').classList.contains('waiting')) $('place-text').prepend(make('div', { className: 'corner' }, stamp(place.stamp)))
 }
 function openPhotos(photos, index) {
   opened = [shown, photos, index]
@@ -808,6 +827,10 @@ async function morePhotos(current) {
   store.set('trip', trip)
   if (view === 'place' && shown?.photos) showPhotos(shown)
   keepPhotos()
+  await addSummaries(current.places, () => {
+    if (trip !== current) return false
+    store.set('trip', trip)
+  })
 }
 
 async function keepPhotos() {

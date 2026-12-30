@@ -1753,6 +1753,34 @@ html:has(#viewer[open]) {
   line-height: 1.5;
 }
 
+#summed {
+  margin-top: 0.75rem;
+}
+
+/* While the summary is being written */
+#place-text i {
+  display: block;
+  height: 0.875rem;
+  margin: 0.375rem 0 0.8125rem;
+  border-radius: 0.4375rem;
+  background: var(--line);
+  animation: wait 1.2s ease-in-out infinite alternate;
+}
+
+#place-text i:last-child {
+  width: 60%;
+}
+
+@keyframes wait {
+  to { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #place-text i {
+    animation: none;
+  }
+}
+
 #place-text p + p {
   margin-top: 0.9em;
 }
