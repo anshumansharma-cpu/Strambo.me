@@ -1,7 +1,8 @@
-"""Adds listed monuments that have no article in any Wikipedia, from the heritage registers that Wikidata holds.
-Only the ones with a photo or a description of their own: a bare name in a register is nothing to look at or to read.
+"""Adds places that have no article in any Wikipedia: listed monuments, from the heritage registers that Wikidata holds,
+and with `rest` everything else. Only the ones with a photo: a bare name is nothing to look at or to read.
 
     python3 tools/places/registers.py /tmp/places
+    python3 tools/places/registers.py /tmp/places rest
 """
 import json
 import os
@@ -23,12 +24,12 @@ REGISTERS = {
 }
 
 
-def box(x, y, size):
+def box(x, y, size, listed=True):
     rows = ask(f'''SELECT ?i (SAMPLE(?c) AS ?at) (SAMPLE(?l) AS ?name) (SAMPLE(?d) AS ?says) (SAMPLE(?p) AS ?photo) (GROUP_CONCAT(DISTINCT STR(?k); separator=" ") AS ?ks) (GROUP_CONCAT(DISTINCT STR(?h); separator=" ") AS ?hs) WHERE {{
       SERVICE wikibase:box {{ ?i wdt:P625 ?c .
         bd:serviceParam wikibase:cornerSouthWest "Point({x} {y})"^^geo:wktLiteral .
         bd:serviceParam wikibase:cornerNorthEast "Point({x + size} {y + size})"^^geo:wktLiteral . }}
-      ?i wdt:P1435 ?h ; wikibase:sitelinks 0 ; wdt:P18 ?p .
+      ?i wikibase:sitelinks 0 ; wdt:P18 ?p . {'?i wdt:P1435 ?h .' if listed else 'FILTER NOT EXISTS { ?i wdt:P1435 ?h }'}
       OPTIONAL {{ ?i wdt:P31 ?k }} OPTIONAL {{ ?i rdfs:label ?e . FILTER(LANG(?e) IN ("en", "mul")) }}
       OPTIONAL {{ ?i rdfs:label ?o . FILTER(LANG(?o) IN ("fr", "de", "nl", "es", "it", "pt", "ca", "sv", "da", "nb", "cs", "pl")) }} BIND(COALESCE(?e, ?o) AS ?l)
       OPTIONAL {{ ?i schema:description ?d . FILTER(LANG(?d) = "en") }} }} GROUP BY ?i''')
@@ -37,8 +38,8 @@ def box(x, y, size):
     return [[ids(r, 'i')[0], get(r, 'at'), get(r, 'name'), get(r, 'says'), get(r, 'photo').split('/')[-1], ids(r, 'ks'), ids(r, 'hs')] for r in rows if get(r, 'name')]
 
 
-def main(folder):
-    folder = os.path.join(folder, 'registers')
+def main(folder, rest=False):
+    folder = os.path.join(folder, 'rest' if rest else 'registers')
     os.makedirs(folder, exist_ok=True)
     waiting = queue.LifoQueue()
 
@@ -50,7 +51,7 @@ def main(folder):
                 if os.path.exists(name + '.cut'):
                     raise RuntimeError('cut before')
                 if not os.path.exists(name):
-                    rows = box(x, y, size)
+                    rows = box(x, y, size, not rest)
                     with open(name + '.part', 'w') as out:
                         json.dump(rows, out)
                     os.rename(name + '.part', name)
@@ -75,6 +76,8 @@ def main(folder):
     for _ in range(AT_ONCE):
         threading.Thread(target=work, daemon=True).start()
     waiting.join()
+    if rest:
+        return
     # Which of all places with a spot on the map each register has
     with open(os.path.join(folder, '..', 'numbers.json'), 'w') as out:
         json.dump({key: numbers(key) for key in REGISTERS}, out)
@@ -85,4 +88,4 @@ def numbers(register):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[1], 'rest' in sys.argv[2:])

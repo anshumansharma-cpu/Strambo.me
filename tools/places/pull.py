@@ -31,6 +31,10 @@ def ask(query, tries=6):
             if error.code not in (429, 502, 503) or left == 1:
                 raise
             time.sleep(int(error.headers.get('Retry-After') or 30) + 1)
+        except urllib.error.URLError as error:  # no connection at all, which says nothing about the question
+            if left == 1 or isinstance(error.reason, TimeoutError):
+                raise
+            time.sleep(20)
 
 
 def box(x, y, size):

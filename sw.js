@@ -1,13 +1,13 @@
 // Keeps Strambo working without wifi. Raise VERSION when the list of files changes.
-const VERSION = 'strambo-32'
-const KEEP = [VERSION, 'strambo-photos', 'strambo-fonts', 'strambo-stories', 'strambo-data-12']
+const VERSION = 'strambo-33'
+const KEEP = [VERSION, 'strambo-photos', 'strambo-fonts', 'strambo-stories', 'strambo-data-13']
 const PAGE = ['./', 'app/app.js', 'app/airports.js', 'app/ask.js', 'app/start.js', 'app/settings.js', 'app/closeup.js', 'app/basemap.js', 'app/tripmap.js', 'app/plane.js', 'app/map.js', 'app/wikipedia.js', 'app/photos.js', 'app/summary.js', 'app/article.js', 'app/reader.js', 'app/preview.js', 'app/pdf.js', 'app/facts.js', 'app/geo.js', 'app/flights.js', 'app/likes.js', 'app/wish.js', 'app/wiki.js', 'app/sources.js', 'app/score.js', 'app/worker.js', 'vendor/geo-map.js', 'manifest.webmanifest', 'icon.png']
 const DATA = ['data/countries.json', 'data/doodles.svg', 'data/airports.json', 'data/airlines.json', 'data/featured.json'] // the places join on your first search
 
 self.addEventListener('install', (event) => {
   event.waitUntil(Promise.all([
     caches.open(VERSION).then((cache) => cache.addAll(PAGE.map((file) => new Request(file, { cache: 'reload' })))),
-    caches.open('strambo-data-12').then((cache) => cache.addAll(DATA)),
+    caches.open('strambo-data-13').then((cache) => cache.addAll(DATA)),
   ]).then(() => self.skipWaiting()))
 })
 
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin === location.origin) {
-    event.respondWith(url.pathname.includes('/data/') ? cacheFirst(request, 'strambo-data-12') : networkFirst(event))
+    event.respondWith(url.pathname.includes('/data/') ? cacheFirst(request, 'strambo-data-13') : networkFirst(event))
   } else if (/^fonts\.g(oogleapis|static)\.com$/.test(url.hostname)) {
     event.respondWith(cacheFirst(request, 'strambo-fonts'))
   } else if (url.hostname.endsWith('.wikimedia.org')) {

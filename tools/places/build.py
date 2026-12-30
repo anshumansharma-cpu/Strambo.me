@@ -27,6 +27,7 @@ DATA = os.path.join(ROOT, 'data')
 FULL = 4000  # a tile with more places than this is cut in four
 SHORT = 2000  # bytes of article source. Below this there are only a line or two to read
 EMPTY = 8  # but in a square of one degree with fewer places than this, one of half that length is welcome
+TOLD_ABROAD = 6000  # bytes. In another language it takes a longer article, as many short ones were written by robots
 SAME_KM = 0.3  # a sight from another source with the same name this close to one we have is the same sight
 
 # What a place is about: the kinds in Wikidata, each with everything filed under it. The first that fits names the place.
@@ -76,6 +77,7 @@ WORLD_HERITAGE = 'Q9259'
 METRO = 'Q928830'  # many are listed, but all are underground
 # What the name gives away when Wikidata files it as something else, such as a state park
 HISTORIC = re.compile(r'\b(Historic(al)? (Site|Park|Landmark)|Massacre|Indian (Industrial|Boarding|Residential) School|Internment Camp)\b', re.I)
+LATIN = re.compile(r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF\d .,'’()/&\"“”–-]+")
 SHOWS = re.compile(r'\b(Contest|Championships?|Olympics|Games|Awards?|Cup|Grand Prix|season|election)\b')
 
 # What a sight is about when only its name can tell, for sources without kinds
@@ -88,6 +90,9 @@ WORDS = {name: re.compile(r'\b(%s)\b' % (words or '(?!)'), re.I) for name, words
     'historic': 'historic site|prison|jail|camp|massacre|bunker', 'monuments': 'monument|memorial|statue|obelisk', 'museums': 'museum|gallery|theat(?:er|re)|museo|musée', 'caves': 'caves?|cavern|rocks?|arch',
     'islands': 'islands?|isle|beach|cape|bay|point', 'mountains': 'mountain|mount|mt|hill|peak|pass', 'lakes': 'lake|lagoon|reservoir', 'rivers': 'river|falls|waterfall|springs?|canyon|gorge',
     'parks': 'park|gardens?|reserve|forest|zoo|wildlife', 'villages': 'village', 'buildings': 'house|hall|tower|building|library'}.get(name)) for name in SUBJECTS)}
+
+OSM = {'memorial': 'monuments', 'monument': 'monuments', 'ruins': 'ruins', 'archaeological_site': 'ruins', 'wreck': 'wrecks', 'ship': 'wrecks', 'mine': 'mines', 'mine_shaft': 'mines', 'adit': 'mines',
+       'battlefield': 'battlefields', 'castle': 'castles', 'fort': 'castles', 'church': 'churches', 'monastery': 'monasteries', 'tomb': 'graves', 'manor': 'palaces', 'aqueduct': 'bridges', 'building': 'buildings'}
 
 
 def families(classes, folder):
@@ -174,7 +179,7 @@ def main(folder):
     sources['wikidata'] = sum(isinstance(q, int) for q in listed)  # it has the spot of nearly every place
     head = {'subjects': names, 'fields': ['qid', 'lon', 'lat', 'sitelinks', 'name', 'title', 'subjects', 'worldHeritage', 'fact', 'kilobytes', 'more'], 'sources': sources, 'registers': {REGISTERS[key]: n for key, n in counts.items() if n}}
     write(target, rows, head)
-    write(os.path.join(target, 'quiet'), quiet, head)
+    write(os.path.join(target, 'quiet'), quiet, head, FULL // 3)
 
 
 def near(rows):
@@ -202,23 +207,45 @@ def others(folder, pulled, rows, quiet, sources, families, kinds):
         file = os.path.join(folder, name)
         return json.load(open(file)) if os.path.exists(file) else []
 
-    # From the registers in Wikidata: a photo and a line, so they stay quiet
+    # From the registers in Wikidata, and the rest of Wikidata: a photo and a line, so they stay quiet
     listed = {}
-    for name in glob.glob(os.path.join(folder, 'registers', '*.json')):
-        for row in json.load(open(name)):
-            listed.setdefault(row[0], row)
+    for part in ('registers', 'rest'):
+        for name in glob.glob(os.path.join(folder, part, '*.json')):
+            for row in json.load(open(name)):
+                listed.setdefault(row[0], row)
     family = families(sorted({c for row in listed.values() for c in row[5] if re.fullmatch(r'Q\d+', c)}), folder)
     count = 0
     for qid, point, name, says, photo, classes, heritage in listed.values():
         spot = re.fullmatch(r'Point\((\S+) (\S+)\)', point)
-        if not spot or qid in pulled:
+        if not spot or qid in pulled or not heritage and (NOT_SPOTS & set(classes) or not says):
             continue
         above = {root for c in classes for root in family.get(c, ())}
         quiet.append([int(qid[1:]), round(float(spot[1]), 4), round(float(spot[2]), 4), 0, name, 0, [i for i, roots in kinds if roots & above], 0, 0, 0,
-                      {'s': 'registers', **({'a': says} if says else {}), **photo_of(photo)}])
-        count += 1
+                      {'s': 'registers' if heritage else 'wikidata', **({'a': says} if says else {}), **photo_of(photo)}])
+        count += bool(heritage)
     if count:
         sources['registers'] = count
+
+    # In another Wikipedia, for places that the English one does not have
+    abroad = load('languages.json') or {}
+    abroad = {q: place for q, place in abroad.items() if len(place) > 5 and q not in pulled}
+    family = families(sorted({c for place in abroad.values() for c in place[7] if re.fullmatch(r'Q\d+', c)}), folder)
+    everyday, areas = set(EVERYDAY.split()), set(AREAS.split())
+    languages = collections.Counter()
+    for q, (lang, lon, lat, title, length, name, says, classes, links, heritage) in abroad.items():
+        plain = re.sub(r'\s*\([^)]*\)$', '', title)
+        name = name or (plain if LATIN.fullmatch(plain) else '')
+        above = {root for c in classes for root in family.get(c, ())}
+        about = [i for i, roots in kinds if roots & above]
+        telling = [i for i in about if list(SUBJECTS)[i] not in ('railways', 'buildings')]
+        if not name or not LATIN.match(name) or not telling and NOT_SPOTS & set(classes) or not about and areas & above or re.match(r'\d{4} |Lists? of ', name) or SHOWS.search(name):
+            continue
+        hushed = METRO in classes or not heritage and not telling and everyday & above or length < TOLD_ABROAD
+        (quiet if hushed else rows).append([int(q[1:]), round(lon, 4), round(lat, 4), links, name, 0 if title == name else title, about, int(WORLD_HERITAGE in heritage), 0, length >> 10,
+                                            {'l': lang, **({'a': says} if says else {})}])
+        languages[lang] += 1
+    sources['languages'] = dict(languages)
+    pulled = set(pulled) | set(abroad)
 
     # Wikivoyage has words of its own, written for visitors
     have, count = near(rows), 0
@@ -226,10 +253,44 @@ def others(folder, pulled, rows, quiet, sources, families, kinds):
         if article or qid in pulled or have(name, lon, lat):
             continue
         about = [i for i, test in enumerate(WORDS.values()) if test.search(name)]
+        if re.fullmatch(r'(the )?(old )?([a-z]+|fire tower|city wall|town hall)\.?', name, re.I) and about:  # which synagogue?
+            name = name.rstrip('.') + ', ' + page
         rows.append(['V%d' % count, round(lon, 4), round(lat, 4), 0, name, 0, about, 0, 0, 0, {'s': 'wikivoyage', 't': words, 'u': page}])
         count += 1
     if count:
         sources['wikivoyage'] = count
+
+    # OpenStreetMap has what is written on signs and memorials
+    have, count = near(rows), 0
+    for name in sorted(glob.glob(os.path.join(folder, 'osm', '*.json'))):
+        for page, lon, lat, title, kind, qid, article, words, written in json.load(open(name)):
+            if qid in pulled or article or have(title, lon, lat):
+                continue
+            about = [i for i, (key, test) in enumerate(WORDS.items()) if OSM.get(kind) == key or test.search(title)]
+            rows.append(['O' + page.replace('/', ''), round(lon, 4), round(lat, 4), 0, title[:90], 0, about, 0, 0, 0,
+                         {'s': 'openstreetmap', 't': ('Written there: “%s”' % words if written else words)[:1500], 'u': page}])
+            if qid:
+                pulled.add(qid)
+            count += 1
+    if count:
+        sources['openstreetmap'] = count
+
+    for name, source, letter, guess in (('ancient.json', 'pleiades', 'P', 'ruins'), ('plaques.json', 'plaques', 'K', 'monuments')):
+        count = told(folder, name, source, letter, rows, load, guess)
+        if count:
+            sources[source] = count
+
+
+def told(folder, name, source, letter, rows, load, guess=None):
+    """Adds the places of told.py, which all have words of their own"""
+    have, count = near(rows), 0
+    for key, lon, lat, title, area, words in load(name):
+        if have(title, lon, lat):
+            continue
+        about = [i for i, (kind, test) in enumerate(WORDS.items()) if test.search(title)] or ([list(SUBJECTS).index(guess)] if guess else [])
+        rows.append([letter + key, round(lon, 4), round(lat, 4), 0, title, 0, about, 0, 0, 0, {'s': source, 't': words, 'u': key, **({'a': area} if area else {})}])
+        count += 1
+    return count
 
 
 def photo_of(address):
@@ -238,14 +299,14 @@ def photo_of(address):
     return {'p': hashlib.md5(name.encode()).hexdigest()[:2] + '/' + name} if re.search(r'\.(jpe?g|png)$', name, re.I) else {}
 
 
-def write(target, rows, head):
+def write(target, rows, head, full=FULL):
     os.makedirs(target)
     tiles = []
 
     def cut(x, y, size, inside):
         if not inside:
             return
-        if len(inside) > FULL and size > 0.2:
+        if len(inside) > full and size > 0.2:
             half = size / 2
             for a in (x, x + half):
                 for b in (y, y + half):

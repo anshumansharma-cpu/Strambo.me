@@ -31,6 +31,10 @@ python3 tools/places/pull.py /tmp/places        # about an hour, goes on where i
 python3 tools/places/wikipedia.py /tmp/places   # needs three files from dumps.wikimedia.org, see the top of the script
 python3 tools/places/voyage.py /tmp/places      # sights from Wikivoyage, needs one more file
 python3 tools/places/registers.py /tmp/places   # listed monuments without an article, about an hour
+python3 tools/places/registers.py /tmp/places rest  # other places in Wikidata with a photo and no article
+python3 tools/places/languages.py /tmp/places   # articles in other languages, needs 6 GB of files and an hour
+python3 tools/places/told.py /tmp/places        # ancient places (Pleiades) and plaques (Open Plaques), needs two files
+python3 tools/places/osm.py /tmp/places         # historic things in OpenStreetMap with a description, slow
 python3 tools/places/build.py /tmp/places
 python3 tools/places/screen.py                  # names the sources and their numbers on the page
 ```
@@ -43,4 +47,4 @@ Places with little to read are in `data/places/quiet/`: short articles (`SHORT`)
 - The look is flat like a printed poster: ink, cream and one purple, one serif (Newsreader), square corners, no shadows.
 - The page is dark until someone picks light with the moon button. The colors of both are at the top of `style.css`; the ground colors of the maps are `DARK` and `LIGHT` in `app/basemap.js`.
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
-- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-12` there when something in `data/` changes.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-13` there when something in `data/` changes.
