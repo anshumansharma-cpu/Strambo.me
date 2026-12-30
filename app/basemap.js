@@ -44,11 +44,11 @@ new MutationObserver(() => ground.tell()).observe(document.documentElement, { at
 
 const dark = () => document.documentElement.dataset.theme === 'dark'
 const ROUTE = { light: '#6B5BD6', dark: '#B0A5FA' }
-const LIGHT = { land: '#EDEDEE', sea: '#C6C6C9', wood: '#E3E3E5', road: '#D8D8DB', edge: '#D8D8DB', big: '#D8D8DB', build: '#DCDCDF', border: '#BDBCC3', name: '#6E6D75', halo: '#EDEDEE', shade: '#77757C', light: '#FFFFFF', route: ROUTE.light }
+const LIGHT = { land: '#EDEDEE', sea: '#C6C6C9', wood: '#E3E3E5', road: '#D8D8DB', edge: '#D8D8DB', big: '#D8D8DB', build: '#DCDCDF', border: '#BDBCC3', name: '#6E6D75', halo: '#EDEDEE', shade: '#77757C', light: '#FFFFFF' }
 // Slate land, navy water and deep green woods, as on Apple's maps at night
-const DARK = { land: '#3B4258', sea: '#16224F', wood: '#28534C', road: '#5A6484', edge: '#4B5470', big: '#6A7596', build: '#4B5470', border: '#8590B3', name: '#E6E8F0', halo: '#1A2036', shade: '#151A2E', light: '#5C6788', route: ROUTE.dark }
-const STREETS = { land: '#F5F2EA', sea: '#A8CFE6', wood: '#CFE4C0', road: '#FFFFFF', edge: '#D5CEBF', big: '#F9CF7F', build: '#E1D9CB', border: '#A79FB0', name: '#46444F', halo: '#FBFAF4', shade: '#8A8272', light: '#FFFFFF', route: ROUTE.light }
-const PHOTO = { land: '#14202B', name: '#FFFFFF', halo: 'rgb(0 0 0 / 0.75)', border: 'rgb(255 255 255 / 0.55)', route: '#8F7FF5' }
+const DARK = { land: '#3B4258', sea: '#16224F', wood: '#28534C', road: '#5A6484', edge: '#4B5470', big: '#6A7596', build: '#4B5470', border: '#8590B3', name: '#E6E8F0', halo: '#1A2036', shade: '#151A2E', light: '#5C6788' }
+const STREETS = { land: '#F5F2EA', sea: '#A8CFE6', wood: '#CFE4C0', road: '#FFFFFF', edge: '#D5CEBF', big: '#F9CF7F', build: '#E1D9CB', border: '#A79FB0', name: '#46444F', halo: '#FBFAF4', shade: '#8A8272', light: '#FFFFFF' }
+const PHOTO = { land: '#14202B', name: '#FFFFFF', halo: 'rgb(0 0 0 / 0.75)', border: 'rgb(255 255 255 / 0.55)' }
 
 // Lines that cross the date line keep counting past 180 degrees
 export function line(points) {
@@ -72,8 +72,19 @@ const SKY = {
 // The photos through several kilometres of air
 const LENS = { 'raster-saturation': -0.08, 'raster-contrast': 0.06, 'raster-brightness-min': 0.03 }
 
-/** How far the map leans back at a zoom: straight down on the globe, towards the horizon close by */
-export const leanAt = (zoom) => (ground.view !== 'window' ? 0 : CLOSEUPS.seat * Math.min(1, Math.max(0, (zoom - 5) / 4)) * (zoom > 15 ? 0.7 : 1))
+/** How far the map leans back at a zoom, so that the route stands in the air and the pins stand up: more towards the horizon close by */
+export const leanAt = (zoom) => {
+  const { seat } = CLOSEUPS
+  const whole = CLOSEUPS.whole * (0.55 + 0.45 * Math.min(1, Math.max(0, (zoom - 1.5) / 3))) // less on the globe, or the far side of the route sinks behind its edge
+  return ground.view !== 'window' ? whole : (whole + (seat - whole) * Math.min(1, Math.max(0, (zoom - 5) / 4))) * (zoom > 15 ? 0.7 : 1)
+}
+
+/** The paint of the route in the air and the pins, for airLayer() */
+export const airLook = () => {
+  const photo = ['window', 'satellite'].includes(ground.view)
+  const night = !photo && ground.view === 'simple' && dark()
+  return { flown: photo ? '#7A68EE' : night ? ROUTE.dark : ROUTE.light, ahead: photo ? '#C9C0FF' : night ? '#7F78B8' : '#A99EEA', body: '#6B5BD6', rim: photo }
+}
 
 /** One of the views, over OpenStreetMap data or satellite photos. `kind` is 'small', 'big' or 'trip'. */
 export function style(kind, view = kind === 'small' && ground.view !== 'window' ? 'simple' : ground.view) {
@@ -85,7 +96,6 @@ export function style(kind, view = kind === 'small' && ground.view !== 'window' 
   const grow = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops]
   const name = ['coalesce', ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']]
   const is = (...classes) => ['match', ['get', 'class'], classes, true, false]
-  const wide = kind === 'trip' ? 3 : large ? 4 : 3
   const written = { visibility: ground.names ? 'visible' : 'none' }
   const ink = { 'text-color': color.name, 'text-halo-color': color.halo, 'text-halo-width': 1.4 }
   const main = is('motorway', 'trunk', 'primary', 'secondary')
@@ -111,13 +121,6 @@ export function style(kind, view = kind === 'small' && ground.view !== 'window' 
     { id: 'build', type: 'fill', ...from('building'), minzoom: 13, paint: { 'fill-color': color.build, 'fill-outline-color': color.edge } },
     ...roads,
   ]
-  // From the window there is no line on the ground: the trails behind the plane show the way until you zoom out
-  const aloft = real && kind !== 'trip' ? { maxzoom: 8 } : {}
-  const route = (id, dash, look) => [
-    // On photos the line needs a white edge, or a lighter purple for the dots, to stand out
-    ...(photo && !dash ? [{ id: `${id}-edge`, type: 'line', source: id, ...aloft, layout: { 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': wide + 2.5 } }] : []),
-    { id, type: 'line', source: id, ...aloft, layout: { 'line-cap': 'round' }, paint: { 'line-color': photo && dash ? '#D9D2FF' : color.route, 'line-width': wide, ...(dash && { 'line-dasharray': dash }), ...look } },
-  ]
   return {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -133,7 +136,7 @@ export function style(kind, view = kind === 'small' && ground.view !== 'window' 
         : {}),
       ...((real || !photo) && { hills: HEIGHTS }),
       ...(real && large && { relief: HEIGHTS }), // the mountains themselves need a source of their own
-      ...Object.fromEntries(['flown', 'ahead', 'guess', 'ends'].map((id) => [id, { type: 'geojson', data: lines([]) }])),
+      ...Object.fromEntries(['shadow', 'ends'].map((id) => [id, { type: 'geojson', data: lines([]) }])),
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': color.land } },
@@ -151,9 +154,8 @@ export function style(kind, view = kind === 'small' && ground.view !== 'window' 
           paint: ink,
         },
       ] : []),
-      ...route('guess', [2.4, 2.6], { 'line-opacity': photo ? 1 : 0.5 }),
-      ...route('ahead', [0.1, 2.2]),
-      ...route('flown'),
+      // The route itself runs through the air (air.js). On the ground lies only its shadow.
+      { id: 'shadow', type: 'line', source: 'shadow', ...(real && kind !== 'trip' && { maxzoom: 8 }), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#000000', 'line-opacity': photo ? 0.32 : 0.16, 'line-width': 4, 'line-blur': 2 } },
       ...(kind === 'trip' ? [
         { id: 'end-dots', type: 'circle', source: 'ends', paint: { 'circle-radius': 5, 'circle-color': '#6B5BD6', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.5 } },
         { id: 'ends', type: 'symbol', source: 'ends', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.9, 'text-padding': 10, 'text-allow-overlap': true }, paint: { ...ink, 'text-color': photo ? '#FFFFFF' : color === DARK ? '#ECEAF2' : '#313131', 'text-halo-width': 2 } },

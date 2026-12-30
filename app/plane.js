@@ -670,8 +670,8 @@ export function planeSize(full, out) {
   return { pixels, icon: 1 - smooth(TINY, Math.max(TINY + 1, Math.min(full * 0.75, 130)), pixels) }
 }
 
-/** A map layer with one plane. set({ at: [lon, lat], heading }) moves it. `size` gives what planeSize() does. */
-export function planeLayer(maplibre, id, look, size) {
+/** A map layer with one plane. set({ at: [lon, lat], heading }) moves it. `size` gives what planeSize() does, `rise` how many metres above the sea it flies. */
+export function planeLayer(maplibre, id, look, size, rise) {
   let map
   let model
   let icon
@@ -706,15 +706,14 @@ export function planeLayer(maplibre, id, look, size) {
       const [pitch, bearing] = [map.getPitch(), map.getBearing()].map((degrees) => (degrees * Math.PI) / 180)
       // In the map's own pixels (and metres upwards), and in full precision: close to the ground the plane would shake otherwise
       const world = 512 * 2 ** map.getZoom()
-      const floor = map.getTerrain?.() ? map.queryTerrainElevation(spot.at) ?? 0 : 0 // the mountains below it
       const unit = metre * large * world
-      const view = multiply(Array.from(modelViewProjectionMatrix), [unit, 0, 0, 0, 0, unit, 0, 0, 0, 0, large, 0, x * world, y * world, floor, 1])
+      const view = multiply(Array.from(modelViewProjectionMatrix), [unit, 0, 0, 0, 0, unit, 0, 0, 0, 0, large, 0, x * world, y * world, 0, 1])
       // Which way the route runs on the screen. The icon lies flat on it, so the plane turns its back to you on the way there.
       const course = (spot.heading * Math.PI) / 180 - bearing
       const angle = Math.atan2(Math.sin(course), Math.cos(course) * Math.cos(pitch))
       const bend = Math.atan2(Math.sin(angle - course), Math.cos(angle - course)) * turned
       const facing = Math.min(1, turned * 1.6)
-      const height = model.type.length * (trails ? 0.5 : 0.22) * (1 - facing)
+      const height = rise() / large
       const strength = 1 - smooth(0.7, 0.95, turned)
       if (turned < 1) {
         trails?.draw({ view, heading: spot.heading, size: model.type.length, height, width: map.getContainer().clientWidth, tall: map.getContainer().clientHeight, strength: strength * (1 - facing) })

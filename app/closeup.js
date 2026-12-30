@@ -2,9 +2,10 @@
 import { cumulativeKm, locateOnLine, pointAtKm, bearingDeg } from './geo.js'
 import { CLOSEUPS } from './settings.js'
 import { planeLayer, planeSize } from './plane.js'
-import { loadLibrary, style, line, ground, credits, manners } from './basemap.js'
+import { loadLibrary, style, line, ground, credits, manners, airLook } from './basemap.js'
+import { airLayer, liftOf, climbed } from './air.js'
 
-const REACH_KM = 600 // how much of the route is drawn to either side of the place while the plane moves
+const CLIMB_KM = 60 // these maps show the plane at its full height soon after take-off
 const SMALLER = 0.4 // how much the stamp of the place shrinks on a map that is zoomed out
 
 // The names on the planes are painted once, so the letters have to be there first
@@ -34,12 +35,7 @@ export class Closeup {
     await fonts()
     if (this.shot !== shot) return
     this.#frame()
-    this.pin.setLngLat(shot.place.coord)
-    this.pin.getElement().querySelector('use').setAttribute('href', `data/doodles.svg#${shot.place.stamp}`)
-    this.pin.getElement().querySelector('span').textContent = this.size === 'big' ? shot.place.name : ''
-    // The name goes on the side away from the plane
-    this.pin.getElement().classList.toggle('above', shot.place.over[1] <= shot.place.coord[1])
-    this.pin.addTo(this.map)
+    this.name.textContent = this.size === 'big' ? shot.place.name : ''
     this.route(shot.line)
   }
 
@@ -55,15 +51,17 @@ export class Closeup {
     this.ready = new Promise((resolve) => this.map.once('style.load', resolve))
     this.map.once('idle', () => this.container.classList.add('ready'))
 
-    const pin = document.createElement('div')
-    pin.className = `close-pin ${this.size}`
-    pin.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><use/></svg><span></span>'
-    this.pin = new maplibre.Marker({ element: pin, anchor: 'center' }).setLngLat([0, 0])
+    const over = Object.assign(document.createElement('div'), { className: 'over-map' })
+    this.label = Object.assign(document.createElement('div'), { className: 'close-pin' })
+    this.name = document.createElement('span')
+    this.label.append(this.name)
+    over.append(this.label)
+    this.map.getCanvasContainer().append(over)
     this.maplibre = maplibre
     this.map.on('dragstart', () => { this.moved = true })
     this.map.on('zoom', () => {
       this.container.classList.toggle('low', this.map.getZoom() > 5.5)
-      pin.style.setProperty('--smaller', 1 - this.#size().icon * SMALLER)
+      if (this.pin) this.pin.size = this.pin.now = this.#pinSize()
       if (this.landed) this.redraw?.()
     })
   }
@@ -100,6 +98,18 @@ export class Closeup {
     return { pixels, icon }
   }
 
+  #pinSize() {
+    return (this.size === 'big' ? 88 : 58) * (1 - this.#size().icon * SMALLER)
+  }
+
+  // The plane and its route fly at the same height: over the place as high as looks right here, further out higher still
+  #lift() {
+    const { pixels, icon } = this.#size()
+    const { metres, climb } = liftOf(this.map, pixels * (ground.view === 'window' ? 0.5 : 0.22) * (1 - Math.min(1, icon * 1.6)), 0, CLIMB_KM)
+    const base = this.map.getTerrain() ? this.map.queryTerrainElevation(this.shot.place.coord) ?? 0 : 0
+    return { metres, climb, base }
+  }
+
   // The airliner of this flight: the aircraft that really flew when the service knows it
   #plane() {
     const { flight, path } = this.shot
@@ -108,8 +118,24 @@ export class Closeup {
     if (key === this.painted && this.map.getLayer('plane')) return
     this.painted = key
     if (this.map.getLayer('plane')) this.map.removeLayer('plane')
-    this.plane = planeLayer(this.maplibre, 'plane', look, () => this.#size())
+    this.plane = planeLayer(this.maplibre, 'plane', look, () => this.#size(), () => {
+      const { metres, climb, base } = this.#lift()
+      return base + metres * climbed(this.along, this.total, climb)
+    })
     this.map.addLayer(this.plane)
+  }
+
+  // The route in the air, its shadow and the pin on the place
+  #rise() {
+    const { place, line: points } = this.shot
+    if (!this.map.getLayer('air')) {
+      this.air = airLayer('air', { look: airLook, lift: () => this.#lift(), width: this.size === 'big' ? 5 : 4 })
+      this.map.addLayer(this.air, this.map.getLayer('plane') ? 'plane' : undefined)
+    }
+    this.pin = { coord: place.coord, stamp: place.stamp, size: this.#pinSize(), element: this.label }
+    this.air.pins([this.pin])
+    this.air.route(points)
+    this.map.getSource('shadow')?.setData(line(points ?? []))
   }
 
   /** Draws the route, and flies the plane along it as far as the place */
@@ -118,10 +144,11 @@ export class Closeup {
     this.shot.line = points
     if (!points) {
       this.plane?.set(null)
-      for (const part of ['flown', 'ahead']) this.map.getSource(part)?.setData(line([]))
+      this.#rise()
       return
     }
     const cum = cumulativeKm(points)
+    this.total = cum.at(-1)
     const passes = locateOnLine(points, this.shot.place.coord, cum)
     // It stops just short of a place that lies right below, so that it does not cover it
     const stop = () => {
@@ -136,22 +163,13 @@ export class Closeup {
     }
     let at = stop()
     const start = at - this.km * 0.8
-    const middle = at
-    const move = (km, whole = true) => {
-      // Zoomed out, all of the route shows
-      const reach = this.map.getZoom() < this.home - 1 ? Infinity : REACH_KM
-      const near = points.filter((_, i) => Math.abs(cum[i] - middle) < reach)
-      const kms = cum.filter((km) => Math.abs(km - middle) < reach)
+    const move = (km) => {
       const here = pointAtKm(points, km, cum)
       this.plane.set({ at: here, heading: bearingDeg(pointAtKm(points, km - 2, cum), pointAtKm(points, km + 2, cum)) })
-      // Over 3D mountains a new line means painting the ground again, so while the plane moves that happens less often
-      const now = performance.now()
-      if (!whole && this.map.getTerrain() && now - this.lined < 200) return
-      this.lined = now
-      this.map.getSource('flown')?.setData(line([...near.filter((_, i) => kms[i] < km), here]))
-      this.map.getSource('ahead')?.setData(line([here, ...near.filter((_, i) => kms[i] > km)]))
+      this.air.move(km)
     }
     this.#plane()
+    this.#rise()
     this.redraw = () => {
       if (this.landed) this.along = stop()
       move(this.along)
@@ -173,7 +191,7 @@ export class Closeup {
       at = stop() // the map may have been zoomed meanwhile
       const part = Math.min(1, Math.max(0, now - began) / (CLOSEUPS.glide * 1000))
       this.along = start + (at - start) * (1 - (1 - part) ** 3)
-      move(this.along, part === 1)
+      move(this.along)
       if (part < 1) this.frame = requestAnimationFrame(step)
       else this.landed = true
     }
@@ -202,7 +220,9 @@ export class Closeup {
     this.map.once('style.load', () => {
       if (this.moved) this.map.easeTo({ pitch: this.#tilt() })
       else this.#frame()
-      if (!this.shot?.line) return
+      if (!this.shot) return
+      this.#rise()
+      if (!this.shot.line) return
       this.#plane()
       this.redraw?.()
     })

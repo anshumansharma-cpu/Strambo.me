@@ -143,20 +143,3 @@ export function simplify(line, toleranceKm = 2) {
 function round(v) {
   return Math.round(v * 1e5) / 1e5
 }
-
-/** The line in two sets: the parts that were tracked, and the parts between them that are a guess */
-export function trackedParts(line, path) {
-  const same = (a, b) => Math.abs(a[0] - b[0]) < 0.002 && Math.abs(a[1] - b[1]) < 0.002
-  const gaps = gapsIn(path)
-  const tracked = []
-  let from = 0
-  for (const [a, b] of gaps) {
-    const start = line.findIndex((point, i) => i >= from && same(point, a))
-    const end = line.findIndex((point, i) => i > start && same(point, b))
-    if (start < 0 || end < 0) continue
-    tracked.push(line.slice(from, start + 1))
-    from = end
-  }
-  tracked.push(line.slice(from))
-  return { tracked: tracked.filter((part) => part.length > 1), guessed: gaps.map(([a, b]) => greatCircle(a, b)) }
-}

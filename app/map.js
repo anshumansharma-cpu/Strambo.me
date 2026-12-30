@@ -1,7 +1,7 @@
 // The map. While you choose a flight it is a globe with the flights on the list.
 // After that it shows the route with a stamp for each place, for when there is no connection for the map in tripmap.js.
 import { geoAzimuthalEquidistant, geoOrthographic, geoGraticule10, geoPath, feature, mesh } from '../vendor/geo-map.js'
-import { tripLine, cumulativeKm, pointAtKm, trackedParts } from './geo.js'
+import { tripLine, cumulativeKm, pointAtKm } from './geo.js'
 
 const CLOSE_KM = 700 // how much of the land around a place fits across the map
 const NEAREST = 12 // how far the buttons zoom in, compared to the whole route
@@ -67,7 +67,6 @@ export class RouteMap {
     this.facing = [15, 28] // the point of the globe in the middle
     this.chosen = -1
     this.turning = 0
-    this.km = 0
     let size = ''
     new ResizeObserver(() => {
       const now = `${svg.clientWidth} ${svg.clientHeight}`
@@ -230,13 +229,12 @@ export class RouteMap {
     const [lon, lat] = pointAtKm(line, total / 2, cum)
     const route = { type: 'LineString', coordinates: line }
     const edge = width < 500 ? 30 : 64
-    const foot = this.svg.dataset.foot ? Number(this.svg.dataset.foot) : 0 // covered by the controls
     // Seen from above the middle of the route, so the shortest way would be a straight line
     const projection = geoAzimuthalEquidistant().rotate([-lon, -lat]).clipAngle(130)
-      .fitExtent([[edge, edge], [width - edge, height - edge - foot]], route)
+      .fitExtent([[edge, edge], [width - edge, height - edge]], route)
     this.wholeScale = projection.scale()
     if (this.view) {
-      projection.clipExtent(null).rotate([-this.view.center[0], -this.view.center[1]]).scale(this.view.scale).translate([width / 2, (height - foot) / 2])
+      projection.clipExtent(null).rotate([-this.view.center[0], -this.view.center[1]]).scale(this.view.scale).translate([width / 2, height / 2])
     }
     projection.clipExtent([[-20, -20], [width + 20, height + 20]])
     const path = geoPath(projection)
@@ -246,14 +244,10 @@ export class RouteMap {
     const land = draw('g')
     const ends = [[trip.from, line[0]], ...(trip.stop ? [[trip.stop.airport, trip.stop.airport.coord]] : []), [trip.to, line.at(-1)]].map(([airport, coord]) => {
       const [x, y] = projection(coord)
-      const low = y > (height - foot) / 2
+      const low = y > height / 2
       return draw('g', { class: 'end' }, draw('circle', { cx: x, cy: y, r: 4.5 }),
         text(airport.city, { x, y: y + (low ? 24 : -15), 'text-anchor': x > width * 0.8 ? 'end' : x < width * 0.2 ? 'start' : 'middle' }))
     })
-    this.flown = draw('path', { class: 'flown' })
-    // The stretches that nobody tracked look different, because there the line is only a guess
-    const { tracked, guessed } = trackedParts(line, trip.path)
-    const several = (parts) => path({ type: 'MultiLineString', coordinates: parts }) ?? ''
     const size = width < 500 ? 7.5 : 10
     this.pins = trip.places.map((place) => {
       const active = place.id === this.active?.id
@@ -268,10 +262,8 @@ export class RouteMap {
       pin.addEventListener('click', () => this.onPlace(place))
       return pin
     })
-    this.plane = draw('g', { class: 'here' }, draw('circle', { r: 9 }), draw('circle', { r: 6 }))
     const top = this.pins.filter((pin) => pin.classList.contains('active'))
-    this.svg.replaceChildren(land, draw('path', { class: 'guess', d: several(guessed) }), draw('path', { class: 'ahead', d: several(tracked) }), this.flown, ...ends, ...this.pins.filter((pin) => !top.includes(pin)), this.plane, ...top)
-    this.move(this.km)
+    this.svg.replaceChildren(land, draw('path', { class: 'way', d: path({ type: 'LineString', coordinates: line }) ?? '' }), ...ends, ...this.pins.filter((pin) => !top.includes(pin)), ...top)
     this.#land(land, path)
   }
 
@@ -281,16 +273,6 @@ export class RouteMap {
       if (!group.isConnected) return
       group.append(draw('path', { class: 'land', d: path(land) ?? '' }), draw('path', { class: 'borders', d: path(borders) ?? '' }))
     } catch { /* the route still shows without the land */ }
-  }
-
-  move(km) {
-    this.km = km
-    if (!this.pins) return
-    const here = pointAtKm(this.line, km, this.cum)
-    const [x, y] = this.projection(here)
-    this.plane.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`)
-    const behind = this.line.filter((_, i) => this.cum[i] < km)
-    this.flown.setAttribute('d', this.path({ type: 'LineString', coordinates: [...behind, here] }) ?? '')
   }
 
   // Dragging with a mouse slides the drawing along, and it is drawn again where it is let go
@@ -313,8 +295,7 @@ export class RouteMap {
       start = null
       if (!svg.classList.contains('dragging')) return
       svg.classList.remove('dragging')
-      const foot = Number(svg.dataset.foot ?? 0)
-      const center = this.projection.invert([svg.clientWidth / 2 - dx, (svg.clientHeight - foot) / 2 - dy])
+      const center = this.projection.invert([svg.clientWidth / 2 - dx, svg.clientHeight / 2 - dy])
       if (center.every(Number.isFinite)) this.view = { center, scale: this.projection.scale() }
       this.render()
       // The click that ends a drag should not open a place

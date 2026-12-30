@@ -11,14 +11,11 @@ import { cardPhotos, fillCard, Viewer } from './photos.js'
 import { article, articleLink, keepArticles } from './article.js'
 import { factInArticle } from './facts.js'
 import { articleView } from './reader.js'
-import { tripLine, cumulativeKm, haversineKm, locateOnLine, gapsIn } from './geo.js'
+import { tripLine, cumulativeKm, haversineKm, gapsIn } from './geo.js'
 import { realPath, flightOptions, airlineName } from './flights.js'
 import { LIKES } from './likes.js'
 
-const NOTICE_KM = 60 // a quiet notice says a place is coming up this far ahead
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
-const OFF_ROUTE_KM = 250 // farther than this from the route, the location is not from this flight
-const PREVIEW_SECONDS = 40
 const PICKS = 6 // raise this when the way the places are picked changes, so that kept flights get new ones
 
 const $ = (id) => document.getElementById(id)
@@ -28,9 +25,6 @@ const store = {
 }
 
 let trip = null
-let km = 0
-let minute = 0 // of the trip
-let mode = 'still' // 'still', 'preview' or 'flying'
 let shown = null // the place in the panel
 let view = 'start' // what the panel shows
 let search = 0
@@ -42,14 +36,12 @@ const drawing = new RouteMap($('map'), { onPlace: (place) => openPlace(place, 't
 const streets = new TripMap($('trip-map'), {
   onPlace: (place) => openPlace(place, 'trip'),
   onState: (up) => { $('app').dataset.streets = up ? 'yes' : 'no' },
-  foot: () => Number($('map').dataset.foot ?? 0),
 })
 const map = {
   browse(flights) { streets.hide(); drawing.browse(flights) },
   highlight: (index) => drawing.highlight(index),
   show(trip) { drawing.show(trip); streets.show(trip) },
   focus(place) { drawing.focus(place); streets.focus(place) },
-  move(km) { drawing.move(km); streets.move(km) },
   zoom: (factor) => (streets.up ? streets.zoom(factor) : drawing.zoom(factor)),
 }
 
@@ -80,8 +72,6 @@ function between(pairs, value, x, y) {
   return a[y] + ((b[y] - a[y]) * (Math.min(value, b[x]) - a[x])) / (b[x] - a[x] || 1)
 }
 const minuteAt = (position) => between(times(), position, 0, 1)
-const kmAt = (time) => (time >= times().at(-1)[1] ? trip.km : between(times(), time, 1, 0))
-const minutesUntil = (position) => Math.round(minuteAt(position) - minute)
 function duration(minutes) {
   if (minutes < 60) return `${Math.max(1, minutes)}\u00A0min`
   const rest = minutes % 60
@@ -137,7 +127,7 @@ $('run-example').addEventListener('click', async () => {
   scrollTo({ top: 0 })
   const [a, b] = await Promise.all(['LHR', 'IST'].map(airport))
   const flight = await realPath({ flight: 'TK1980', from: 'LHR', to: 'IST' }).catch(() => null)
-  if (await find(a, b, [], flight)) $('play').click()
+  await find(a, b, [], flight)
 })
 
 let worker
@@ -160,7 +150,6 @@ const say = (text) => { $('problem').textContent = text; $('problem').hidden = !
 /** Starts from a flight number: the path comes first, and it says which airports */
 async function findNumber(number) {
   const turn = ++search
-  stop()
   say('')
   stage('searching')
   $('progress').textContent = `Looking up ${number}…`
@@ -187,7 +176,6 @@ async function findNumber(number) {
 /** Finds the places for a flight and shows them. True when it worked. */
 async function find(a, b, likes, flight = null) {
   const turn = ++search
-  stop()
   say('')
   stage('searching')
   scrollTo({ top: 0 }) // on a phone the map is above the panel
@@ -203,9 +191,8 @@ async function find(a, b, likes, flight = null) {
     $('progress').textContent = `Fetching ${result.places.length} stories…`
     await addStories(result.places)
     if (turn !== search) return
-    trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), position: 0, picks: PICKS }
+    trip = { from: a, to: b, likes, ...result, path, minutes: flight?.minutes ?? null, number: flight?.flight, flown: flight?.date, source: flight?.source, foundAt: Date.now(), picks: PICKS }
     if (flight?.legs) planStop(flight)
-    km = 0
     store.set('trip', trip)
     history.replaceState(null, '', `?from=${a.code}&to=${b.code}`)
     $('resume').hidden = true
@@ -228,7 +215,6 @@ const dayIn = (time, zone) => Date.parse(new Date(time).toLocaleDateString('en-C
 let choices = [] // the flights on the list
 async function pickFlight(a, b) {
   const turn = ++search
-  stop()
   say('')
   scrollTo({ top: 0 })
   stage('searching')
@@ -309,7 +295,6 @@ function stage(name) {
   for (const part of document.querySelectorAll('[data-view]')) part.hidden = part.dataset.view !== view
   const choosing = ['searching', 'options', 'likes'].includes(view)
   const onFlight = Boolean(trip) && !choosing && view !== 'start'
-  document.querySelector('.fly-bar').hidden = !onFlight
   document.querySelector('.map-tools').hidden = choosing
   $('view-menu').hidden = true
   // Without a flight the map area shows the close-ups
@@ -320,21 +305,12 @@ function stage(name) {
   $('panel').scrollTop = back ? scrolled[view][0] : 0
   if (view === 'options') map.browse(choices)
   if (view === 'likes') map.browse([asked])
-  fitMap()
 }
-
-// The controls lie over the foot of the map on wide screens, so the route keeps clear of them
-function fitMap() {
-  const bar = document.querySelector('.fly-bar')
-  $('map').dataset.foot = !bar.hidden && getComputedStyle(bar).position === 'absolute' ? bar.offsetHeight + 24 : 0
-}
-addEventListener('resize', fitMap)
 
 // From a flight you picked, back goes to the others on the list
 const others = () => choices.some((option) => option.from.code === trip?.from.code && option.to.code === trip?.to.code)
 $('new-flight').addEventListener('click', () => {
   const list = others()
-  stop()
   trip = null
   store.set('trip', null)
   $('resume').hidden = true
@@ -399,11 +375,10 @@ function showTrip() {
   forgetPdf()
   $('path-note').textContent = pathNote()
   $('ocean').hidden = longestGap() < 1500
-  $('position').max = trip.km
   $('stops').replaceChildren(...trip.places.map((place, i) => {
     const button = make('button', { type: 'button' }, stamp(place.stamp),
       make('strong', { textContent: place.name }), make('em', { textContent: place.teaser || place.about || place.kind }),
-      make('span', { className: 'when' }))
+      make('span', { className: 'when', textContent: `${duration(Math.round(minuteAt(place.at)))} in` })) // after take-off
     button.addEventListener('click', () => openPlace(place, 'trip'))
     return make('li', { value: i + 1 }, button)
   }))
@@ -413,13 +388,12 @@ function showTrip() {
   }
   storiesMissing()
   map.show(trip)
-  moveTo(km)
 }
 
 function pathNote() {
   if (!trip.path) return 'This line is the shortest path, not a real flight. Planes bend around mountains, weather and closed airspace.'
   const missing = Math.round(gapsIn(trip.path).reduce((sum, [a, b]) => sum + haversineKm(a, b), 0) / 10) * 10
-  const guess = missing && `The dashed part (${missing.toLocaleString('en')} km) was not tracked, so there the line is our guess.`
+  const guess = missing && `FlightAware has no positions for ${missing.toLocaleString('en')} km of it, so there the line takes the shortest way.`
   if (trip.legs) {
     const [known, unknown] = [true, false].map((is) => trip.legs.filter((leg) => leg.known === is).map((leg) => leg.number).join(' and '))
     return [
@@ -499,143 +473,10 @@ $('pdf').addEventListener('click', async () => {
   }
 })
 
-function moveTo(next, time) {
-  km = Math.max(0, Math.min(trip.km, next))
-  minute = time ?? minuteAt(km)
-  trip.position = km
-  map.move(km)
-  $('position').value = km
-  $('position').setAttribute('aria-valuetext', `${Math.round(km)} of ${trip.km} km`)
-  const ahead = trip.places.find((place) => place.at > km)
-  const left = ahead && minutesUntil(ahead.at)
-  $('next').textContent = ahead ? `Next: ${ahead.name}, ${where(ahead)}, in ${duration(left)}` : `Next: ${trip.to.city}`
-  ;[...$('stops').querySelectorAll('li:not(.change)')].forEach((item, i) => {
-    const place = trip.places[i]
-    item.classList.toggle('next', place === ahead)
-    // How long after take-off you pass it, or how long from now once you are flying
-    const when = mode !== 'flying' ? `${duration(Math.round(minuteAt(place.at)))} in` : place.at > km ? `in ${duration(minutesUntil(place.at))}` : 'Passed'
-    const label = item.querySelector('.when')
-    if (label.textContent !== when) label.textContent = when
-  })
-}
-
-$('position').addEventListener('input', (event) => {
-  if (mode === 'preview') stop()
-  moveTo(Number(event.target.value))
-  if (mode === 'flying') correct(km)
-})
-$('position').addEventListener('change', () => store.set('trip', trip))
-
-/* Playing the flight at a desk */
-let frame
-$('play').addEventListener('click', () => {
-  if (mode === 'preview') return stop()
-  stop()
-  mode = 'preview'
-  buttons()
-  if (km >= trip.km) moveTo(0)
-  let last = performance.now()
-  const step = (now) => {
-    moveTo(km + ((now - last) / 1000) * (trip.km / PREVIEW_SECONDS))
-    last = now
-    if (km >= trip.km) return stop()
-    frame = requestAnimationFrame(step)
-  }
-  frame = requestAnimationFrame(step)
-})
-
-/* On the plane: the clock carries the position, and GPS corrects it whenever it gets through */
-let clock
-let watch
-$('fly').addEventListener('click', () => {
-  if (mode === 'flying') {
-    stop()
-    trip.flight = null
-    store.set('trip', trip)
-    return
-  }
-  stop()
-  trip.told = []
-  correct(0)
-  fly()
-})
-
-function correct(position) {
-  trip.flight = { ...trip.flight, km: position, time: Date.now() }
-  store.set('trip', trip)
-}
-
-function fly({ aboard = true } = {}) {
-  mode = 'flying'
-  trip.flight.aboard = aboard
-  buttons()
-  $('gps').textContent = aboard ? 'Going by the clock. If we are off, drag the slider to where you are.' : `About where ${trip.number} is right now.`
-  const tick = () => {
-    const time = minuteAt(trip.flight.km) + (Date.now() - trip.flight.time) / 60000
-    moveTo(kmAt(time), time)
-    tell()
-  }
-  tick()
-  clock = setInterval(tick, 5000)
-
-  if (!aboard) return // someone else’s flight, so your own location says nothing
-
-  const line = tripLine({ from: trip.from.coord, to: trip.to.coord, path: trip.path })
-  const cum = cumulativeKm(line)
-  watch = navigator.geolocation?.watchPosition(({ coords, timestamp }) => {
-    if (Date.now() - timestamp > 120000) return
-    const at = locateOnLine(line, [coords.longitude, coords.latitude], cum)
-    if (at.distanceKm > OFF_ROUTE_KM) {
-      $('gps').textContent = 'Your location is far from this route, so we are going by the clock.'
-      return
-    }
-    $('gps').textContent = 'Following your location.'
-    // While you change planes the clock keeps count of the wait
-    if (trip.stop && km === trip.stop.at && Math.abs(at.alongKm - km) < 15) return
-    correct(at.alongKm)
-    tick()
-  }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 })
-}
-
-function stop() {
-  cancelAnimationFrame(frame)
-  clearInterval(clock)
-  if (watch !== undefined) navigator.geolocation.clearWatch(watch)
-  watch = undefined
-  mode = 'still'
-  if (trip) store.set('trip', trip)
-  buttons()
-}
-
-function buttons() {
-  $('play').textContent = mode === 'preview' ? 'Pause' : 'Play the flight'
-  $('fly').textContent = mode !== 'flying' ? 'We just took off' : trip.flight?.aboard === false ? 'Stop following' : 'We have landed'
-  $('play').hidden = mode === 'flying'
-  $('gps').hidden = mode !== 'flying'
-  fitMap()
-}
-
-/* A notice without sound, only while the page is open */
-let hush
-function tell() {
-  if (document.hidden) return
-  const place = trip.places.find((p) => p.at > km && p.at - km <= NOTICE_KM && !trip.told?.includes(p.id))
-  if (!place) return
-  trip.told = [...(trip.told ?? []), place.id]
-  store.set('trip', trip)
-  const notice = $('notice')
-  $('notice-text').textContent = `${place.name} is coming up, ${where(place)}.`
-  notice.onclick = () => { notice.hidePopover?.(); openPlace(place, 'trip') }
-  notice.showPopover?.()
-  clearTimeout(hush)
-  hush = setTimeout(() => notice.matches(':popover-open') && notice.hidePopover(), 8000)
-}
-
 /* Reading */
 const inTrip = (place) => trip?.places.some((p) => p.id === place.id)
 function openPlace(place, from = origin) {
   origin = from
-  if (mode === 'preview') stop()
   const again = view === 'place'
   fillPlace(place)
   stage('place')
@@ -865,7 +706,6 @@ if ('serviceWorker' in navigator) {
 }
 
 /* Pick up where you left off */
-buttons()
 stage('start')
 startMaps({
   onRead: (place) => readFeatured(place),
@@ -884,19 +724,17 @@ if (last?.path && Date.now() - last.foundAt > PATH_DAYS * 86400e3) {
 const link = new URLSearchParams(location.search)
 function resume() {
   trip = last
-  km = trip.flight ? 0 : Math.min(trip.position ?? 0, trip.km)
   ask.set(trip.from, trip.to)
   history.replaceState(null, '', `?from=${trip.from.code}&to=${trip.to.code}`)
   showTrip()
-  if (trip.flight) fly({ aboard: trip.flight.aboard ?? true })
-  else if (trip.picks !== PICKS && navigator.onLine) pickAgain()
+  if (trip.picks !== PICKS && navigator.onLine) pickAgain()
 }
 /** New places for a flight that was found with an older way of picking. The old ones stay until the new ones are there. */
 async function pickAgain() {
   const old = trip
   try {
     const result = await choose({ from: old.from.coord, to: old.to.coord, path: old.path, likes: old.likes ?? [], seed: Date.now() }, () => {})
-    if (await addStories(result.places) === result.places.length || trip !== old || view !== 'trip' || mode !== 'still') return
+    if (await addStories(result.places) === result.places.length || trip !== old || view !== 'trip') return
     trip = { ...old, ...result, picks: PICKS }
     store.set('trip', trip)
     showTrip()
