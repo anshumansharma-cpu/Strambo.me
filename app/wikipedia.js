@@ -1,32 +1,43 @@
-// The words and the photo for each place, from English Wikipedia
+// The words and the photo for each place, from Wikipedia
 import { factIn } from './facts.js'
 import { haversineKm } from './geo.js'
+import { wikiOf, beside } from './wiki.js'
 
-const API = 'https://en.wikipedia.org/w/api.php'
 const BATCH = 20 // the most the API gives at a time
 
 /** Adds text to every place that has none yet. Returns how many still go without. */
 export async function addStories(places) {
   const waiting = places.filter((place) => !place.long)
-  for (let i = 0; i < waiting.length; i += BATCH) {
-    const batch = waiting.slice(i, i + BATCH)
-    try {
-      const pages = await fetchPages(batch.map((place) => place.title))
-      for (const place of batch) {
-        const page = pages.get(place.title)
-        if (!page?.extract) continue
-        place.about = page.description ? capitalise(page.description) : ''
-        place.long = longFrom(page.extract)
-        // What is odd about it comes first. Only without that, how the article opens.
-        place.teaser = place.fact || factIn(place.long.split(/\n+/), place.name) || teaserFrom(page.extract, page.description)
-        place.photo = page.thumbnail?.source ?? null
-        place.coord = finest(place.coord, page.coordinates?.[0])
-      }
-    } catch (error) {
-      console.warn('Wikipedia did not answer:', error.message)
-    }
+  const languages = [...new Set(waiting.map((place) => wikiOf(place.title).lang))]
+  const batches = languages.flatMap((lang) => {
+    const same = waiting.filter((place) => wikiOf(place.title).lang === lang)
+    return Array.from({ length: Math.ceil(same.length / BATCH) }, (_, i) => same.slice(i * BATCH, (i + 1) * BATCH))
+  })
+  const next = async () => {
+    for (let batch; (batch = batches.shift());) await addTo(batch)
   }
+  await Promise.all([next(), next(), next()])
   return places.filter((place) => !place.long).length
+}
+
+async function addTo(batch) {
+  try {
+    const pages = await fetchPages(batch.map((place) => place.title))
+    for (const place of batch) {
+      const page = pages.get(place.title)
+      if (!page?.extract) continue
+      const english = wikiOf(place.title).lang === 'en'
+      place.about = english ? capitalise(page.description ?? '') : capitalise(place.says ?? '')
+      place.long = longFrom(page.extract)
+      // What is odd about it comes first. Only without that, how the article opens.
+      if (!english) place.teaser = place.about // in English, until the summary is there
+      else place.teaser = place.fact || factIn(place.long.split(/\n+/), place.name) || teaserFrom(page.extract, page.description)
+      place.photo = page.thumbnail?.source ?? null
+      place.coord = finest(place.coord, page.coordinates?.[0])
+    }
+  } catch (error) {
+    console.warn('Wikipedia did not answer:', error.message)
+  }
 }
 
 // Some of our points are rounded to a whole minute, which is up to a kilometre off. Then the point
@@ -47,7 +58,8 @@ export async function addPhotos(places) {
   const next = async () => {
     for (let place; (place = waiting.shift());) {
       try {
-        const response = await fetch(`https://en.wikipedia.org/api/rest_v1/page/media-list/${encodeURIComponent(place.title.replaceAll(' ', '_'))}`, { signal: AbortSignal.timeout(12000) })
+        const { host, name } = wikiOf(place.title)
+        const response = await fetch(`${host}/api/rest_v1/page/media-list/${encodeURIComponent(name.replaceAll(' ', '_'))}`, { signal: AbortSignal.timeout(12000) })
         if (response.status === 429) return // enough for now, the rest can wait for another visit
         if (!response.ok) continue
         const { items = [] } = await response.json()
@@ -90,7 +102,7 @@ export function summary(title) {
     const loading = fetchPages([title]).then((pages) => {
       const page = pages.get(title)
       const text = teaserFrom(page?.extract, page?.description, 300)
-      return text ? { title: page.title, about: capitalise(page.description ?? ''), text, photo: page.thumbnail ? smaller(page.thumbnail.source) : null } : null
+      return text ? { title: beside(title, page.title), about: capitalise(page.description ?? ''), text, photo: page.thumbnail ? smaller(page.thumbnail.source) : null } : null
     })
     summaries.set(title, loading)
     loading.catch(() => summaries.delete(title))
@@ -98,13 +110,15 @@ export function summary(title) {
   return summaries.get(title)
 }
 
+/** Map of title -> page. All of the titles are in the same Wikipedia. */
 async function fetchPages(titles) {
+  const { host } = wikiOf(titles[0])
   const query = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '2', redirects: '1', origin: '*',
     prop: 'extracts|pageimages|description|coordinates', colimit: '50', exintro: '1', explaintext: '1', exlimit: '20',
-    pilimit: '20', pithumbsize: '960', titles: titles.join('|'),
+    pilimit: '20', pithumbsize: '960', titles: titles.map((title) => wikiOf(title).name).join('|'),
   })
-  const ask = () => fetch(`${API}?${query}`, { signal: AbortSignal.timeout(12000) })
+  const ask = () => fetch(`${host}/w/api.php?${query}`, { signal: AbortSignal.timeout(12000) })
   let response = await ask()
   if (response.status === 429) { // too many readers on this connection, so wait a moment
     await new Promise((resolve) => setTimeout(resolve, 2500))
@@ -116,7 +130,7 @@ async function fetchPages(titles) {
   // Follow each title through its spelling fixes and redirects to the page it ended on
   const next = new Map([...(result.normalized ?? []), ...(result.redirects ?? [])].map(({ from, to }) => [from, to]))
   return new Map(titles.map((title) => {
-    let end = title
+    let end = wikiOf(title).name
     for (let hops = 0; next.has(end) && hops < 5; hops++) end = next.get(end)
     return [title, pages.get(end)]
   }))

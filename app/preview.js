@@ -1,6 +1,7 @@
 // A small summary beside a link in an article, so that a topic can be judged without opening it.
 // A mouse shows it by resting on the link, a keyboard by reaching it, a finger with a first tap.
 import { summary } from './wikipedia.js'
+import { wikiOf } from './wiki.js'
 
 const REST = 250 // ms on a link before its summary shows, so that passing over one does nothing
 const LEAVE = 200 // ms to get from the link into the summary
@@ -61,7 +62,7 @@ function fill(title, words, text, open) {
   image?.addEventListener('error', () => { image.remove(); place() })
   const more = open && make('button', { type: 'button', className: 'button second', textContent: 'Read more' })
   more?.addEventListener('click', () => { hide(); open() })
-  box.replaceChildren(...[image, make('strong', { textContent: title }), words?.about && make('span', { textContent: words.about }), text, more].filter(Boolean))
+  box.replaceChildren(...[image, make('strong', { textContent: wikiOf(title).name }), words?.about && make('span', { textContent: words.about }), text, more].filter(Boolean))
   box.setAttribute('role', open ? 'dialog' : 'tooltip')
   box.setAttribute('aria-label', title)
   if (!open) link.setAttribute('aria-describedby', 'preview')

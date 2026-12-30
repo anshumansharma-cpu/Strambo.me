@@ -1,0 +1,39 @@
+"""Writes the sources in data/places/index.json into the page, under "It finds the places", so it names only what is there.
+
+    python3 tools/places/screen.py
+"""
+import json
+import os
+import re
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+GUIDES = {'wikivoyage': 'Wikivoyage', 'wikidata': 'Wikidata', 'openstreetmap': 'OpenStreetMap'}
+
+
+def about(count):
+    """12,345 as 12,000: the numbers go out of date a little every day"""
+    size = 10 ** max(0, len(str(count)) - 2)
+    return f'{count // size * size:,}'
+
+
+def main():
+    folder = os.path.join(ROOT, 'data', 'places')
+    index, quiet = (json.load(open(os.path.join(folder, name, 'index.json'))) for name in ('', 'quiet'))
+    sources = index['sources']
+    groups = [
+        ('Encyclopedias', [('Wikipedia in ' + name, n) if i == 0 else (name, n) for i, (name, n) in enumerate([('English', sources['wikipedia'])] + sorted(index.get('languages', {}).items(), key=lambda pair: -pair[1]))]),
+        ('Guides and maps', sorted(((label, sources[key]) for key, label in GUIDES.items() if sources.get(key)), key=lambda pair: -pair[1])),
+        ('Heritage registers', sorted(index['registers'].items(), key=lambda pair: -pair[1])),
+    ]
+    html = ''.join(f'\n              <h4>{title}</h4>\n              <ul>' + ' '.join(f'<li>{name} <b>{about(n)}</b></li>' for name, n in items) + '</ul>' for title, items in groups if items)
+    file = os.path.join(ROOT, 'index.html')
+    page = open(file).read()
+    page, found = re.subn(r'(<div class="sources">).*?(\n            </div>)', lambda m: m[1] + html + m[2], page, flags=re.S)
+    page, told = re.subn(r'sorts through [\d,]+ places', f"sorts through {about(index['count'] + quiet['count'])} places", page)
+    assert found == told == 1
+    with open(file, 'w') as out:
+        out.write(page)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,12 +1,15 @@
 // Finds the places along a route, off the main thread so the page stays smooth.
 // In:  { from: [lon, lat], to: [lon, lat], path: [[lon, lat], ...] or null, likes: ['castles', ...], wish (see wish.js), seed }
 // The places of the whole world are in small tiles (data/places/), and only those along the route are loaded.
+// A second set of tiles (data/places/quiet/) has places with little to read. They load when someone asks for something
+// or when a long stretch would stay empty.
 // Out: { count } once the places are loaded, then { places, km, nearby }, or { error }
 import { tripLine, cumulativeKm, samplePoints, locateOnLine, simplify } from './geo.js'
 import { selectPlaces, defaultLimit } from './score.js'
 import { stampFor, kindOf } from './likes.js'
 import { oddness } from './facts.js'
 import { finder, searchAlong } from './wish.js'
+import { fillIn } from './sources.js'
 
 const CORRIDOR_KM = 15 // either side of the route
 const WIDE_KM = 30 // in a long gap a place may be this far away
@@ -22,8 +25,8 @@ async function get(name) {
 
 const wrap = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180
 
-/** The one-degree cells within reach of the route, as 'lon,lat' */
-function cellsAlong(line, reach) {
+/** The one-degree cells within reach of the route, as 'lon,lat'. With `spans`, only of these stretches: [[from km, to km], ...] */
+function cellsAlong(line, reach, spans = [[0, Infinity]]) {
   const cells = new Set()
   const add = (lon, lat) => {
     const dLat = reach / 111
@@ -32,7 +35,7 @@ function cellsAlong(line, reach) {
       for (let y = Math.floor(lat - dLat); y <= Math.floor(lat + dLat); y++) cells.add(wrap(x) + ',' + y)
     }
   }
-  for (const { coord } of samplePoints(line, reach / 2)) add(...coord)
+  for (const { km, coord } of samplePoints(line, reach / 2)) if (spans.some(([from, to]) => km >= from && km <= to)) add(...coord)
   return cells
 }
 
@@ -44,21 +47,27 @@ function touches([x, y, size], cells) {
   return false
 }
 
-export function tilesFor(line, index) {
-  const cells = cellsAlong(line, WIDE_KM)
+export function tilesFor(line, index, spans) {
+  const cells = cellsAlong(line, WIDE_KM, spans)
   return index.tiles.flatMap((tile, i) => (touches(tile, cells) ? [i] : []))
 }
 
-async function loadPlaces(line) {
-  const index = await (await get('index.json')).json()
-  const tiles = await Promise.all(tilesFor(line, index).map(async (i) => {
-    const response = await get(`${i}.json.gz`)
+async function loadPlaces(line, folder = '', spans) {
+  const index = await (await get(`${folder}index.json`)).json()
+  const tiles = await Promise.all(tilesFor(line, index, spans).map(async (i) => {
+    const response = await get(`${folder}${i}.json.gz`)
     return JSON.parse(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text())
   }))
   return { rows: tiles.flat(), subjects: index.subjects }
 }
 
-export function choose({ from, to, path, likes, wish, seed = 0 }, { rows, subjects: names, hits = new Map() }) {
+/** The stretches of the route that have no place for longer than a gap may be */
+export function emptyIn({ km, places }) {
+  const stops = [0, ...places.map((place) => place.at), km]
+  return stops.slice(1).map((end, i) => [stops[i], end]).filter(([start, end]) => end - start > GAP_KM)
+}
+
+export function choose({ from, to, path, likes, wish, seed = 0 }, { rows, quiet = [], subjects: names, hits = new Map() }) {
   const says = finder(wish?.words ?? [])
   const line = tripLine({ from, to, path })
   const routeKm = cumulativeKm(line).at(-1)
@@ -68,22 +77,27 @@ export function choose({ from, to, path, likes, wish, seed = 0 }, { rows, subjec
 
   const near = []
   const spare = [] // for the gaps
-  for (const [q, lon, lat, sitelinks, name, title, about, heritage, told, kilobytes] of rows) {
-    if (!cells.has(Math.floor(lon) + ',' + Math.floor(lat))) continue
+  const add = ([q, lon, lat, sitelinks, name, title, about, heritage, told, kilobytes, more], hushed) => {
+    if (!cells.has(Math.floor(lon) + ',' + Math.floor(lat))) return
     const { distanceKm, alongKm, side } = locateOnLine(thin, [lon, lat], thinCum)
-    if (distanceKm > WIDE_KM) continue
+    if (distanceKm > WIDE_KM) return
     const odd = told ? oddness(told) : 0
-    if (odd <= -4) continue // too grim for a plane
+    if (odd <= -4) return // too grim for a plane
     const fact = told && odd >= TOLD ? told : undefined
     const subjects = about.map((i) => names[i])
     // How well it fits what was typed: its name or subject says so, or its article is about it
-    const rank = hits.get(title || name)
-    const wished = !wish ? 0 : says(name) ? 4 : (fact && says(fact)) || subjects.some((subject) => wish.subjects.includes(subject)) ? 3 : rank < 10 ? 2 : rank >= 10 ? 1 : 0
-    const place = { qid: 'Q' + q, name, title: title || name, coord: [lon, lat], sitelinks, subjects, heritage: Boolean(heritage), fact, kilobytes,
+    const { s: source, t: words, a, p: file, u: page, l: lang } = more ?? {}
+    const rank = source ? undefined : hits.get(title || name)
+    const fits = !wish ? 0 : says(name) ? 4 : [fact, a, words].some((text) => text && says(text)) || subjects.some((subject) => wish.subjects.includes(subject)) ? 3 : rank < 10 ? 2 : rank >= 10 ? 1 : 0
+    const wished = hushed && fits > 1 ? fits - 1 : fits // the ones with more to read come first
+    const id = typeof q === 'string' ? q : 'Q' + q
+    const place = { qid: id, name, title: source ? id : (lang ? `${lang}:` : '') + (title || name), source, words, says: a, file, page, quiet: hushed, coord: [lon, lat], sitelinks, subjects, heritage: Boolean(heritage), fact, kilobytes,
       liked: subjects.some((subject) => likes.includes(subject)), wished, distanceKm, alongKm, side }
-    if (distanceKm <= CORRIDOR_KM) near.push(place)
+    if (distanceKm <= CORRIDOR_KM && !hushed) near.push(place)
     spare.push(place)
   }
+  for (const row of rows) add(row, false)
+  for (const row of quiet) add(row, true)
 
   const limit = defaultLimit(routeKm)
   const most = Math.max(limit, Math.min(70, Math.round(routeKm / 160)))
@@ -92,8 +106,8 @@ export function choose({ from, to, path, likes, wish, seed = 0 }, { rows, subjec
     km: Math.round(routeKm),
     nearby: near.length,
     missed: Boolean(hits.missed),
-    places: places.map((p) => ({
-      id: p.qid, name: p.name, title: p.title, coord: p.coord,
+    places: places.map((p) => fillIn({
+      id: p.qid, name: p.name, title: p.source ? undefined : p.title, source: p.source, words: p.words, says: p.says, file: p.file, page: p.page, coord: p.coord,
       at: Math.round(p.alongKm), off: Math.round(p.distanceKm), side: p.side,
       fact: p.fact, liked: p.liked, wished: p.wished > 0, heritage: p.heritage, kind: kindOf(p.subjects), stamp: stampFor(p.qid, p.subjects),
     })),
@@ -105,8 +119,15 @@ if (typeof self !== 'undefined') self.onmessage = async ({ data }) => {
     const line = tripLine(data)
     const loaded = await loadPlaces(line)
     self.postMessage({ count: loaded.rows.length })
-    if (data.wish) loaded.hits = await searchAlong(line, data.wish.words, WIDE_KM)
-    self.postMessage(choose(data, loaded))
+    const quiet = (spans) => loadPlaces(line, 'quiet/', spans).then((more) => { loaded.quiet = more.rows }).catch((error) => console.warn(error.message))
+    if (data.wish) [loaded.hits] = await Promise.all([searchAlong(line, data.wish.words, WIDE_KM), quiet()])
+    let chosen = choose(data, loaded)
+    const empty = emptyIn(chosen)
+    if (!data.wish && empty.length) {
+      await quiet(empty)
+      chosen = choose(data, loaded)
+    }
+    self.postMessage(chosen)
   } catch (error) {
     self.postMessage({ error: String(error?.message ?? error) })
   }

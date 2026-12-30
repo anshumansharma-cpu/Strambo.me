@@ -3,6 +3,8 @@ import { jsPDF } from '../vendor/jspdf.js'
 import { geoAzimuthalEquidistant, geoPath, feature, mesh } from '../vendor/geo-map.js'
 import { tripLine, cumulativeKm, pointAtKm } from './geo.js'
 import { article, articleLink, shorten } from './article.js'
+import { SOURCES } from './sources.js'
+import { foreign } from './wiki.js'
 
 const WORDS = 1500 // about how much of each story goes in
 const PHOTOS = 2 // from inside each article, next to the large one
@@ -175,9 +177,9 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
   const next = async () => {
     for (let job; (job = waiting.shift());) {
       const [place, i] = job
-      const page = await article(place.title, { keep: true }).catch(() => null)
+      const page = place.title && !foreign(place.title) ? await article(place.title, { keep: true }).catch(() => null) : null
       const blocks = page ? shorten(page.blocks, WORDS)
-        : (place.long || place.teaser || '').split(/\n+/).filter(Boolean).map((text) => ({ type: 'p', parts: [text] }))
+        : (place.summary && foreign(place.title) ? place.summary : place.long || place.teaser || '').split(/\n+/).filter(Boolean).map((text) => ({ type: 'p', parts: [text] }))
       let room = PHOTOS
       const first = await photo(place.photo ?? page?.lead?.src)
       for (const block of blocks) {
@@ -185,7 +187,7 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
         if (room && (!first || fileOf(block.src) !== fileOf(first.src))) block.picture = await photo(block.src, 800)
         if (block.picture) room--
       }
-      chapters[i] = { place, blocks, first, whole: Boolean(page) }
+      chapters[i] = { place, blocks, first, whole: Boolean(page) || !place.title || Boolean(foreign(place.title)) }
       onStep(++done, total)
     }
   }
@@ -291,7 +293,10 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
     }
     room(30)
     y += 4
-    write(chapter.whole ? 'Continue reading on Wikipedia' : 'Read the whole article on Wikipedia', { size: 10, color: PURPLE, link: articleLink(spot.title) })
+    const source = SOURCES[spot.source]
+    const language = spot.title && foreign(spot.title)
+    if (source) write(`From ${source.name}, ${source.license[0]}`, { size: 10, color: PURPLE, link: source.link(spot) })
+    else write(language ? `Read the article on Wikipedia in ${language}` : chapter.whole ? 'Continue reading on Wikipedia' : 'Read the whole article on Wikipedia', { size: 10, color: PURPLE, link: articleLink(spot.title) })
     for (let n = start; n <= doc.getNumberOfPages(); n++) feet[n] = running
     await new Promise((resolve) => setTimeout(resolve)) // let the page breathe
   }
@@ -300,7 +305,7 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
   page()
   const last = doc.getNumberOfPages()
   write('Sources', { size: 30, lead: 31, after: 8 })
-  write('The text is powered by Wikipedia. It comes from the articles named here, written by their contributors, and is shared under CC BY-SA 4.0. It was shortened and set again for this file, which is shared under the same license.', { after: 8 })
+  write('The text is powered by Wikipedia and, for some places, Wikivoyage. It comes from the pages named here, written by their contributors, and is shared under CC BY-SA 4.0. It was shortened and set again for this file, which is shared under the same license.', { after: 8 })
   write('https://creativecommons.org/licenses/by-sa/4.0/', { size: 10, color: PURPLE, link: 'https://creativecommons.org/licenses/by-sa/4.0/', after: 8 })
   write(`Places from Wikidata, country outlines from Natural Earth.${trip.path ? ' Flight data from FlightAware.' : ''}`, { after: 12 })
   if (pictures.length) write('Photos', { size: 16, color: PURPLE, after: 4 })

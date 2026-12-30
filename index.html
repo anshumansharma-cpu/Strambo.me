@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=Nunito&family=Inter:wght@400;600&family=Poppins:wght@500&display=block">
   <!-- Raise the number when style.css changes, so browsers do not reuse an old copy -->
-  <link rel="stylesheet" href="style.css?v=54">
+  <link rel="stylesheet" href="style.css?v=55">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -206,21 +206,15 @@
         <div class="demos">
         <article>
           <h3>It finds the places</h3>
-          <p>It looks up to 15 km to either side of your route, and 30 km where there is little below, and sorts through 870,000 places. Small towns and odd spots with a surprising story come before big cities.</p>
+          <p>It looks up to 15 km to either side of your route, and 30 km where there is little below, and sorts through 1,400,000 places. Small towns and odd spots with a surprising story come before big cities.</p>
           <div class="demo">
-            <div class="search" aria-hidden="true">
-              <div class="loading">
-                <svg viewBox="0 0 120 70"></svg>
-                <p class="sorting">Sorting through 160,000 places…</p>
-                <p class="finalizing">Finalizing 28…</p>
-              </div>
-              <div class="itinerary">
-                <div class="stop" style="--row: 0"><svg viewBox="0 0 48 48"><use href="#karpas"/></svg><strong>Karpas</strong><em>Cyprus</em></div>
-                <div class="stop" style="--row: 1"><svg viewBox="0 0 48 48"><use href="#ephesus"/></svg><strong>Ephesus</strong><em>Türkiye</em></div>
-                <div class="stop" style="--row: 2"><svg viewBox="0 0 48 48"><use href="#troy"/></svg><strong>Troy</strong><em>Türkiye</em></div>
-                <div class="stop" style="--row: 3"><svg viewBox="0 0 48 48"><use href="#dubrovnik"/></svg><strong>Dubrovnik</strong><em>Croatia</em></div>
-                <div class="stop" style="--row: 4"><svg viewBox="0 0 48 48"><use href="#montblanc"/></svg><strong>Mont Blanc</strong><em>France and Italy</em></div>
-              </div>
+            <div class="sources">
+              <h4>Encyclopedias</h4>
+              <ul><li>Wikipedia in English <b>1,300,000</b></li></ul>
+              <h4>Guides and maps</h4>
+              <ul><li>Wikidata <b>1,400,000</b></li> <li>Wikivoyage <b>21,000</b></li></ul>
+              <h4>Heritage registers</h4>
+              <ul><li>US National Register <b>69,000</b></li> <li>Wiki Loves Monuments Italy <b>34,000</b></li> <li>Historic England <b>25,000</b></li> <li>Dutch Rijksmonumenten <b>17,000</b></li> <li>denkXweb Hesse <b>15,000</b></li> <li>Czech Monument Catalogue <b>7,100</b></li> <li>Austrian Monuments <b>5,700</b></li> <li>Mérimée France <b>4,100</b></li> <li>Norwegian Kulturminne <b>3,400</b></li> <li>K-samsök Sweden <b>2,900</b></li> <li>Historic Environment Scotland <b>2,900</b></li> <li>Cadw Wales <b>1,500</b></li> <li>Spanish Bienes Culturales <b>1,500</b></li> <li>SIPA Portugal <b>1,200</b></li> <li>Canadian Register <b>1,200</b></li> <li>Archaeological Survey of India <b>1,200</b></li> <li>Swiss Kulturgüter <b>960</b></li> <li>Flanders Heritage <b>760</b></li> <li>Berlin Monuments <b>540</b></li> <li>Catalan Heritage <b>410</b></li> <li>Australian Heritage Database <b>310</b></li> <li>Danish Kulturarv <b>180</b></li> <li>RKY Finland <b>160</b></li></ul>
             </div>
           </div>
         </article>
@@ -442,48 +436,6 @@
           if (entry.isIntersecting && !stillMotion.matches) go(0);
         }).observe(scene);
       }
-    })();
-  </script>
-
-  <!-- Sorts through the places, finalizes 28 of them, then shows the itinerary, over and over -->
-  <script>
-    (() => {
-      const search = document.querySelector(".search");
-      const grid = search.querySelector(".loading svg");
-      const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
-      const STEPS = [["sorting", 3000], ["finalizing", 2400], ["found", 6500]]; // milliseconds on each
-      const COLUMNS = 12;
-      const ROWS = 7;
-      const KEPT = 28; // dots that stay lit while finalizing
-      let timer;
-
-      const dots = Array.from({ length: COLUMNS * ROWS }, (_, i) => {
-        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        dot.setAttribute("cx", 5 + (i % COLUMNS) * 10);
-        dot.setAttribute("cy", 5 + Math.floor(i / COLUMNS) * 10);
-        dot.setAttribute("r", 2.5);
-        dot.style.setProperty("--delay", `${(-1.4 * Math.random()).toFixed(2)}s`);
-        return dot;
-      });
-      grid.append(...dots);
-
-      function pick() {
-        const order = dots.map((dot) => [Math.random(), dot]).sort((a, b) => a[0] - b[0]);
-        order.forEach(([, dot], i) => dot.classList.toggle("kept", i < KEPT));
-      }
-
-      function go(step) {
-        const [name, time] = STEPS[step];
-        if (name === "sorting") pick();
-        search.dataset.step = name;
-        timer = setTimeout(go, time, (step + 1) % STEPS.length);
-      }
-
-      // Without motion the itinerary simply stands there
-      new IntersectionObserver(([entry]) => {
-        clearTimeout(timer);
-        if (entry.isIntersecting && !stillMotion.matches) go(0);
-      }).observe(search);
     })();
   </script>
 

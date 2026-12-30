@@ -1,5 +1,5 @@
 // Shows a Wikipedia article in the panel, with a small credit at the end
-import { articleLink } from './article.js'
+import { articleLink } from './wiki.js'
 import { previewOn } from './preview.js'
 
 const make = (tag, props = {}, ...children) => {

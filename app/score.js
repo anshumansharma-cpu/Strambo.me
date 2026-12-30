@@ -13,8 +13,12 @@ const SETTLEMENTS = new Set(['villages', 'towns'])
 const SCENERY = new Set(['mountains', 'lakes', 'islands', 'rivers', 'parks', 'other']) // something to look at, but no story of a town
 const ALWAYS = new Set(['Q5472191']) // asked for by name, so shown on every route that passes them: Fort Totten State Historic Site
 const WISHED = 0.8 // of the list, at most, for what someone typed
+const FOREIGN = 1 / 3 // of the list, at most, for places with an article in another language only
 const EDGE_KM = 40 // the first and last part of a flight is a climb over the city you already know
 const EDGE_MOST = 3
+
+const readable = (place) => Boolean(place.fact || place.words) || place.kilobytes >= STORY // there is a story to read
+const isForeign = (place) => /^[a-z]{2,3}:/.test(place.title)
 
 /** ~1 place per 100 km, clamped. */
 export function defaultLimit(routeKm) {
@@ -50,7 +54,7 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
   const free = (place) => !titles.has(place.title) && !picks.some((pick) => {
     const km = haversineKm(place.coord, pick.coord)
     return km < APART_KM || (km < 60 && norm(place.name) === norm(pick.name))
-  }) && !(atEdge(place) && picks.filter(atEdge).length >= EDGE_MOST)
+  }) && !(atEdge(place) && picks.filter(atEdge).length >= EDGE_MOST) && !(isForeign(place) && !place.wished && picks.filter(isForeign).length >= limit * FOREIGN)
   const fits = {
     fact: (place) => Boolean(place.fact),
     little: (place) => !place.fact && place.sitelinks < KNOWN,
@@ -63,7 +67,7 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
   /** The place beside a town that has more of a story than the town, or the town itself */
   function story(town, chosen) {
     if (!isSettlement(town)) return town
-    const beside = (close.has(town) ? near : spare).filter((place) => !isSettlement(place) && (place.fact || place.kilobytes >= STORY)
+    const beside = (close.has(town) ? near : spare).filter((place) => !place.quiet && !isSettlement(place) && readable(place)
       && (named(place, town) || (!chosen && !SCENERY.has(subjectOf(place))))
       && haversineKm(place.coord, town.coord) <= BESIDE_KM && free(place))
     return beside.sort((a, b) => named(b, town) - named(a, town) || Boolean(b.fact) - Boolean(a.fact) || b.kilobytes - a.kilobytes)[0] ?? town
@@ -74,9 +78,10 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     let left = places.filter(free)
     if (!left.length) return false
     const only = (test) => { const some = left.filter(test); if (some.length) left = some }
+    only((place) => !place.quiet)
     only((place) => place.liked)
     only(fits[TURNS[turn++ % TURNS.length]])
-    only((place) => place.fact || place.kilobytes >= STORY)
+    only(readable)
     const least = Math.min(...left.map((place) => used.get(subjectOf(place)) ?? 0))
     only((place) => (used.get(subjectOf(place)) ?? 0) === least)
     // Subjects take turns, so that a hundred villages do not outvote one lighthouse
@@ -84,7 +89,7 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
     left = [...bySubject].sort(([a], [b]) => draw(a, seed + turn) - draw(b, seed + turn))[0][1]
     // Of the same subject, the half with the most to read
     const middle = left.map((place) => place.kilobytes).sort((a, b) => a - b)[left.length >> 1]
-    only((place) => place.kilobytes >= middle)
+    only((place) => place.words || place.kilobytes >= middle)
     const drawn = left.sort((a, b) => chance.get(a) - chance.get(b))[0]
     const pick = story(drawn, drawn.liked) // someone who loves villages gets the village, unless the story has its name
     picks.push(pick)
@@ -107,7 +112,7 @@ export function selectPlaces(near, spare, { routeKm, limit = defaultLimit(routeK
   }
 
   // What was typed comes first: the best match of every stretch, then the next best, and it leaves some room for a mix
-  const wanted = split(spare.filter((place) => place.wished)).map((places) => places.sort((a, b) => b.wished - a.wished || (b.kilobytes >= STORY) - (a.kilobytes >= STORY) || chance.get(a) - chance.get(b)))
+  const wanted = split(spare.filter((place) => place.wished)).map((places) => places.sort((a, b) => b.wished - a.wished || readable(b) - readable(a) || chance.get(a) - chance.get(b)))
   for (let round = 0; round < 3 && picks.length < limit * WISHED; round++) {
     const best = wanted.map((places) => { while (places.length && !free(places[0])) places.shift(); return places.shift() }).filter(Boolean)
     if (!best.length) break

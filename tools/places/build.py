@@ -1,4 +1,6 @@
-"""Makes data/places/: every place with a spot on the map and an English Wikipedia article, in small tiles.
+"""Makes data/places/: every place with a spot on the map and something to read or to see, in small tiles.
+
+Most have an English Wikipedia article. The scripts beside this one add places from other sources, and each is optional.
 
 A place is labelled by what it is about and never ranked: what to show depends on the person who flies, so that
 is decided per flight in app/score.js. First run pull.py with the same folder.
@@ -8,20 +10,24 @@ is decided per flight in app/score.js. First run pull.py with the same folder.
 import collections
 import glob
 import gzip
+import hashlib
 import json
 import math
 import os
 import re
 import shutil
 import sys
+import urllib.parse
 
 from pull import ask
+from registers import REGISTERS
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 DATA = os.path.join(ROOT, 'data')
 FULL = 4000  # a tile with more places than this is cut in four
 SHORT = 2000  # bytes of article source. Below this there are only a line or two to read
 EMPTY = 8  # but in a square of one degree with fewer places than this, one of half that length is welcome
+SAME_KM = 0.3  # a sight from another source with the same name this close to one we have is the same sight
 
 # What a place is about: the kinds in Wikidata, each with everything filed under it. The first that fits names the place.
 SUBJECTS = {
@@ -64,12 +70,24 @@ EVERYDAY = '''5341295 2385804 3914 3918 16917 4287745 43229 4830453 34442 79007 
 # A surprising fact does not make these worth a stop: companies, clubs, contests, elections, crashes, people
 NOT_SPOTS = {'Q' + q for q in '''4830453 891723 6881511 43229 476028 163740 46970 11032 14350 1616075 5398426 744913 3002150 18608583 27020041
 40231 110288240 276 3199915 132821 473853 21480300 2223653 5 15238777 847017 12973014 17156793 4498974'''.split()}
+COMPANIES = {'Q4830453', 'Q891723', 'Q6881511'}  # these at least have an address, so they can still be asked for
 AREAS = '56061 6256 5107 165 9430 82794 1620908 3024240'  # whole countries, provinces, districts and oceans
 WORLD_HERITAGE = 'Q9259'
 METRO = 'Q928830'  # many are listed, but all are underground
 # What the name gives away when Wikidata files it as something else, such as a state park
 HISTORIC = re.compile(r'\b(Historic(al)? (Site|Park|Landmark)|Massacre|Indian (Industrial|Boarding|Residential) School|Internment Camp)\b', re.I)
 SHOWS = re.compile(r'\b(Contest|Championships?|Olympics|Games|Awards?|Cup|Grand Prix|season|election)\b')
+
+# What a sight is about when only its name can tell, for sources without kinds
+WORDS = {name: re.compile(r'\b(%s)\b' % (words or '(?!)'), re.I) for name, words in ((name, {
+    'battlefields': 'battlefield|battle of', 'wrecks': 'shipwreck|wreck|ship|submarine|steamer', 'ghosttowns': 'ghost town', 'volcanoes': 'volcano|crater|geyser',
+    'castles': 'castle|fort|fortress|citadel|castillo|château|burg|schloss', 'ruins': 'ruins?|archaeological|ancient|roman|megalith\\w*|dolmen|stone circle|petroglyphs?',
+    'mosques': 'mosque|masjid|cami', 'monasteries': 'monastery|abbey|convent|priory', 'churches': 'church|cathedral|chapel|basilica', 'temples': 'temple|shrine|pagoda|stupa|synagogue|mandir|wat',
+    'graves': 'tomb|cemetery|mausoleum|grave|graves|burial', 'lighthouses': 'lighthouse', 'palaces': 'palace|manor|mansion|villa|palazzo', 'mines': 'mines?|quarry',
+    'mills': 'mill|windmill|watermill|factory|brewery|distillery', 'bridges': 'bridge|dam|aqueduct|viaduct', 'railways': 'railway|railroad|train', 'science': 'observatory|planetarium|space|telescope',
+    'historic': 'historic site|prison|jail|camp|massacre|bunker', 'monuments': 'monument|memorial|statue|obelisk', 'museums': 'museum|gallery|theat(?:er|re)|museo|musée', 'caves': 'caves?|cavern|rocks?|arch',
+    'islands': 'islands?|isle|beach|cape|bay|point', 'mountains': 'mountain|mount|mt|hill|peak|pass', 'lakes': 'lake|lagoon|reservoir', 'rivers': 'river|falls|waterfall|springs?|canyon|gorge',
+    'parks': 'park|gardens?|reserve|forest|zoo|wildlife', 'villages': 'village', 'buildings': 'house|hall|tower|building|library'}.get(name)) for name in SUBJECTS)}
 
 
 def families(classes, folder):
@@ -116,7 +134,8 @@ def main(folder):
     names = list(SUBJECTS)
     kinds = [(i, set(SUBJECTS[name].split())) for i, name in enumerate(names)]
     everyday, areas = set(EVERYDAY.split()), set(AREAS.split())
-    rows, short, out = [], [], collections.Counter()
+    # What is left out of a mix can still be asked for, or fill an empty stretch: the quiet ones
+    rows, short, quiet, out = [], [], [], collections.Counter()
     for qid, (lon, lat, links, title, classes, heritage) in pulled.items():
         above = {root for c in classes for root in family.get(c, ())}
         about = [i for i, roots in kinds if roots & above]
@@ -126,24 +145,100 @@ def main(folder):
         telling = [names[i] for i in about if names[i] not in ('railways', 'buildings')]
         if re.match(r'(Lists?|Geography|Geology|History|Demographics|Economy|Climate|Composition|Solar eclipse) of ', title) or SHOWS.search(title) or re.match(r'\d{4} ', title):
             out['lists and events'] += 1
-        elif not fact and METRO in classes or not telling and NOT_SPOTS & set(classes) or not fact and not heritage and not telling and everyday & above:
-            out['schools, stations, roads, companies'] += 1
+        elif not telling and (NOT_SPOTS - COMPANIES) & set(classes):
+            out['clubs, contests, elections, crashes'] += 1
         elif not fact and not about and areas & above:
             out['whole regions'] += 1
         else:
             name = re.sub(r'\s*\([^)]*\)$', '', title).split(', ')[0]
             thin = not fact and lengths.get(title, SHORT) < SHORT
-            (short if thin else rows).append([int(qid[1:]), round(lon, 4), round(lat, 4), links, name, 0 if name == title else title, about,
+            plain = not fact and METRO in classes or not telling and COMPANIES & set(classes) or not fact and not heritage and not telling and everyday & above
+            (quiet if plain else short if thin else rows).append([int(qid[1:]), round(lon, 4), round(lat, 4), links, name, 0 if name == title else title, about,
                          int(WORLD_HERITAGE in heritage), fact, lengths.get(title, 0) >> 10])
     squares = collections.Counter((math.floor(row[1]), math.floor(row[2])) for row in rows)
     welcome = [row for row in short if squares[math.floor(row[1]), math.floor(row[2])] < EMPTY and lengths[row[5] or row[4]] >= SHORT / 2]
     rows += welcome
-    out['too short to read'] = len(short) - len(welcome)
-    print(len(pulled), 'pulled,', len(rows), 'kept, left out:', dict(out))
+    known = {row[0] for row in welcome}
+    everyday_count = len(quiet)
+    quiet += [row for row in short if row[0] not in known]
+    print(len(pulled), 'pulled,', len(rows), 'kept,', everyday_count, 'everyday and', len(quiet) - everyday_count, 'short ones kept quiet, left out:', dict(out))
+    sources = collections.OrderedDict([('wikipedia', len(rows) + len(quiet))])
+    others(folder, pulled, rows, quiet, sources, families, kinds)
     print({name: sum(1 for row in rows if i in row[6][:1]) for i, name in enumerate(names)}, 'other', sum(1 for row in rows if not row[6]))
 
     target = os.path.join(DATA, 'places')
     shutil.rmtree(target, ignore_errors=True)
+    listed = {row[0] for row in rows + quiet}
+    numbers = os.path.join(folder, 'numbers.json')
+    counts = {name: sum(q in listed for q in ids) for name, ids in json.load(open(numbers)).items()} if os.path.exists(numbers) else {}
+    sources['wikidata'] = sum(isinstance(q, int) for q in listed)  # it has the spot of nearly every place
+    head = {'subjects': names, 'fields': ['qid', 'lon', 'lat', 'sitelinks', 'name', 'title', 'subjects', 'worldHeritage', 'fact', 'kilobytes', 'more'], 'sources': sources, 'registers': {REGISTERS[key]: n for key, n in counts.items() if n}}
+    write(target, rows, head)
+    write(os.path.join(target, 'quiet'), quiet, head)
+
+
+def near(rows):
+    """Whether a place with this name is already on the list, close to this spot"""
+    cells = collections.defaultdict(list)
+    norm = lambda name: re.sub(r'\W+', '', name.lower())
+    for row in rows:
+        cells[math.floor(row[1] * 100), math.floor(row[2] * 100)].append((norm(row[4]), row[1], row[2]))
+
+    def test(name, lon, lat):
+        name, x, y = norm(name), math.floor(lon * 100), math.floor(lat * 100)
+        for a in (x - 1, x, x + 1):
+            for b in (y - 1, y, y + 1):
+                for other, lon2, lat2 in cells.get((a, b), ()):
+                    if (other == name or len(other) > 5 and len(name) > 5 and (other in name or name in other)) and math.hypot((lon - lon2) * math.cos(math.radians(lat)), lat - lat2) * 111 < SAME_KM:
+                        return True
+        return False
+    return test
+
+
+def others(folder, pulled, rows, quiet, sources, families, kinds):
+    """Adds the places from the other sources. The last value of their rows says where they are from: 's' the source,
+    't' the text to read, 'a' what it is in a few words, 'p' its photo on Wikimedia Commons, 'u' its page"""
+    def load(name):
+        file = os.path.join(folder, name)
+        return json.load(open(file)) if os.path.exists(file) else []
+
+    # From the registers in Wikidata: a photo and a line, so they stay quiet
+    listed = {}
+    for name in glob.glob(os.path.join(folder, 'registers', '*.json')):
+        for row in json.load(open(name)):
+            listed.setdefault(row[0], row)
+    family = families(sorted({c for row in listed.values() for c in row[5] if re.fullmatch(r'Q\d+', c)}), folder)
+    count = 0
+    for qid, point, name, says, photo, classes, heritage in listed.values():
+        spot = re.fullmatch(r'Point\((\S+) (\S+)\)', point)
+        if not spot or qid in pulled:
+            continue
+        above = {root for c in classes for root in family.get(c, ())}
+        quiet.append([int(qid[1:]), round(float(spot[1]), 4), round(float(spot[2]), 4), 0, name, 0, [i for i, roots in kinds if roots & above], 0, 0, 0,
+                      {'s': 'registers', **({'a': says} if says else {}), **photo_of(photo)}])
+        count += 1
+    if count:
+        sources['registers'] = count
+
+    # Wikivoyage has words of its own, written for visitors
+    have, count = near(rows), 0
+    for qid, lon, lat, name, page, article, words in load('voyage.json'):
+        if article or qid in pulled or have(name, lon, lat):
+            continue
+        about = [i for i, test in enumerate(WORDS.values()) if test.search(name)]
+        rows.append(['V%d' % count, round(lon, 4), round(lat, 4), 0, name, 0, about, 0, 0, 0, {'s': 'wikivoyage', 't': words, 'u': page}])
+        count += 1
+    if count:
+        sources['wikivoyage'] = count
+
+
+def photo_of(address):
+    """{'p': 'ab/Name.jpg'}: a photo on Wikimedia Commons, with the folder it is in there. Nothing for drawings and scans"""
+    name = urllib.parse.unquote(address).replace(' ', '_')
+    return {'p': hashlib.md5(name.encode()).hexdigest()[:2] + '/' + name} if re.search(r'\.(jpe?g|png)$', name, re.I) else {}
+
+
+def write(target, rows, head):
     os.makedirs(target)
     tiles = []
 
@@ -156,7 +251,7 @@ def main(folder):
                 for b in (y, y + half):
                     cut(a, b, half, [r for r in inside if a <= r[1] < a + half and b <= r[2] < b + half])
             return
-        inside.sort(key=lambda row: row[0])
+        inside.sort(key=lambda row: str(row[0]).zfill(12))
         with gzip.GzipFile(os.path.join(target, '%d.json.gz' % len(tiles)), 'wb', mtime=0) as file:
             file.write(json.dumps(inside, ensure_ascii=False, separators=(',', ':')).encode())
         tiles.append([x, y, size, len(inside)])
@@ -165,8 +260,7 @@ def main(folder):
         for y in range(-90, 90, 20):
             cut(x, y, 20, [r for r in rows if x <= r[1] < x + 20 and y <= r[2] < y + 20])
     with open(os.path.join(target, 'index.json'), 'w') as file:
-        json.dump({'source': 'Wikidata, CC0', 'subjects': names, 'fields': ['qid', 'lon', 'lat', 'sitelinks', 'name', 'title', 'subjects', 'worldHeritage', 'fact', 'kilobytes'],
-                   'count': len(rows), 'tiles': tiles}, file, separators=(',', ':'))
+        json.dump({**head, 'count': len(rows), 'tiles': tiles}, file, separators=(',', ':'))
     print(len(tiles), 'tiles,', sum(os.path.getsize(p) for p in glob.glob(target + '/*')) >> 10, 'KB')
 
 

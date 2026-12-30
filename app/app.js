@@ -11,13 +11,15 @@ import { cardPhotos, fillCard, Viewer } from './photos.js'
 import { article, articleLink, keepArticles, restOf, wordsOf } from './article.js'
 import { factInArticle } from './facts.js'
 import { articleView } from './reader.js'
+import { SOURCES } from './sources.js'
+import { foreign, wikiOf } from './wiki.js'
 import { tripLine, cumulativeKm, haversineKm, gapsIn } from './geo.js'
 import { realPath, flightOptions, airlineName } from './flights.js'
 import { LIKES } from './likes.js'
 import { readWish } from './wish.js'
 
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
-const PICKS = 6 // raise this when the way the places are picked changes, so that kept flights get new ones
+const PICKS = 7 // raise this when the way the places are picked changes, so that kept flights get new ones
 
 const $ = (id) => document.getElementById(id)
 const store = {
@@ -612,7 +614,7 @@ async function showTopic(at) {
   const title = trail[at - 1]
   // Every step of the trail leads back to it
   $('trail').replaceChildren(...[shown.name, ...trail.slice(0, at)].map((name, i) => {
-    const step = make(i === at ? 'span' : 'button', { textContent: name })
+    const step = make(i === at ? 'span' : 'button', { textContent: i ? wikiOf(name).name : name })
     if (i < at) {
       step.type = 'button'
       step.className = 'plain'
@@ -620,7 +622,7 @@ async function showTopic(at) {
     } else step.setAttribute('aria-current', 'page')
     return make('li', {}, step)
   }))
-  $('topic-name').textContent = title
+  $('topic-name').textContent = wikiOf(title).name
   $('topic-text').replaceChildren(make('p', { className: 'note', textContent: 'Opening…' }))
   stage('topic')
   toPanel()
@@ -628,7 +630,7 @@ async function showTopic(at) {
   try {
     const page = await article(title)
     if (view !== 'topic' || depth !== at || trail[at - 1] !== title) return
-    $('topic-name').textContent = page.title
+    $('topic-name').textContent = wikiOf(page.title).name
     $('topic-text').replaceChildren(...articleView(page, { onTopic: (next) => openTopic(next, at + 1), lead: true }))
   } catch {
     if (view !== 'topic' || depth !== at) return
@@ -643,9 +645,9 @@ $('topic-back').addEventListener('click', () => history.back())
 const FROM_WIKIPEDIA = 'From the Wikipedia article'
 const unsummed = new WeakSet()
 const pages = new WeakMap() // the articles of the places that were opened
-const restFor = (place) => pages.has(place) ? restOf(pages.get(place), { openingShown: !place.summary }) : undefined
+const restFor = (place) => !place.title ? null : pages.has(place) ? restOf(pages.get(place), { openingShown: !place.summary }) : undefined
 function showText(place) {
-  const waiting = !place.summary && !unsummed.has(place)
+  const waiting = Boolean(place.title) && !place.summary && !unsummed.has(place)
   const rest = restFor(place) // undefined until the article is here, null when it has nothing to add
   const opening = rest === null ? place.long : place.long?.replace(/\n+/g, ' ').slice(0, 700).replace(/([.!?]) [^.!?]*$/, '$1')
   const words = place.summary || opening || place.teaser || 'The short version has not downloaded yet.'
@@ -665,6 +667,17 @@ function showText(place) {
   showPhotos(place)
 }
 
+/** Who wrote the words, and under which license */
+function showSource(place) {
+  const link = (href, textContent) => make('a', { href, textContent, target: '_blank', rel: 'noopener' })
+  const source = SOURCES[place.source]
+  const language = place.title && foreign(place.title)
+  $('source').replaceChildren(...(source
+    ? ['From ', link(source.link(place), source.name), ', ', link(source.license[1], source.license[0]), ...(place.photo ? ['. Photo from ', link(`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(place.file.slice(3))}`, 'Wikimedia Commons')] : [])]
+    : ['Text and photos from ', link(articleLink(place.title), language ? `Wikipedia in ${language}` : 'Wikipedia'), ', ', link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA')]))
+  $('source').hidden = false
+}
+
 function fillPlace(place) {
   shown = place
   $('place-back-text').textContent = { trip: 'All places', start: 'Back' }[origin]
@@ -674,21 +687,20 @@ function fillPlace(place) {
   $('place-article').hidden = true
   $('place-article').replaceChildren()
   showText(place)
-  if (!pages.has(place)) {
+  if (place.title && !pages.has(place)) {
     article(place.title, { keep: inTrip(place) }).then((page) => {
       pages.set(place, page)
       if (shown === place) showText(place)
     }).catch(() => {}) // the button tries again
   }
-  if (!place.summary && !unsummed.has(place)) {
+  if (place.title && !place.summary && !unsummed.has(place)) {
     addSummary(place).then(() => {
       if (!place.summary) unsummed.add(place)
-      else if (inTrip(place)) store.set('trip', trip)
+      else if (inTrip(place)) tellInList(place)
       if (shown === place) showText(place)
     })
   }
-  $('source-link').href = articleLink(place.title)
-  $('source').hidden = false
+  showSource(place)
   $('keep-reading').textContent = 'Keep reading'
   trail = []
 
@@ -720,9 +732,9 @@ function openPhotos(photos, index) {
 async function morePhotos(current) {
   keepPhotos()
   // The whole articles come in to be read without wifi, and often hold something better than the opening lines
-  keepArticles(current.places.map((place) => place.title), (title, page) => {
+  keepArticles(current.places.flatMap((place) => place.title ?? []), (title, page) => {
     const place = current.places.find((other) => other.title === title)
-    const fact = page && place && !place.fact && factInArticle(page.blocks, place.name)
+    const fact = page && place && !place.fact && !foreign(place.title) && factInArticle(page.blocks, place.name)
     if (!fact) return
     place.fact = place.teaser = fact
     if (trip !== current) return
@@ -736,10 +748,22 @@ async function morePhotos(current) {
   store.set('trip', trip)
   if (view === 'place' && shown?.photos) showPhotos(shown)
   keepPhotos()
-  await addSummaries(current.places, () => {
+  // First the ones that cannot be read in English without a summary
+  const summed = current.places.filter((place) => place.title).sort((a, b) => Boolean(foreign(b.title)) - Boolean(foreign(a.title)))
+  await addSummaries(summed, (place) => {
     if (trip !== current) return false
-    store.set('trip', trip)
+    tellInList(place)
   })
+}
+
+/** Keeps a new summary. A place with an article in another language only now has a line in English for the list. */
+function tellInList(place) {
+  if (foreign(place.title)) {
+    place.teaser = place.summary.match(/^.{30,}?[.!?](?= |$)/)?.[0] ?? place.summary
+    const line = $('stops').querySelectorAll('li:not(.change) em')[trip.places.indexOf(place)]
+    if (line) line.textContent = place.teaser
+  }
+  store.set('trip', trip)
 }
 
 async function keepPhotos() {

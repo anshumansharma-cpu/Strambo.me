@@ -2,15 +2,15 @@
 //   { type: 'h2' or 'h3', text }
 //   { type: 'p' or 'li' or 'quote', parts: ['words', ['linked words', 'Article title'], ...] }
 //   { type: 'photo', src, alt, parts }
-const PAGE = 'https://en.wikipedia.org/api/rest_v1/page/html/'
+import { wikiOf, beside, articleLink } from './wiki.js'
+export { articleLink }
+
 const KEEP = 'strambo-stories' // articles for your own flight, to read without wifi
 const FORM = '1' // raise when the blocks change, so that kept ones are fetched again
 
 // Lists of sources and links, which are no use for reading
 const SKIP = /^(references?|notes?|footnotes|citations?|sources?|bibliography|works cited|further reading|external links|see also|general references|notes and references|references and notes|gallery|explanatory notes|literature)$/i
 const NOISE = 'style, script, link, meta, table, sup.reference, .mw-ref, .mw-references-wrap, .reflist, .navbox, .infobox, .hatnote, .ambox, .metadata, .noprint, .shortdescription, .IPA, .ext-phonos, .rt-commentedText .IPA, .sidebar, .gallery, .toc, .mw-editsection, .portalbox, .sistersitebox, .error, .mw-kartographer-maplink, #coordinates, .geo-nondefault, .geo-multi-punct, [style*="display:none"], [style*="display: none"]'
-
-export const articleLink = (title) => `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(' ', '_'))}`
 
 const read = new Map()
 /** { title, blocks }. With `keep` it stays on the device. */
@@ -28,10 +28,13 @@ async function load(title, keep) {
   const key = keyFor(title)
   const kept = await cache?.match(key)
   if (kept) return kept.json()
-  const response = await ask(PAGE + encodeURIComponent(title.replaceAll(' ', '_')))
+  const { host, name } = wikiOf(title)
+  const response = await ask(`${host}/api/rest_v1/page/html/${encodeURIComponent(name.replaceAll(' ', '_'))}`)
   const page = new DOMParser().parseFromString(await response.text(), 'text/html')
   const lead = pictureOf([...page.querySelectorAll('.infobox img')].find((image) => image.getAttribute('width') >= 180 && PHOTO.test(image.getAttribute('src'))))
-  const result = { title: page.title.replace(/<[^>]+>/g, '') || title, lead, blocks: blocksOf(page) }
+  const result = { title: beside(title, page.title.replace(/<[^>]+>/g, '') || name), lead, blocks: blocksOf(page) }
+  // Links lead on in the same language
+  if (beside(title, '')) for (const { parts = [] } of result.blocks) for (const part of parts) if (Array.isArray(part)) part[1] = beside(title, part[1])
   if (!result.blocks.some((block) => block.type === 'p')) throw new Error('The article is empty')
   if (keep) await cache?.put(key, new Response(JSON.stringify(result))).catch(() => {})
   return result
