@@ -93,7 +93,7 @@ export class Closeup {
     // The card covers the foot of the large map
     const foot = this.size === 'big' ? Math.min(height * 0.22, 130) : 0
     // and, where there is room beside it, its left side
-    const left = this.size === 'big' && width > 700 ? 100 : 0
+    const left = this.size === 'big' && width > 700 ? 155 : 0
     this.map.jumpTo({ center: middle, zoom, pitch: tilt, bearing: turn, padding: { top: 0, left, right: 0, bottom: foot } })
   }
 

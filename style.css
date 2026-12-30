@@ -385,51 +385,6 @@ h1 {
 }
 
 /* One question, answered in one line */
-[data-view="start"] {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-#panel:has(> [data-view="start"]:not([hidden])) {
-  padding-bottom: 0;
-}
-
-/* The sign at the foot of the panel runs from side to side. When there is little room its sky goes first */
-.sign {
-  flex: 0 1 auto;
-  width: calc(100% + 2 * var(--edge));
-  min-height: 11rem;
-  max-height: 60vh;
-  margin: auto calc(-1 * var(--edge)) 0;
-  aspect-ratio: 600 / 430;
-}
-
-.sign :is(.beam, .name) {
-  fill: var(--purple);
-}
-
-.sign .flyer {
-  fill: var(--text);
-}
-
-.sign .castle {
-  fill: var(--cream);
-  fill-rule: evenodd;
-}
-
-.sign .gap {
-  fill: none;
-  stroke: var(--paper);
-  stroke-width: 22;
-  stroke-linejoin: round;
-}
-
-#finder {
-  flex: none;
-  padding-bottom: 2rem;
-}
-
 #finder h2 {
   font-size: clamp(2.25rem, 3.5vw, 3.5rem);
   letter-spacing: -0.03em;
@@ -1959,22 +1914,24 @@ html:has(#viewer[open]) {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: 1fr 1fr;
-  gap: 4rem 2px;
+  gap: 0 2px;
   margin-top: 4rem;
 }
 
+/* Heading, words and block share their rows with the one beside it, so both blocks start and end level */
 .demos article {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
   min-width: 0;
+}
+
+.demos article:not(:last-child) {
+  padding-bottom: 4rem;
 }
 
 .demos article:last-child:nth-child(odd) {
   grid-column: 1 / -1;
-}
-
-.demos article > .demo {
-  flex: 1;
 }
 
 .demos article > p {
@@ -2984,10 +2941,6 @@ html:has(#viewer[open]) {
     min-height: 18rem;
   }
 
-  .sign {
-    max-height: none;
-  }
-
   .answers {
     padding-bottom: 5rem;
   }
@@ -3012,7 +2965,6 @@ html:has(#viewer[open]) {
 @media (max-width: 700px) {
   .demos {
     grid-template-columns: minmax(0, 1fr);
-    gap: 3.5rem;
   }
 
   h1 {

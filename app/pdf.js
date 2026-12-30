@@ -12,8 +12,7 @@ const EDGE = 44
 const TOP = 48
 const FOOT = HEIGHT - 52
 const LINE = WIDTH - 2 * EDGE
-const SIGN = 430 / 600 // the shape of the drawing on the cover
-const MAP = 0.8 // and of the route map, which runs from side to side
+const MAP = 0.68 // the shape of the route map, which runs from side to side at the foot of the cover
 // The colors of the site in light mode. Only the cover is dark, so that the rest prints well.
 const [INK, CREAM, SAND, QUIET, PURPLE] = ['#0C0E18', '#F2ECE0', '#E5DBC5', '#625E5C', '#6B5BD6']
 const DIM = '#A8A39B' // the small lines on the cover
@@ -104,27 +103,6 @@ async function stampMaker() {
   }
 }
 
-/* The drawing under the question on the first screen, for the foot of the cover */
-async function signPicture() {
-  const sign = document.querySelector('.sign').cloneNode(true)
-  sign.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
-  sign.setAttribute('width', 1680)
-  sign.setAttribute('height', 1680 * SIGN)
-  const paint = (selector, looks) => { for (const shape of sign.querySelectorAll(selector)) for (const [key, value] of Object.entries(looks)) shape.setAttribute(key, value) }
-  paint('.beam, .name', { fill: PURPLE })
-  paint('.flyer', { fill: CREAM })
-  paint('.castle', { fill: CREAM, 'fill-rule': 'evenodd' })
-  paint('.gap', { fill: 'none', stroke: INK, 'stroke-width': 22, 'stroke-linejoin': 'round' })
-  const image = new Image()
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(sign))}`
-  await image.decode()
-  const [canvas, ctx] = canvasOf(1680, 1680 * SIGN)
-  ctx.fillStyle = INK
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/png')
-}
-
 /** The route with a number for each place, `ratio` times as high as it is wide */
 async function routeMap(trip, ratio) {
   const topology = await (await fetch(new URL('../data/countries.json', import.meta.url))).json()
@@ -188,7 +166,7 @@ async function routeMap(trip, ratio) {
  */
 export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} }) {
   const total = trip.places.length
-  const [serif, stamp, sign, map] = await Promise.all([base64('../fonts/Newsreader.ttf'), stampMaker(), signPicture(), document.fonts.ready.then(() => routeMap(trip, MAP))])
+  const [serif, stamp, map] = await Promise.all([base64('../fonts/Newsreader.ttf'), stampMaker(), document.fonts.ready.then(() => routeMap(trip, MAP))])
 
   // The stories and their photos, a few at a time
   let done = 0
@@ -252,20 +230,16 @@ export async function makePdf(trip, { facts, whenOf, whereOf, onStep = () => {} 
     y += width * picture.ratio
   }
 
-  /* Cover: dark, with the drawing from side to side at its foot */
+  /* Cover: dark, with the route from side to side at its foot */
   ground(INK)
-  doc.addImage(sign, 'PNG', 0, HEIGHT - WIDTH * SIGN, WIDTH, WIDTH * SIGN, undefined, 'FAST')
-  y = 50
-  const large = title.length > 34 ? 34 : 44
-  write(title, { size: large, lead: large * 1.02, color: CREAM, after: 14 })
-  for (const fact of facts) write(fact, { size: 11.5, color: DIM })
-
-  /* The route */
-  page()
-  doc.addImage(map, 'JPEG', 0, 0, WIDTH, WIDTH * MAP, undefined, 'FAST')
-  y = WIDTH * MAP + 24
-  write('Every flight passes over something remarkable', { size: 25, lead: 27, after: 8 })
-  write('These are the places below this one, in the order you pass them. The times count from take-off, and left and right are as you face forward.', { size: 12 })
+  doc.addImage(map, 'JPEG', 0, HEIGHT - WIDTH * MAP, WIDTH, WIDTH * MAP, undefined, 'FAST')
+  y = 40
+  write('Strambo', { size: 14, color: CREAM, after: 12 })
+  const large = title.length > 34 ? 34 : 42
+  write(title, { size: large, lead: large * 1.02, color: CREAM, after: 10 })
+  for (const fact of facts) write(fact, { size: 11, color: DIM })
+  y += 8
+  write('These are the places below you, in the order you pass them. The times count from take-off, and left and right are as you face forward.', { size: 11, color: CREAM })
 
   /* Contents: the pages are left free and filled in at the end */
   const ROW = 21
