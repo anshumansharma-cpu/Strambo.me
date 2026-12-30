@@ -373,6 +373,89 @@ function build(gl, ...sources) {
 }
 
 /** Holds one plane for a WebGL2 context */
+/** Two white trails behind the engines, soft at the edges and thinner the older they are */
+class Trails {
+  constructor(gl) {
+    this.gl = gl
+    this.program = build(gl, `#version 300 es
+      in vec3 at; // how far back from 0 to 1, left or right engine, edge
+      uniform mat4 view;
+      uniform vec2 course, screen;
+      uniform float size, height;
+      out float back, edge;
+      vec4 spot(float far) {
+        vec2 side = vec2(-course.y, course.x) * at.y * size * 0.15;
+        vec2 ground = side - course * size * (0.12 + far * 14.0);
+        return view * vec4(ground, height, 1.0);
+      }
+      void main() {
+        vec4 here = spot(at.x);
+        vec4 next = spot(at.x + 0.01);
+        vec2 run = normalize((next.xy / next.w - here.xy / here.w) * screen + vec2(1e-6, 0.0));
+        float wide = (0.012 + 0.035 * sqrt(at.x)) * size;
+        vec4 up = view * vec4(0.0, 0.0, wide, 0.0); // as wide on the screen as it would be tall there
+        float pixels = length(up.xy / here.w * screen);
+        back = at.x;
+        edge = at.z;
+        gl_Position = here + vec4(vec2(-run.y, run.x) * pixels * at.z / screen * here.w, 0.0, 0.0);
+      }`, `#version 300 es
+      precision highp float;
+      in float back, edge;
+      uniform float strength;
+      out vec4 color;
+      void main() {
+        float soft = exp(-edge * edge * 3.0) - 0.05;
+        float age = smoothstep(0.0, 0.03, back) * pow(1.0 - back, 1.4);
+        color = vec4(1.0, 1.0, 1.0, max(0.0, soft) * age * 0.7 * strength);
+      }`)
+    this.uniform = Object.fromEntries(['view', 'course', 'screen', 'size', 'height', 'strength'].map((name) => [name, gl.getUniformLocation(this.program, name)]))
+    const STEPS = 48
+    const data = []
+    for (const engine of [-1, 1]) {
+      for (let i = 0; i < STEPS; i++) {
+        const [a, b] = [(i / STEPS) ** 2, ((i + 1) / STEPS) ** 2]
+        for (const [back, edge] of [[a, -1], [a, 1], [b, -1], [b, -1], [a, 1], [b, 1]]) data.push(back, engine, edge)
+      }
+    }
+    this.count = data.length / 3
+    this.array = gl.createVertexArray()
+    this.buffer = gl.createBuffer()
+    gl.bindVertexArray(this.array)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW)
+    const where = gl.getAttribLocation(this.program, 'at')
+    gl.enableVertexAttribArray(where)
+    gl.vertexAttribPointer(where, 3, gl.FLOAT, false, 0, 0)
+    gl.bindVertexArray(null)
+  }
+
+  draw({ view, heading, size, height, width, tall, strength }) {
+    const { gl, uniform } = this
+    const a = (heading * Math.PI) / 180
+    gl.useProgram(this.program)
+    gl.bindVertexArray(this.array)
+    gl.uniformMatrix4fv(uniform.view, false, new Float32Array(view))
+    gl.uniform2f(uniform.course, Math.sin(a), -Math.cos(a))
+    gl.uniform2f(uniform.screen, width, tall)
+    gl.uniform1f(uniform.size, size)
+    gl.uniform1f(uniform.height, height)
+    gl.uniform1f(uniform.strength, strength)
+    gl.disable(gl.CULL_FACE)
+    gl.disable(gl.DEPTH_TEST)
+    gl.disable(gl.STENCIL_TEST)
+    gl.enable(gl.BLEND)
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.drawArrays(gl.TRIANGLES, 0, this.count)
+    gl.bindVertexArray(null)
+  }
+
+  remove() {
+    this.gl.deleteProgram(this.program)
+    this.gl.deleteBuffer(this.buffer)
+    this.gl.deleteVertexArray(this.array)
+  }
+}
+
 export class PlaneModel {
   constructor(gl, { airline, aircraft, sheet = SHEET }) {
     this.gl = gl
@@ -592,6 +675,7 @@ export function planeLayer(maplibre, id, look, size) {
   let map
   let model
   let icon
+  let trails
   let spot = null
   return {
     id,
@@ -601,10 +685,12 @@ export function planeLayer(maplibre, id, look, size) {
       map = owner
       model = new PlaneModel(gl, look)
       icon = new PlaneIcon(gl, look.airline)
+      trails = look.trails ? new Trails(gl) : null // over photos of the ground
     },
     onRemove() {
       model?.remove()
       icon?.remove()
+      trails?.remove()
     },
     set(next) {
       spot = next
@@ -620,23 +706,26 @@ export function planeLayer(maplibre, id, look, size) {
       const [pitch, bearing] = [map.getPitch(), map.getBearing()].map((degrees) => (degrees * Math.PI) / 180)
       // In the map's own pixels (and metres upwards), and in full precision: close to the ground the plane would shake otherwise
       const world = 512 * 2 ** map.getZoom()
+      const floor = map.getTerrain?.() ? map.queryTerrainElevation(spot.at) ?? 0 : 0 // the mountains below it
       const unit = metre * large * world
-      const view = multiply(Array.from(modelViewProjectionMatrix), [unit, 0, 0, 0, 0, unit, 0, 0, 0, 0, large, 0, x * world, y * world, 0, 1])
+      const view = multiply(Array.from(modelViewProjectionMatrix), [unit, 0, 0, 0, 0, unit, 0, 0, 0, 0, large, 0, x * world, y * world, floor, 1])
       // Which way the route runs on the screen. The icon lies flat on it, so the plane turns its back to you on the way there.
       const course = (spot.heading * Math.PI) / 180 - bearing
       const angle = Math.atan2(Math.sin(course), Math.cos(course) * Math.cos(pitch))
       const bend = Math.atan2(Math.sin(angle - course), Math.cos(angle - course)) * turned
       const facing = Math.min(1, turned * 1.6)
-      const height = model.type.length * 0.22 * (1 - facing)
+      const height = model.type.length * (trails ? 0.5 : 0.22) * (1 - facing)
+      const strength = 1 - smooth(0.7, 0.95, turned)
       if (turned < 1) {
+        trails?.draw({ view, heading: spot.heading, size: model.type.length, height, width: map.getContainer().clientWidth, tall: map.getContainer().clientHeight, strength: strength * (1 - facing) })
         model.draw({
           view,
           heading: spot.heading + (bend * 180) / Math.PI,
           eye: [-Math.sin(bearing) * Math.sin(pitch), Math.cos(bearing) * Math.sin(pitch), Math.cos(pitch)],
           lean: { angle: pitch * facing, bearing },
           height,
-          strength: 1 - smooth(0.7, 0.95, turned),
-          shade: 1 - facing,
+          strength,
+          shade: trails ? 0 : 1 - facing, // so high above real mountains it has no shadow
         })
       }
       if (turned > 0.4) {

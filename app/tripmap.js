@@ -1,6 +1,6 @@
 // The map of your flight: a globe that you can zoom into as far as the streets.
 // Without a connection, the drawing in map.js takes its place.
-import { loadLibrary, style, line, lines, ground, credits, manners } from './basemap.js'
+import { loadLibrary, style, line, lines, ground, credits, manners, leanAt } from './basemap.js'
 import { tripLine, cumulativeKm, pointAtKm, haversineKm, trackedParts } from './geo.js'
 
 const NEAR_KM = 40 // how much of the land around a place fits across the map
@@ -57,7 +57,7 @@ export class TripMap {
     const map = this.map = new maplibre.Map({
       container: this.container, style: style('trip'), center: this.trip.from.coord, zoom: 2, minZoom: 0, ...manners,
       cooperativeGestures: !mouse, // on a phone one finger scrolls the page, two move the map
-      dragRotate: false, pitchWithRotate: false,
+      maxPitch: 80,
     })
     map.touchZoomRotate.disableRotation()
     credits(this.container)
@@ -69,7 +69,11 @@ export class TripMap {
       if (++this.failed >= PATIENCE) this.#state(false)
     })
     for (const type of ['dragstart', 'zoomstart']) map.on(type, ({ originalEvent }) => { if (originalEvent) this.whole = false })
-    map.on('zoom', () => this.container.classList.toggle('near', map.getZoom() > NAMES_FROM))
+    map.on('zoom', () => {
+      this.container.classList.toggle('low', map.getZoom() > 5.5)
+      this.container.classList.toggle('near', map.getZoom() > NAMES_FROM)
+      this.#cover()
+    })
 
     const dot = Object.assign(document.createElement('div'), { className: 'here-dot' })
     this.here = new maplibre.Marker({ element: dot }).setLngLat([0, 0]).addTo(map)
@@ -91,6 +95,16 @@ export class TripMap {
       button.setAttribute('aria-label', place.name)
       return { place, marker, button }
     })
+    this.covered = null
+    this.#cover()
+  }
+
+  // Seen from far away, a stamp on the other side of the globe is hidden. Close by, a hill in front never hides one.
+  #cover() {
+    const hidden = this.map.getZoom() < 6 ? '0' : '1'
+    if (this.covered === hidden) return
+    this.covered = hidden
+    for (const { marker } of this.pins) marker.setOpacity('1', hidden)
   }
 
   // The parts of the route that stay the same while the plane moves
@@ -116,12 +130,12 @@ export class TripMap {
     const right = width < 500 ? 60 : 0 // below the buttons
     const padding = { top: 0, left: 0, right, bottom: this.foot() }
     const center = [lon, Math.max(-78, Math.min(78, lat))]
-    const before = { center: map.getCenter(), zoom: map.getZoom(), padding: map.getPadding() }
+    const before = { center: map.getCenter(), zoom: map.getZoom(), padding: map.getPadding(), pitch: map.getPitch(), bearing: map.getBearing() }
     const samples = Array.from({ length: 41 }, (_, i) => pointAtKm(points, (cum.at(-1) * i) / 40, cum))
     // A point behind the globe comes back as another one, on the side that you see
     const inFront = (point, x, y) => haversineKm(point, map.unproject([x, y]).toArray()) < 200
     const fits = (zoom, round) => {
-      map.jumpTo({ center, zoom, padding })
+      map.jumpTo({ center, zoom, padding, pitch: 0, bearing: 0 })
       return samples.every((point) => {
         const { x, y } = map.project(point)
         return x > edge && x < width - edge - right && y > edge && y < height - edge - padding.bottom && (round || inFront(point, x, y))
@@ -139,9 +153,9 @@ export class TripMap {
     }
     // The longest routes go around the edge of the globe, wherever you look from
     const zoom = search(false) ?? search(true) ?? 0
-    if (!slowly || still.matches) return void map.jumpTo({ center, zoom, padding })
+    if (!slowly || still.matches) return void map.jumpTo({ center, zoom, padding, pitch: 0, bearing: 0 })
     map.jumpTo(before)
-    map.flyTo({ center, zoom, padding, duration: 1600 })
+    map.flyTo({ center, zoom, padding, pitch: 0, bearing: 0, duration: 1600 })
   }
 
   /** Moves in on a place, or back out to the whole route */
@@ -157,12 +171,14 @@ export class TripMap {
     this.whole = false
     const km = Math.max(NEAR_KM, (place.off ?? 0) * 2.6)
     const zoom = Math.log2((40075 * Math.cos((place.coord[1] * Math.PI) / 180) * this.container.clientWidth) / (512 * km))
-    this.map.flyTo({ center: place.coord, zoom, padding: { top: 0, left: 0, right: 0, bottom: this.foot() }, duration: still.matches ? 0 : 2200 })
+    this.map.flyTo({ center: place.coord, zoom, pitch: leanAt(zoom), padding: { top: 0, left: 0, right: 0, bottom: this.foot() }, duration: still.matches ? 0 : 2200 })
   }
 
   zoom(factor) {
     this.whole = false
-    this.map?.easeTo({ zoom: this.map.getZoom() + Math.log2(factor), duration: still.matches ? 0 : 300 })
+    if (!this.map) return
+    const zoom = this.map.getZoom() + Math.log2(factor)
+    this.map.easeTo({ zoom, pitch: leanAt(zoom), duration: still.matches ? 0 : 300 })
   }
 
   move(km) {
@@ -177,6 +193,10 @@ export class TripMap {
     if (!this.map) return
     this.failed = 0
     this.map.setStyle(style('trip'), { diff: false })
-    this.map.once('style.load', () => { if (this.trip) this.#draw() })
+    this.map.once('style.load', () => {
+      if (!this.trip) return
+      this.#draw()
+      this.map.easeTo({ pitch: this.whole ? 0 : leanAt(this.map.getZoom()), duration: 0 })
+    })
   }
 }

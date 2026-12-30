@@ -48,7 +48,7 @@ export class Closeup {
     this.map = new maplibre.Map({
       container: this.container, style: style(this.size), center: this.shot.place.coord, zoom: 8, ...manners,
       interactive: large, cooperativeGestures: large, // the wheel and one finger scroll the page. With Ctrl, a pinch or two fingers they move the map
-      maxPitch: 70, minZoom: 2,
+      maxPitch: 80, minZoom: 2,
       canvasContextAttributes: { antialias: true }, // smooth edges on the plane
     })
     if (large) credits(this.container)
@@ -62,9 +62,15 @@ export class Closeup {
     this.maplibre = maplibre
     this.map.on('dragstart', () => { this.moved = true })
     this.map.on('zoom', () => {
+      this.container.classList.toggle('low', this.map.getZoom() > 5.5)
       pin.style.setProperty('--smaller', 1 - this.#size().icon * SMALLER)
       if (this.landed) this.redraw?.()
     })
+  }
+
+  #tilt() {
+    const { tilt } = CLOSEUPS[this.size]
+    return ground.view !== 'window' ? tilt : this.size === 'big' ? CLOSEUPS.seat : Math.max(tilt, CLOSEUPS.seat - 14)
   }
 
   // The place and the point where the plane passes both fit, however far apart they are
@@ -72,7 +78,8 @@ export class Closeup {
     const { place } = this.shot ?? {}
     const { clientWidth: width, clientHeight: height } = this.container
     if (!place || !width) return
-    const { across, tilt, turn } = CLOSEUPS[this.size]
+    const { across, turn } = CLOSEUPS[this.size]
+    const tilt = this.#tilt()
     const over = place.over ?? place.coord
     const middle = [place.coord[0] + (over[0] - place.coord[0]) * 0.45, place.coord[1] + (over[1] - place.coord[1]) * 0.45]
     const apart = Math.hypot((over[0] - place.coord[0]) * Math.cos((middle[1] * Math.PI) / 180), over[1] - place.coord[1]) * 111
@@ -96,7 +103,7 @@ export class Closeup {
   // The airliner of this flight: the aircraft that really flew when the service knows it
   #plane() {
     const { flight, path } = this.shot
-    const look = { airline: flight.flight.slice(0, 2), aircraft: path?.aircraft ?? flight.aircraft, sheet: this.size === 'big' ? 2048 : 1024 }
+    const look = { airline: flight.flight.slice(0, 2), aircraft: path?.aircraft ?? flight.aircraft, sheet: this.size === 'big' ? 2048 : 1024, trails: ground.view === 'window' }
     const key = Object.values(look).join()
     if (key === this.painted && this.map.getLayer('plane')) return
     this.painted = key
@@ -130,13 +137,17 @@ export class Closeup {
     let at = stop()
     const start = at - this.km * 0.8
     const middle = at
-    const move = (km) => {
+    const move = (km, whole = true) => {
       // Zoomed out, all of the route shows
       const reach = this.map.getZoom() < this.home - 1 ? Infinity : REACH_KM
       const near = points.filter((_, i) => Math.abs(cum[i] - middle) < reach)
       const kms = cum.filter((km) => Math.abs(km - middle) < reach)
       const here = pointAtKm(points, km, cum)
       this.plane.set({ at: here, heading: bearingDeg(pointAtKm(points, km - 2, cum), pointAtKm(points, km + 2, cum)) })
+      // Over 3D mountains a new line means painting the ground again, so while the plane moves that happens less often
+      const now = performance.now()
+      if (!whole && this.map.getTerrain() && now - this.lined < 200) return
+      this.lined = now
       this.map.getSource('flown')?.setData(line([...near.filter((_, i) => kms[i] < km), here]))
       this.map.getSource('ahead')?.setData(line([here, ...near.filter((_, i) => kms[i] > km)]))
     }
@@ -150,11 +161,19 @@ export class Closeup {
     move(this.along)
     if (still.matches) return
     const began = performance.now()
+    let frames = 0
     const step = (now) => {
+      // From second 2 to 4: fewer than 12 frames a second is too slow for 3D mountains
+      const seconds = (now - began) / 1000
+      if (seconds > 2 && seconds < 4) frames++
+      else if (seconds >= 4 && !document.hidden && frames < 24 && !ground.slow && this.map.getTerrain()) {
+        ground.slow = true
+        this.map.setTerrain(null)
+      }
       at = stop() // the map may have been zoomed meanwhile
       const part = Math.min(1, Math.max(0, now - began) / (CLOSEUPS.glide * 1000))
       this.along = start + (at - start) * (1 - (1 - part) ** 3)
-      move(this.along)
+      move(this.along, part === 1)
       if (part < 1) this.frame = requestAnimationFrame(step)
       else this.landed = true
     }
@@ -181,6 +200,8 @@ export class Closeup {
     if (!this.map) return
     this.map.setStyle(style(this.size), { diff: false })
     this.map.once('style.load', () => {
+      if (this.moved) this.map.easeTo({ pitch: this.#tilt() })
+      else this.#frame()
       if (!this.shot?.line) return
       this.#plane()
       this.redraw?.()

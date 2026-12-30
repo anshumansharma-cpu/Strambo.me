@@ -778,6 +778,16 @@ h2 {
   background: linear-gradient(transparent, var(--land) 45%);
 }
 
+/* Over photos: dark at the foot, with white words */
+[data-ground="window"] .small-words {
+  background: linear-gradient(transparent, rgb(8 12 20 / 0.72));
+  color: #FFF;
+}
+
+[data-ground="window"] .small-words em {
+  color: rgb(255 255 255 / 0.8);
+}
+
 .small-words > * {
   display: block;
   overflow: hidden;
@@ -1036,8 +1046,13 @@ h2 {
   background: var(--paper); /* around the globe */
 }
 
-[data-ground="satellite"] #trip-map {
+:is([data-ground="window"], [data-ground="satellite"]) #trip-map {
   background: #0B1016;
+}
+
+/* Haze behind the horizon, where the ground and the sky leave a thin gap */
+[data-ground="window"] :is(#big-map, .small-map, #trip-map).low {
+  background: #C6D9E9;
 }
 
 [data-map="route"][data-streets="yes"]:not([data-showing="searching"], [data-showing="options"], [data-showing="likes"]) #trip-map {
@@ -1105,7 +1120,7 @@ h2 {
 }
 
 /* The words on the maps go with the ground below them */
-[data-ground="satellite"] :is(#big-map, #trip-map) {
+:is([data-ground="window"], [data-ground="satellite"]) :is(#big-map, #trip-map) {
   --text: #FFF;
   --land: #1B2733;
 }
