@@ -87,7 +87,7 @@ function duration(minutes) {
   return `${Math.floor(minutes / 60)}\u00A0h${rest ? `\u00A0${rest}\u00A0min` : ''}`
 }
 const where = (place) => (place.off < 3 ? 'right below you' : `${place.off} km to the ${place.side}`)
-const spot = ([lon, lat]) => `${Math.abs(lat).toFixed(4)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(4)}° ${lon < 0 ? 'W' : 'E'}`
+const capital = (words) => words[0].toUpperCase() + words.slice(1)
 
 /* Finding the places */
 for (const [key, { label }] of Object.entries(LIKES)) {
@@ -752,9 +752,8 @@ function fillPlace(place) {
   shown = place
   $('place-back-text').textContent = { trip: 'All places', start: 'Back' }[origin]
   $('place-name').textContent = place.name
-  $('place-spot').textContent = spot(place.coord)
-  $('place-spot').href = `https://www.openstreetmap.org/?mlat=${place.coord[1]}&mlon=${place.coord[0]}#map=15/${place.coord[1]}/${place.coord[0]}`
-  $('place-about').textContent = [place.about || place.kind, inTrip(place) && where(place)].filter(Boolean).join(' · ')
+  $('place-about').textContent = place.about || place.kind || ''
+  $('place-where').textContent = inTrip(place) ? capital(where(place)) : ''
   const paragraphs = (place.teaser || 'The short version has not downloaded yet.').split(/\n+/)
   $('place-text').replaceChildren(...paragraphs.map((p) => make('p', { textContent: p })))
   showPhotos(place)

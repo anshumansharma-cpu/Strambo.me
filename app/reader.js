@@ -1,4 +1,4 @@
-// Shows a Wikipedia article in the panel, saying first where it comes from
+// Shows a Wikipedia article in the panel, with a small credit at the end
 import { articleLink } from './article.js'
 
 const make = (tag, props = {}, ...children) => {
@@ -10,9 +10,8 @@ const outside = (href, textContent) => make('a', { href, textContent, target: '_
 
 /** The elements for the panel. onTopic(title) is called for a link to another article. */
 export function articleView({ title, blocks, lead: photo }, { onTopic, lead = false }) {
-  const powered = make('div', { className: 'powered' }, make('b', { textContent: 'W', ariaHidden: 'true' }),
-    make('strong', { textContent: 'Powered by Wikipedia' }),
-    make('span', {}, 'Tap any underlined topic to go deeper. ', outside(articleLink(title), 'See the original'), ', ', outside('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA'), '.'))
+  // The license asks for a credit, so a small line follows the text
+  const credit = make('p', { className: 'note credit' }, 'Text and photos from ', outside(articleLink(title), 'Wikipedia'), ', ', outside('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA'))
 
   const words = (parts) => parts.map((part) => {
     if (typeof part === 'string') return part
@@ -46,5 +45,5 @@ export function articleView({ title, blocks, lead: photo }, { onTopic, lead = fa
     else if (block.parts) text.append(make(block.type === 'quote' ? 'blockquote' : 'p', {}, ...words(block.parts)))
     else text.append(make(block.type, { textContent: block.text }))
   }
-  return [powered, text]
+  return [text, credit]
 }
