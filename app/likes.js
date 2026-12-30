@@ -1,22 +1,37 @@
-// What people can pick, which Wikidata classes that covers, and the doodle that stands for it.
-// The order matters: the first one that fits a place names it and draws its stamp.
-export const LIKES = {
-  battlefields: { label: 'Battlefields', kind: 'Battlefield', stamp: 'troy', classes: [178561, 188055, 2001676, 645883] },
-  ruins: { label: 'Ancient ruins', kind: 'Ancient site', stamp: 'ephesus', classes: [839954, 15661340, 109607] },
-  volcanoes: { label: 'Volcanoes', kind: 'Volcano', stamp: 'pamukkale', classes: [8072, 212057] },
-  castles: { label: 'Castles', kind: 'Castle', stamp: 'st-hilarion', classes: [23413, 57821, 1785071] },
-  palaces: { label: 'Palaces', kind: 'Palace', stamp: 'tarnovo', classes: [16560] },
-  churches: { label: 'Churches', kind: 'Church', stamp: 'milan', classes: [2977, 163687, 16970] },
-  monasteries: { label: 'Monasteries', kind: 'Monastery', stamp: 'athos', classes: [44613, 160742] },
-  mosques: { label: 'Mosques', kind: 'Mosque', stamp: 'bosphorus', classes: [32815] },
-  lighthouses: { label: 'Lighthouses', kind: 'Lighthouse', stamp: 'dover', classes: [39715] },
-  mountains: { label: 'Mountains', kind: 'Mountain', stamp: 'montblanc', classes: [8502, 207326, 46831, 133056, 35666] },
-  lakes: { label: 'Lakes', kind: 'Lake', stamp: 'balaton', classes: [23397, 131681] },
-  islands: { label: 'Islands', kind: 'Island', stamp: 'byblos', classes: [23442, 185113, 39594, 37901] },
-  rivers: { label: 'Rivers and falls', kind: 'River', stamp: 'goksu', classes: [4022, 34038, 150784] },
-  parks: { label: 'Wild parks', kind: 'Nature', stamp: 'karpas', classes: [46169, 179049, 473972] },
-  villages: { label: 'Tiny villages', kind: 'Village', stamp: 'rothenburg', classes: [532, 1529096] },
+// What a place can be about, in words and with the doodle that stands for it. tools/places/build.py says which kinds
+// of places in Wikidata belong to each. The ones with a label are what people can pick.
+export const SUBJECTS = {
+  battlefields: { label: 'Battlefields', kind: 'Battlefield', stamp: 'troy' },
+  ruins: { label: 'Ancient ruins', kind: 'Ancient site', stamp: 'ephesus' },
+  ghosttowns: { label: 'Ghost towns', kind: 'Ghost town', stamp: 'catalhoyuk' },
+  wrecks: { label: 'Ships and wrecks', kind: 'Ship or wreck', stamp: 'bosphorus' },
+  volcanoes: { label: 'Volcanoes', kind: 'Volcano', stamp: 'pamukkale' },
+  castles: { label: 'Castles', kind: 'Castle', stamp: 'st-hilarion' },
+  palaces: { label: 'Palaces', kind: 'Palace', stamp: 'tarnovo' },
+  churches: { label: 'Churches', kind: 'Church', stamp: 'milan' },
+  monasteries: { label: 'Monasteries', kind: 'Monastery', stamp: 'athos' },
+  mosques: { label: 'Mosques', kind: 'Mosque', stamp: 'bosphorus' },
+  temples: { label: 'Temples', kind: 'Temple', stamp: 'ephesus' },
+  graves: { label: 'Tombs', kind: 'Tomb', stamp: 'konya' },
+  lighthouses: { label: 'Lighthouses', kind: 'Lighthouse', stamp: 'dover' },
+  mines: { label: 'Mines', kind: 'Mine', stamp: 'catalhoyuk' },
+  mills: { label: 'Mills and factories', kind: 'Mill or factory', stamp: 'rothenburg' },
+  bridges: { label: 'Bridges and dams', kind: 'Bridge or dam', stamp: 'irongates' },
+  railways: { label: 'Railways', kind: 'Railway', stamp: 'irongates' },
+  science: { label: 'Science and space', kind: 'Science', stamp: 'montblanc' },
+  monuments: { label: 'Monuments', kind: 'Monument', stamp: 'troy' },
+  museums: { label: 'Museums and theaters', kind: 'Museum or theater', stamp: 'milan' },
+  mountains: { label: 'Mountains', kind: 'Mountain', stamp: 'montblanc' },
+  caves: { label: 'Caves and rocks', kind: 'Rock', stamp: 'pamukkale' },
+  lakes: { label: 'Lakes', kind: 'Lake', stamp: 'balaton' },
+  islands: { label: 'Islands and coasts', kind: 'Island or coast', stamp: 'byblos' },
+  rivers: { label: 'Rivers and falls', kind: 'River', stamp: 'goksu' },
+  parks: { label: 'Wild parks', kind: 'Nature', stamp: 'karpas' },
+  villages: { label: 'Tiny villages', kind: 'Village', stamp: 'rothenburg' },
+  towns: { kind: 'Town', stamp: 'bruges' },
+  buildings: { kind: 'Building', stamp: 'dubrovnik' },
 }
+export const LIKES = Object.fromEntries(Object.entries(SUBJECTS).filter(([, { label }]) => label))
 
 // Places that have a doodle of their own, by Wikidata id
 const OWN = {
@@ -25,18 +40,7 @@ const OWN = {
   Q173532: 'byblos', Q12994: 'bruges', Q79857: 'konya', Q153494: 'rothenburg', Q1891: 'bologna', Q35958: 'bosphorus',
   Q192522: 'catalhoyuk', Q754785: 'dover', Q173474: 'tarnovo', Q207376: 'irongates', Q217125: 'iznik',
 }
-const OTHER = { town: 'bruges', other: 'dubrovnik' }
-const TOWNS = new Set([5119, 1549591, 515, 1637706, 200250, 3957, 486972, 484170, 747074, 262166, 42744322, 70208, 2039348, 2074737, 667509, 493522, 1093829, 15284, 1115575, 1187811])
 
-const numbers = (classes) => classes.map((id) => Number(id.slice(1)))
-const first = (ids) => Object.values(LIKES).find((like) => like.classes.some((id) => ids.includes(id)))
-
-export function kindOf(classes) {
-  const ids = numbers(classes)
-  return first(ids)?.kind ?? (ids.some((id) => TOWNS.has(id)) ? 'Town' : 'Place')
-}
-
-export function stampFor(qid, classes) {
-  const ids = numbers(classes)
-  return OWN[qid] ?? first(ids)?.stamp ?? (ids.some((id) => TOWNS.has(id)) ? OTHER.town : OTHER.other)
-}
+/** Both take the subjects of a place, the one that fits best first */
+export const kindOf = ([first]) => SUBJECTS[first]?.kind ?? 'Place'
+export const stampFor = (qid, [first]) => OWN[qid] ?? SUBJECTS[first]?.stamp ?? 'dubrovnik'
