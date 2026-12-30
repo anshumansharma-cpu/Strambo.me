@@ -334,6 +334,27 @@ $('new-flight').addEventListener('click', () => {
   stage('form')
 })
 
+/* The name in the bar leads to the first screen from anywhere. The flight stays a tap away. */
+document.querySelector('.home').addEventListener('click', (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return // a new tab
+  event.preventDefault()
+  if (view === 'start') return scrollTo({ top: 0 })
+  search++ // whatever is loading is no longer wanted
+  if (trip) {
+    map.focus(null)
+    offerFlight(trip)
+  }
+  trip = shown = null
+  choices = []
+  trail = []
+  say('')
+  $('where').value = ''
+  $('where').dispatchEvent(new Event('input'))
+  history.replaceState(null, '', location.pathname)
+  stage('start')
+  scrollTo({ top: 0, behavior: 'instant' })
+})
+
 $('options-back').addEventListener('click', () => {
   choices = []
   history.replaceState(null, '', location.pathname)
@@ -745,6 +766,13 @@ if (last?.path && Date.now() - last.foundAt > PATH_DAYS * 86400e3) {
   store.set('trip', null)
 }
 const link = new URLSearchParams(location.search)
+/** On the first screen, a way back to a flight you looked up before */
+function offerFlight(flight) {
+  last = flight
+  $('resume').textContent = `Back to your flight from ${last.from.city} to ${last.to.city}`
+  $('resume').hidden = false
+}
+$('resume').addEventListener('click', resume)
 function resume() {
   trip = last
   ask.set(trip.from, trip.to)
@@ -773,9 +801,4 @@ if (last?.places && (last.flight || (link.get('from') === last.from.code && link
     pickFlight(a, b)
   }).catch(() => {})
 }
-if (last?.places && !trip) {
-  // The first screen comes first, with a way back to the flight you looked up before
-  $('resume').textContent = `Back to your flight from ${last.from.city} to ${last.to.city}`
-  $('resume').hidden = false
-  $('resume').addEventListener('click', resume)
-}
+if (last?.places && !trip) offerFlight(last)

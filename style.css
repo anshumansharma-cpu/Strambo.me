@@ -203,7 +203,8 @@ button {
 #panel {
   min-width: 0;
   overflow-y: auto;
-  padding: 2.5rem var(--edge) 3rem;
+  --foot: 3rem;
+  padding: 2.5rem var(--edge) var(--foot);
   background: var(--panel);
 }
 
@@ -477,6 +478,9 @@ h1 {
 #finder .button,
 .done .button {
   width: 100%;
+}
+
+#finder .button {
   margin-top: 1.25rem;
 }
 
@@ -549,10 +553,13 @@ h1 {
   margin: 0.75rem 0 1rem;
 }
 
+/* Over the choices, from side to side and down to the edge. Inside the panel "bottom" counts from above its padding */
 .done {
   position: sticky;
-  bottom: 0;
-  padding: 0.25rem 0 1rem;
+  z-index: 1;
+  bottom: calc(-1 * var(--foot));
+  margin: 0 calc(-1 * var(--edge)) calc(-1 * var(--foot));
+  padding: 1rem var(--edge) 1.5rem;
   background: var(--panel);
 }
 
@@ -2969,8 +2976,14 @@ html:has(#viewer[open]) {
   }
 
   #panel {
-    padding: 2.25rem var(--edge) 2.5rem;
+    --foot: 2.5rem;
+    padding: 2.25rem var(--edge) var(--foot);
     overflow: visible;
+  }
+
+  /* Here the page scrolls, not the panel */
+  .done {
+    bottom: 0;
   }
 
   .answer {
