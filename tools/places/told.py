@@ -39,6 +39,8 @@ def ancient(folder):
         if len(more) > 60 and 'Barrington' not in more and more not in words:
             words += ' ' + more
         name = re.split(r'[/;(]', row['title'])[0].strip()
+        if name in ('Schloss', 'Burg'):
+            continue
         yield [row['id'], float(row['representative_longitude']), float(row['representative_latitude']), name, '', tidy(words)]
 
 

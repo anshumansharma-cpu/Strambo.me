@@ -47,4 +47,4 @@ Places with little to read are in `data/places/quiet/`: short articles (`SHORT`)
 - The look is flat like a printed poster: ink, cream and one purple, one serif (Newsreader), square corners, no shadows.
 - The page is dark until someone picks light with the moon button. The colors of both are at the top of `style.css`; the ground colors of the maps are `DARK` and `LIGHT` in `app/basemap.js`.
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
-- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-13` there when something in `data/` changes.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-14` there when something in `data/` changes.

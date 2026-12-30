@@ -19,7 +19,7 @@ import { LIKES } from './likes.js'
 import { readWish } from './wish.js'
 
 const PATH_DAYS = 30 // FlightAware's data may be kept this long
-const PICKS = 8 // raise this when the way the places are picked changes, so that kept flights get new ones
+const PICKS = 9 // raise this when the way the places are picked changes, so that kept flights get new ones
 
 const $ = (id) => document.getElementById(id)
 const store = {
@@ -650,7 +650,8 @@ function showText(place) {
   const waiting = Boolean(place.title) && !place.summary && !unsummed.has(place)
   const rest = restFor(place) // undefined until the article is here, null when it has nothing to add
   const opening = rest === null ? place.long : place.long?.replace(/\n+/g, ' ').slice(0, 700).replace(/([.!?]) [^.!?]*$/, '$1')
-  const words = place.summary || opening || place.teaser || 'The short version has not downloaded yet.'
+  const language = place.title && foreign(place.title)
+  const words = place.summary || (language && opening ? `There is no English summary yet, so this is the article in ${language}.\n${opening}` : opening) || place.teaser || 'The short version has not downloaded yet.'
   $('place-text').classList.toggle('waiting', waiting)
   $('place-text').replaceChildren(...(waiting
     ? [make('span', { textContent: 'Summing up…' }), ...Array.from({ length: 5 }, () => make('i', { ariaHidden: 'true' }))]
@@ -658,7 +659,7 @@ function showText(place) {
   $('summed').hidden = !place.summary
   if ($('place-article').hidden) {
     const more = (rest ?? []).filter(({ type }) => type === 'p' || type === 'li' || type === 'quote').map(({ parts }) => wordsOf(parts)).join(' ')
-    $('longer').hidden = waiting || !more
+    $('longer').hidden = waiting || !more || Boolean(language) // the button says which language comes next
     $('longer-name').textContent = rest?.[0].type === 'h2' ? rest[0].text : FROM_WIKIPEDIA
     $('longer-text').textContent = more.slice(0, 600)
     $('longer-text').classList.toggle('cut', more.length > 180)
@@ -666,6 +667,8 @@ function showText(place) {
   }
   showPhotos(place)
 }
+
+const keepReading = (place) => (place.title && foreign(place.title) ? `Read the article in ${foreign(place.title)}` : 'Keep reading')
 
 /** Who wrote the words, and under which license */
 function showSource(place) {
@@ -701,7 +704,7 @@ function fillPlace(place) {
     })
   }
   showSource(place)
-  $('keep-reading').textContent = 'Keep reading'
+  $('keep-reading').textContent = keepReading(place)
   trail = []
 
   const list = { trip: trip?.places, start: [place] }[origin] ?? [place]

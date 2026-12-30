@@ -24,7 +24,7 @@ from registers import REGISTERS
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 DATA = os.path.join(ROOT, 'data')
-FULL = 4000  # a tile with more places than this is cut in four
+FULL = 2500  # a tile with more places than this is cut in four
 SHORT = 2000  # bytes of article source. Below this there are only a line or two to read
 EMPTY = 8  # but in a square of one degree with fewer places than this, one of half that length is welcome
 TOLD_ABROAD = 6000  # bytes. In another language it takes a longer article, as many short ones were written by robots
@@ -179,7 +179,7 @@ def main(folder):
     sources['wikidata'] = sum(isinstance(q, int) for q in listed)  # it has the spot of nearly every place
     head = {'subjects': names, 'fields': ['qid', 'lon', 'lat', 'sitelinks', 'name', 'title', 'subjects', 'worldHeritage', 'fact', 'kilobytes', 'more'], 'sources': sources, 'registers': {REGISTERS[key]: n for key, n in counts.items() if n}}
     write(target, rows, head)
-    write(os.path.join(target, 'quiet'), quiet, head, FULL // 3)
+    write(os.path.join(target, 'quiet'), quiet, head, FULL // 2)
 
 
 def near(rows):

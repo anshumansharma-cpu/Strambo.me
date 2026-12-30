@@ -4,7 +4,9 @@ The answers stay in the folder you name, so a stopped run goes on where it was. 
 
     python3 tools/places/osm.py /tmp/places
 """
+import collections
 import json
+import math
 import os
 import re
 import sys
@@ -12,6 +14,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+from pull import INDEX
 
 SERVER = 'https://overpass.private.coffee/api/interpreter'
 READ = 80  # letters
@@ -23,10 +27,11 @@ class Busy(Exception):
 
 
 def ask(x, y, size):
-    query = f'[out:json][timeout:80];(nwr[historic][name][description]({y},{x},{y + size},{x + size});nwr[historic][name][inscription]({y},{x},{y + size},{x + size});nwr[historic][name]["description:en"]({y},{x},{y + size},{x + size});nwr[historic][name]["inscription:en"]({y},{x},{y + size},{x + size}););out tags center;'
+    keys = ''.join(f'nw.all["{key}"];' for key in ('description', 'inscription', 'description:en', 'inscription:en'))
+    query = f'[out:json][timeout:170];nw[historic][name]({y},{x},{y + size},{x + size})->.all;({keys});out tags center;'
     request = urllib.request.Request(SERVER, data=urllib.parse.urlencode({'data': query}).encode(), headers={'User-Agent': 'geo-places-list/1.0'})
     try:
-        with urllib.request.urlopen(request, timeout=150) as response:
+        with urllib.request.urlopen(request, timeout=200) as response:
             answer = json.load(response)
     except urllib.error.HTTPError as error:
         if error.code not in (429, 502, 503, 504):
@@ -47,7 +52,16 @@ def row(element):
 def main(folder):
     folder = os.path.join(folder, 'osm')
     os.makedirs(folder, exist_ok=True)
-    todo = [(x, y, 20) for x in range(-180, 180, 20) for y in range(-60, 80, 20)]
+    # Squares of five degrees, the ones with the most places first
+    many = collections.Counter()
+    for x, y, size, count in json.load(open(INDEX))['tiles']:
+        if size <= 5:
+            many[math.floor(x / 5) * 5, math.floor(y / 5) * 5] += count
+        else:
+            for a in range(int(x), int(x + size), 5):
+                for b in range(int(y), int(y + size), 5):
+                    many[a, b] += count / (size / 5) ** 2
+    todo = [(x, y, 5) for (x, y), count in reversed(many.most_common()) if count > 100]
     waits = 0
     while todo:
         x, y, size = todo.pop()

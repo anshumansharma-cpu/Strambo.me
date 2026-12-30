@@ -19,6 +19,12 @@ def about(count):
     return f'{count // size * size:,}'
 
 
+def short(count):
+    """12,345 as 12k, so that all of them fit on one screen"""
+    count = int(about(count).replace(',', ''))
+    return f'{count / 1e6:.1f}m' if count >= 1e6 else f'{count / 1e3:g}k' if count >= 1000 else str(count)
+
+
 def main():
     folder = os.path.join(ROOT, 'data', 'places')
     index, quiet = (json.load(open(os.path.join(folder, name, 'index.json'))) for name in ('', 'quiet'))
@@ -28,7 +34,7 @@ def main():
         ('Guides and maps', sorted(((label, sources[key]) for key, label in GUIDES.items() if sources.get(key)), key=lambda pair: -pair[1])),
         ('Heritage registers', sorted(index['registers'].items(), key=lambda pair: -pair[1])),
     ]
-    html = ''.join(f'\n              <h4>{title}</h4>\n              <ul>' + ' '.join(f'<li>{name} <b>{about(n)}</b></li>' for name, n in items) + '</ul>' for title, items in groups if items)
+    html = ''.join(f'\n              <h4>{title}</h4>\n              <ul>' + ' '.join(f'<li>{name} <b>{short(n)}</b></li>' for name, n in items) + '</ul>' for title, items in groups if items)
     file = os.path.join(ROOT, 'index.html')
     page = open(file).read()
     page, found = re.subn(r'(<div class="sources">).*?(\n            </div>)', lambda m: m[1] + html + m[2], page, flags=re.S)
