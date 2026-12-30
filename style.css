@@ -330,13 +330,7 @@ h2 {
 
 .plain {
   color: var(--link);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 0.2em;
-}
-
-.plain:hover {
-  text-decoration-color: currentColor;
+  text-decoration: none;
 }
 
 .plain:disabled {
@@ -1789,13 +1783,7 @@ html:has(#viewer[open]) {
 
 .article a {
   color: var(--link);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 0.18em;
-}
-
-.article a:hover {
-  text-decoration-color: currentColor;
+  text-decoration: none;
 }
 
 .article ul {
