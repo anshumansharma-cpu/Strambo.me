@@ -51,7 +51,7 @@ export class Closeup {
       maxPitch: 70, minZoom: 2,
       canvasContextAttributes: { antialias: true }, // smooth edges on the plane
     })
-    if (large) credits(maplibre, this.map, this.container)
+    if (large) credits(this.container)
     this.ready = new Promise((resolve) => this.map.once('style.load', resolve))
     this.map.once('idle', () => this.container.classList.add('ready'))
 

@@ -60,7 +60,7 @@ export class TripMap {
       dragRotate: false, pitchWithRotate: false,
     })
     map.touchZoomRotate.disableRotation()
-    credits(maplibre, map, this.container)
+    credits(this.container)
     this.ready = new Promise((resolve) => map.once('style.load', resolve))
     map.on('idle', () => { if (this.arrived && navigator.onLine && this.failed < PATIENCE) this.#state(true) })
     map.on('sourcedata', ({ tile, sourceId }) => { if (tile?.hasData?.() && sourceId === 'world') { this.failed = 0; this.arrived = true } })

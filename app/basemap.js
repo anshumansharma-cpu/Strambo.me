@@ -3,8 +3,6 @@ import { CLOSEUPS } from './settings.js'
 
 const VENDOR = new URL('../vendor/', import.meta.url)
 export const DEEPEST = 20.5 // how far you can zoom in: about 30 metres across a phone
-const HILLS = '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Hills: Mapzen</a>'
-const PHOTOS = 'Imagery: <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics and the GIS User Community'
 
 let library
 /** MapLibre is large, so it only loads when a map needs it */
@@ -108,8 +106,8 @@ export function style(kind, view = kind === 'small' ? 'simple' : ground.view) {
     sources: {
       world: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
       ...(photo
-        ? { photos: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false'], tileSize: 256, maxzoom: 19, attribution: PHOTOS } }
-        : { hills: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: HILLS } }),
+        ? { photos: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false'], tileSize: 256, maxzoom: 19 } }
+        : { hills: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13 } }),
       ...Object.fromEntries(['flown', 'ahead', 'guess', 'ends'].map((id) => [id, { type: 'geojson', data: lines([]) }])),
     },
     layers: [
@@ -140,8 +138,12 @@ export function style(kind, view = kind === 'small' ? 'simple' : ground.view) {
 export const manners = {
   attributionControl: false, fadeDuration: 0, maxZoom: DEEPEST, touchPitch: false,
 }
-export function credits(maplibre, map, container) {
-  map.addControl(new maplibre.AttributionControl({ compact: true }), 'top-left')
-  // They fold up behind their (i) after a while
-  setTimeout(() => container.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 8000)
+const CREDIT = '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>'
+/** One small line in the corner, which the makers of the maps ask for. The rest of the credits are in the menu with the views. */
+export function credits(container) {
+  const text = Object.assign(document.createElement('p'), { className: 'map-credit' })
+  const write = () => { text.innerHTML = (ground.view === 'satellite' ? '<a href="https://www.esri.com" target="_blank" rel="noopener">© Esri</a> ' : '') + CREDIT }
+  ground.listeners.push(write)
+  write()
+  container.append(text)
 }
