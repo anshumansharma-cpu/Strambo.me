@@ -8,7 +8,7 @@ const KEEP_SECONDS = 180 * 86400
 const MOST_LETTERS = 12000 // of the article, to keep each summary cheap
 const SHORTEST = 280 // an article with fewer letters has nothing to sum up
 // The Wikipedias that places can be from (tools/places/languages.py)
-const LANGUAGES = new Set('ar az be bg bs ca cs da de el es et eu fa fi fr gl he hi hr hu hy id is it ja ka ko lt lv mk nl no pl pt ro ru sk sl sq sr sv th tr uk zh'.split(' '))
+const LANGUAGES = new Set('ar az be bg bs ca cs da de el es et eu fa fi fr gl he hi hr hu hy id is it ja ka ko lt lv mk nl no pl pt ro ru sk sl sq sr sv th tr uk zh ast lb nn cy eo la ta ml bn ur kk uz vi ms oc br ga fy af sw ky tt als bar szl nds hsb te mr kn si my km mn fo sco an sc scn vec lmo pms ba cv'.split(' '))
 
 const INSTRUCTIONS = `You write one paragraph for a passenger looking down at a place from a plane window.
 You get the Wikipedia article about the place. Pick the two to four most surprising or memorable things in it and tell them in 55 to 90 words.

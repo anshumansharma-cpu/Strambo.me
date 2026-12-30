@@ -33,8 +33,10 @@ python3 tools/places/voyage.py /tmp/places      # sights from Wikivoyage, needs 
 python3 tools/places/registers.py /tmp/places   # listed monuments without an article, about an hour
 python3 tools/places/registers.py /tmp/places rest  # other places in Wikidata with a photo and no article
 python3 tools/places/languages.py /tmp/places   # articles in other languages, needs 6 GB of files and an hour
-python3 tools/places/told.py /tmp/places        # ancient places (Pleiades) and plaques (Open Plaques), needs two files
-python3 tools/places/osm.py /tmp/places         # historic things in OpenStreetMap with a description, slow
+python3 tools/places/lists.py /tmp/places       # places described only in Wikipedia's list pages, see the top of the script
+python3 tools/places/ireland.py /tmp/places     # Ireland's buildings and archaeology, for told.py
+python3 tools/places/told.py /tmp/places        # ancient places (Pleiades) and plaques (Open Plaques), needs two files, and Ireland
+python3 tools/places/osm.py /tmp/places         # historic things in OpenStreetMap with a description, reads the whole 96 GB map, needs osmium-tool
 python3 tools/places/build.py /tmp/places
 python3 tools/places/screen.py                  # names the sources and their numbers on the page
 ```
@@ -47,4 +49,4 @@ Places with little to read are in `data/places/quiet/`: short articles (`SHORT`)
 - The look is flat like a printed poster: ink, cream and one purple, one serif (Newsreader), square corners, no shadows.
 - The page is dark until someone picks light with the moon button. The colors of both are at the top of `style.css`; the ground colors of the maps are `DARK` and `LIGHT` in `app/basemap.js`.
 - Raise the number in `style.css?v=N` in `index.html` with every CSS change.
-- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-14` there when something in `data/` changes.
+- Raise `VERSION` in `sw.js` when you add or remove a file, and `strambo-data-15` there when something in `data/` changes.

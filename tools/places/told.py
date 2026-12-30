@@ -1,5 +1,5 @@
-"""Adds places from two open lists that have a story of their own: ancient places from Pleiades, written by historians,
-and what is written on plaques and roadside markers, from Open Plaques.
+"""Adds places from open lists that have a story of their own: ancient places from Pleiades, written by historians,
+what is written on plaques and roadside markers, from Open Plaques, and Ireland's inventories (run ireland.py first).
 
 First put these in the folder: places.csv (data/gis/ in the file at https://zenodo.org/records/14828116) as pleiades.csv,
 and the CSV of all plaques from https://openplaques.org/data as plaques.csv
@@ -60,8 +60,40 @@ def plaques(folder):
         yield [row['id'], float(row['longitude']), float(row['latitude']), name[:70], row['area'], words]
 
 
+def lines(folder, name):
+    file = os.path.join(folder, name)
+    return map(json.loads, open(file)) if os.path.exists(file) else []
+
+
+def buildings(folder):
+    for row in lines(folder, 'buildings.jsonl'):
+        name = (row['NAME'] or '').strip()
+        words = tidy(row['APPRAISAL'])
+        county = re.search(r'county=(\w+)', row['WEBSITE_LINK'] or '')
+        if not name or not row['LATITUDE'] or len(words) < 200 or not county:
+            continue
+        town = (row['TOWN'] or row['TOWNLAND'].split(',')[0].title() if row['TOWN'] or row['TOWNLAND'] else '').strip()
+        kind = (row['ORIGINAL_TYPE'] or 'building').split('/')[0]
+        # Hardly anywhere else has this many, so the ones of only regional importance stay in the background
+        yield [f"{county[1]}/{row['REG_NO']}", row['LONGITUDE'], row['LATITUDE'], name, f"{kind} in {', '.join(filter(None, (town, 'County ' + row['COUNTY'].title())))}", words, int(row['RATING'] not in ('National', 'International'))]
+
+
+DULL = re.compile(r'Ringfort|Enclosure|Fulacht|Hut site|Earthwork|Structure|Field|Burnt|Excavation|Burial|House - indet|Road|Midden|Designed|Graveslab|Architectural|Ring-ditch|Barrow|Building|Kiln|Redundant|Mound|Habitation|Pit|Furnace', re.I)
+
+
+def monuments(folder):
+    for row in lines(folder, 'monuments.jsonl'):
+        kind = row['MONUMENT_CLASS'] or ''
+        words = tidy(re.split(r'Compiled by|Date of upload|The (?:above|following) description', row['WEB_NOTES'] or '')[0])
+        if DULL.match(kind) or len(words) < 300 or not row['LATITUDE']:
+            continue
+        kind = re.sub(r'(.*) - (unclassified|indeterminate.*)$', r'\1', kind)
+        kind = re.sub(r'^(Castle|Ritual site|Megalithic tomb|Mill) - (.*)$', r'\2', kind)
+        yield [row['SMRS'], row['LONGITUDE'], row['LATITUDE'], f"{kind[0].upper() + kind[1:]}, {(row['TOWNLAND'] or row['COUNTY']).split(',')[0].title()}", f"County {row['COUNTY'].title()}", words, 1]
+
+
 def main(folder):
-    for name, find in (('ancient', ancient), ('plaques', plaques)):
+    for name, find in (('ancient', ancient), ('plaques', plaques), ('buildings', buildings), ('monuments', monuments)):
         found = [row for row in find(folder) if -180 <= row[1] < 180 and -90 < row[2] < 90 and len(row[3]) > 2]
         with open(os.path.join(folder, name + '.json'), 'w') as out:
             json.dump(found, out, ensure_ascii=False)

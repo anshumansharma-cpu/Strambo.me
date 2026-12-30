@@ -92,7 +92,8 @@ WORDS = {name: re.compile(r'\b(%s)\b' % (words or '(?!)'), re.I) for name, words
     'parks': 'park|gardens?|reserve|forest|zoo|wildlife', 'villages': 'village', 'buildings': 'house|hall|tower|building|library'}.get(name)) for name in SUBJECTS)}
 
 OSM = {'memorial': 'monuments', 'monument': 'monuments', 'ruins': 'ruins', 'archaeological_site': 'ruins', 'wreck': 'wrecks', 'ship': 'wrecks', 'mine': 'mines', 'mine_shaft': 'mines', 'adit': 'mines',
-       'battlefield': 'battlefields', 'castle': 'castles', 'fort': 'castles', 'church': 'churches', 'monastery': 'monasteries', 'tomb': 'graves', 'manor': 'palaces', 'aqueduct': 'bridges', 'building': 'buildings'}
+       'battlefield': 'battlefields', 'castle': 'castles', 'fort': 'castles', 'church': 'churches', 'monastery': 'monasteries', 'tomb': 'graves', 'manor': 'palaces', 'aqueduct': 'bridges', 'volcano': 'volcanoes', 'cave_entrance': 'caves', 'arch': 'caves', 'rock': 'caves', 'stone': 'caves', 'hot_spring': 'rivers', 'geyser': 'volcanoes', 'waterfall': 'rivers',
+       'lighthouse': 'lighthouses', 'windmill': 'mills', 'watermill': 'mills', 'mineshaft': 'mines', 'observatory': 'science', 'telescope': 'science', 'bunker': 'historic', 'island': 'islands', 'islet': 'islands', 'museum': 'museums', 'building': 'buildings'}
 
 
 def families(classes, folder):
@@ -247,6 +248,23 @@ def others(folder, pulled, rows, quiet, sources, families, kinds):
     sources['languages'] = dict(languages)
     pulled = set(pulled) | set(abroad)
 
+    # What Wikipedia says about a place in a list, for places without an article long enough to read
+    read, have = {row[5] or row[4] for row in rows}, near(rows)
+    lines, hush = [], []
+    for key, lon, lat, name, area, words, hushed, page, image, link in load('lists.json'):
+        if link in read or have(name, lon, lat):
+            continue
+        about = [i for i, test in enumerate(WORDS.values()) if test.search(name)] or [list(SUBJECTS).index('buildings')]
+        (hush if hushed else lines).append(['L' + key, round(lon, 4), round(lat, 4), 0, name, 0, about, 0, 0, 0, {'s': 'lists', 't': brief(words) if hushed else words, 'u': page, **({'a': area} if area else {}), **photo_of(image)}])
+    if lines:
+        # The same place with only a photo is no longer needed
+        same = near(lines + hush)
+        quiet[:] = [row for row in quiet if len(row) < 11 or row[10].get('s') != 'registers' or not same(row[4], row[1], row[2])]
+        sources['registers'] = sum(1 for row in quiet if len(row) > 10 and row[10].get('s') == 'registers')
+        sources['lists'] = len(lines) + len(hush)
+        rows += lines
+        quiet += hush
+
     # Wikivoyage has words of its own, written for visitors
     have, count = near(rows), 0
     for qid, lon, lat, name, page, article, words in load('voyage.json'):
@@ -262,40 +280,50 @@ def others(folder, pulled, rows, quiet, sources, families, kinds):
 
     # OpenStreetMap has what is written on signs and memorials
     have, count = near(rows), 0
-    for name in sorted(glob.glob(os.path.join(folder, 'osm', '*.json'))):
-        for page, lon, lat, title, kind, qid, article, words, written in json.load(open(name)):
-            if qid in pulled or article or have(title, lon, lat):
-                continue
-            about = [i for i, (key, test) in enumerate(WORDS.items()) if OSM.get(kind) == key or test.search(title)]
-            rows.append(['O' + page.replace('/', ''), round(lon, 4), round(lat, 4), 0, title[:90], 0, about, 0, 0, 0,
-                         {'s': 'openstreetmap', 't': ('Written there: “%s”' % words if written else words)[:1500], 'u': page}])
-            if qid:
-                pulled.add(qid)
-            count += 1
+    for page, lon, lat, title, kind, qid, article, words, written, hushed in load('osm.json'):
+        if qid in pulled or article or have(title, lon, lat):
+            continue
+        about = [i for i, (key, test) in enumerate(WORDS.items()) if OSM.get(kind) == key or test.search(title)]
+        (quiet if hushed else rows).append(['O' + page.replace('/', ''), round(lon, 4), round(lat, 4), 0, title[:90], 0, about, 0, 0, 0,
+                                            {'s': 'openstreetmap', 't': ('Written there: “%s”' % words if written else words)[:500 if hushed else 1500], 'u': page}])
+        if qid:
+            pulled.add(qid)
+        count += 1
     if count:
         sources['openstreetmap'] = count
 
-    for name, source, letter, guess in (('ancient.json', 'pleiades', 'P', 'ruins'), ('plaques.json', 'plaques', 'K', 'monuments')):
-        count = told(folder, name, source, letter, rows, load, guess)
+    for name, source, letter, guess in (('ancient.json', 'pleiades', 'P', 'ruins'), ('plaques.json', 'plaques', 'K', 'monuments'),
+                                        ('buildings.json', 'buildings', 'B', 'buildings'), ('monuments.json', 'monuments', 'M', 'ruins')):
+        count = told(name, source, letter, rows, quiet, load, guess)
         if count:
             sources[source] = count
 
 
-def told(folder, name, source, letter, rows, load, guess=None):
+def told(name, source, letter, rows, quiet, load, guess=None):
     """Adds the places of told.py, which all have words of their own"""
     have, count = near(rows), 0
-    for key, lon, lat, title, area, words in load(name):
+    for key, lon, lat, title, area, words, *hushed in load(name):
         if have(title, lon, lat):
             continue
         about = [i for i, (kind, test) in enumerate(WORDS.items()) if test.search(title)] or ([list(SUBJECTS).index(guess)] if guess else [])
-        rows.append([letter + key, round(lon, 4), round(lat, 4), 0, title, 0, about, 0, 0, 0, {'s': source, 't': words, 'u': key, **({'a': area} if area else {})}])
+        (quiet if hushed and hushed[0] else rows).append([letter + key, round(lon, 4), round(lat, 4), 0, title, 0, about, 0, 0, 0, {'s': source, 't': brief(words) if hushed and hushed[0] else words, 'u': key, **({'a': area} if area else {})}])
         count += 1
     return count
+
+
+def brief(words, most=500):
+    """The first sentences: the quiet places load by the thousand when someone asks for something"""
+    if len(words) <= most:
+        return words
+    cut = words[:most]
+    end = cut.rfind('. ')
+    return cut[:end + 1] if end > most / 3 else re.sub(r'\s\S*$', '…', cut)
 
 
 def photo_of(address):
     """{'p': 'ab/Name.jpg'}: a photo on Wikimedia Commons, with the folder it is in there. Nothing for drawings and scans"""
     name = urllib.parse.unquote(address).replace(' ', '_')
+    name = name[:1].upper() + name[1:]
     return {'p': hashlib.md5(name.encode()).hexdigest()[:2] + '/' + name} if re.search(r'\.(jpe?g|png)$', name, re.I) else {}
 
 

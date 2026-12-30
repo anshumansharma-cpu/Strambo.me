@@ -1,92 +1,139 @@
 """Adds historic things from OpenStreetMap that someone described: ruins, wrecks, mines and memorials with their inscription.
 
-The answers stay in the folder you name, so a stopped run goes on where it was. The server is often busy, so it takes hours:
+It reads the map of the whole world (96 GB) as it comes in and keeps only what it needs. It has to go over it in
+parts, needs osmium-tool, and takes about an hour. The middle of what is drawn as an outline comes from a search
+server afterwards.
 
-    python3 tools/places/osm.py /tmp/places
+    python3 tools/places/osm.py /tmp/places [date of the map, such as 261214]
 """
-import collections
+import glob
 import json
-import math
 import os
 import re
+import struct
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
-from pull import INDEX
-
+PLANET = 'https://osm-planet-us-west-2.s3.us-west-2.amazonaws.com/planet/pbf/20%s/planet-%s.osm.pbf'
 SERVER = 'https://overpass.private.coffee/api/interpreter'
-READ = 80  # letters
-ENGLISH = re.compile(r'\b(the|of|and|was|were|is|in|by|this|from|who|here)\b', re.I)
+PARTS = 4
+PIECE = 10 ** 9
+KEEP = '''nw/historic nw/inscription nw/inscription:en nw/tourism=attraction,artwork,viewpoint,museum nw/natural=volcano,cave_entrance,arch,geyser,hot_spring,rock,stone nw/waterway=waterfall
+nw/ruins nw/man_made=lighthouse,windmill,watermill,mineshaft,adit,telescope,observatory nw/military=bunker nw/place=island,islet,locality'''.split()
+READ = 100  # letters
+ENGLISH = re.compile(r'\b(the|of|and|was|were|is|in|by|this|from|who|here|which|with)\b', re.I)
+FALLEN = re.compile(r'glory of god|fell in|gave their lives|laid down|in memory of|in loving|killed in action|who died|roll of honou?r|names? live|stolperstein|here lived', re.I)
+TRADE = re.compile(r'https?:|www\.|opening hours|book (now|your)|we offer|our (guests|menu|staff)|€|\+\d{6}', re.I)
+Agent = {'User-Agent': 'geo-places-list/1.0'}
 
 
-class Busy(Exception):
-    pass
+def part(folder, url, head, number, start, end):
+    """The things to keep from one part of the file"""
+    out = os.path.join(folder, f'part{number}.osm.pbf')
+    if os.path.exists(out):
+        return
+    filter = subprocess.Popen(['osmium', 'tags-filter', '--no-progress', '-R', '-F', 'pbf', '-', *KEEP, '-f', 'pbf', '-o', out + '.part', '--overwrite'], stdin=subprocess.PIPE)
+    filter.stdin.write(head)
+    while start < end:
+        stop = min(end, start + PIECE)
+        piece = os.path.join(folder, f'piece{number}')
+        subprocess.run(['curl', '-sf', '--retry', '5', '-A', Agent['User-Agent'], '-r', f'{start}-{stop - 1}', '-o', piece, url], check=True)
+        with open(piece, 'rb') as file:
+            while block := file.read(1 << 22):
+                filter.stdin.write(block)
+        os.remove(piece)
+        start = stop
+    filter.stdin.close()
+    if filter.wait():
+        raise SystemExit('osmium stopped')
+    os.rename(out + '.part', out)
 
 
-def ask(x, y, size):
-    keys = ''.join(f'nw.all["{key}"];' for key in ('description', 'inscription', 'description:en', 'inscription:en'))
-    query = f'[out:json][timeout:170];nw[historic][name]({y},{x},{y + size},{x + size})->.all;({keys});out tags center;'
-    request = urllib.request.Request(SERVER, data=urllib.parse.urlencode({'data': query}).encode(), headers={'User-Agent': 'geo-places-list/1.0'})
-    try:
-        with urllib.request.urlopen(request, timeout=200) as response:
-            answer = json.load(response)
-    except urllib.error.HTTPError as error:
-        if error.code not in (429, 502, 503, 504):
-            raise
-        raise Busy(int(error.headers.get('Retry-After') or 15))
-    if answer.get('remark'):
-        raise ValueError(answer['remark'][:100])  # too much for one question
-    return answer['elements']
+def planet(folder, date):
+    url = PLANET % (date[:2] if len(date) == 6 else date, date)
+
+    def get(start, end):
+        with urllib.request.urlopen(urllib.request.Request(url, headers={**Agent, 'Range': f'bytes={start}-{end - 1}'}), timeout=60) as response:
+            return response.read(), int(response.headers['Content-Range'].split('/')[1])
+    data, size = get(0, 200000)
+    length = struct.unpack('>I', data[:4])[0]
+    at, body, shift = data.rindex(b'\x18', 4, 4 + length) + 1, 0, 0
+    while True:
+        body |= (data[at] & 127) << shift
+        shift += 7
+        at += 1
+        if data[at - 1] < 128:
+            break
+    head = data[:4 + length + body]
+    cuts = [len(head)]
+    for i in range(1, PARTS):  # a part starts where a block starts
+        near = size * i // PARTS
+        data, _ = get(near, near + 40_000_000)
+        cuts.append(near + data.index(b'\x0a\x07OSMData') - 4)
+    cuts.append(size)
+    with ThreadPoolExecutor(PARTS) as pool:
+        list(pool.map(lambda i: part(folder, url, head, i, cuts[i], cuts[i + 1]), range(PARTS)))
 
 
-def row(element):
-    tags, spot = element['tags'], element.get('center', element)
-    texts = [tags.get(key, '') for key in ('description:en', 'inscription:en', 'description', 'inscription')]
-    words = next((re.sub(r'\s+', ' ', text).strip() for text in texts if len(text) >= READ and len(ENGLISH.findall(text)) >= 4), None)
-    return words and [f"{element['type']}/{element['id']}", spot['lon'], spot['lat'], tags.get('name:en') or tags['name'], tags['historic'], tags.get('wikidata', ''), tags.get('wikipedia', ''), words, words in (re.sub(r'\s+', ' ', t).strip() for t in (texts[1], texts[3]))]
+def row(tags):
+    """[name, kind, Wikidata, Wikipedia, words, whether they are written there, whether it stays in the background]"""
+    texts = [re.sub(r'\s+', ' ', tags.get(key, '').replace('|', ' ')).strip() for key in ('description:en', 'inscription:en', 'description', 'inscription')]
+    words = next((i for i, text in enumerate(texts) if len(text) >= READ and len(ENGLISH.findall(text)) >= len(text) / 50 and not TRADE.search(text)), None)
+    name = tags.get('name:en') or tags.get('name')
+    if words is None or not name or tags.get('historic') == 'memorial' and tags.get('memorial') in ('stolperstein', 'bench', 'ghost_bike'):
+        return None
+    kind = next((tags[key] for key in ('historic', 'natural', 'waterway', 'man_made', 'military', 'place', 'tourism') if tags.get(key, 'yes') != 'yes'), '')
+    return [name, kind, tags.get('wikidata', ''), tags.get('wikipedia', ''), texts[words], words in (1, 3), int(bool(FALLEN.search(texts[words])) or kind in ('artwork', 'war_memorial'))]
 
 
-def main(folder):
-    folder = os.path.join(folder, 'osm')
-    os.makedirs(folder, exist_ok=True)
-    # Squares of five degrees, the ones with the most places first
-    many = collections.Counter()
-    for x, y, size, count in json.load(open(INDEX))['tiles']:
-        if size <= 5:
-            many[math.floor(x / 5) * 5, math.floor(y / 5) * 5] += count
-        else:
-            for a in range(int(x), int(x + size), 5):
-                for b in range(int(y), int(y + size), 5):
-                    many[a, b] += count / (size / 5) ** 2
-    todo = [(x, y, 5) for (x, y), count in reversed(many.most_common()) if count > 100]
-    waits = 0
-    while todo:
-        x, y, size = todo.pop()
-        name = os.path.join(folder, f'{x}_{y}_{size}.json')
-        if os.path.exists(name):
-            continue
+def middles(ids):
+    """Where the outlines are: {id: (lon, lat)}"""
+    query = f"[out:json][timeout:120];way(id:{','.join(ids)});out ids center;"
+    for wait in range(1, 12):
         try:
-            rows = [found for found in map(row, ask(x, y, size)) if found]
-            with open(name + '.part', 'w') as out:
-                json.dump(rows, out, ensure_ascii=False)
-            os.rename(name + '.part', name)
-            print(x, y, size, len(rows), flush=True)
-            waits = 0
-        except Busy as busy:
-            waits += 1
-            if waits > 40:
-                raise SystemExit('The server stays busy. Start again later')
-            todo.insert(0, (x, y, size))
-            time.sleep(min(120, busy.args[0] * waits))
-        except (ValueError, OSError) as error:
-            print('split', x, y, size, error, flush=True)
-            if size > 1:
-                todo += [(a, b, size / 2) for a in (x, x + size / 2) for b in (y, y + size / 2)]
-            time.sleep(5)
+            with urllib.request.urlopen(urllib.request.Request(SERVER, data=urllib.parse.urlencode({'data': query}).encode(), headers=Agent), timeout=150) as response:
+                return {str(way['id']): (way['center']['lon'], way['center']['lat']) for way in json.load(response)['elements'] if 'center' in way}
+        except (OSError, ValueError):
+            time.sleep(10 * wait)
+    print('missed', len(ids), flush=True)
+    return {}
+
+
+def main(folder, date='261214'):
+    work = os.path.join(folder, 'planet')
+    os.makedirs(work, exist_ok=True)
+    planet(work, date)
+    found, ways = [], {}
+    for file in sorted(glob.glob(os.path.join(work, 'part*.osm.pbf'))):
+        lines = subprocess.Popen(['osmium', 'cat', '--no-progress', file, '-f', 'opl'], stdout=subprocess.PIPE, text=True)
+        text = lambda raw: re.sub(r'%([0-9a-f]+)%', lambda m: chr(int(m[1], 16)), raw)
+        for line in lines.stdout:
+            if 'description' not in line and 'inscription' not in line:
+                continue
+            values = {value[0]: value[1:] for value in line.rstrip('\n').split(' ')[1:] if value}
+            tags = dict(tuple(text(half) for half in pair.partition('=')[::2]) for pair in values.get('T', '').split(',') if pair)
+            told = row(tags)
+            if not told:
+                continue
+            key = line.split(' ', 1)[0]
+            if key[0] == 'n':
+                found.append(['node/' + key[1:], float(values['x']), float(values['y']), *told])
+            else:
+                ways[key[1:]] = told
+    print(len(found), 'points,', len(ways), 'outlines', flush=True)
+    ids = sorted(ways)
+    for start in range(0, len(ids), 1000):
+        for key, spot in middles(ids[start:start + 1000]).items():
+            found.append(['way/' + key, *spot, *ways[key]])
+    with open(os.path.join(folder, 'osm.json'), 'w') as out:
+        json.dump(found, out, ensure_ascii=False)
+    print(len(found), 'places')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(*sys.argv[1:])

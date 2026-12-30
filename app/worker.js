@@ -25,14 +25,17 @@ async function get(name) {
 
 const wrap = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180
 
-/** The one-degree cells within reach of the route, as 'lon,lat'. With `spans`, only of these stretches: [[from km, to km], ...] */
+const FINE = 4 // cells to a degree, small so that only the tiles right along the route load
+const cellAt = (lon, lat) => Math.floor(lon * FINE) + ',' + Math.floor(lat * FINE)
+
+/** The cells within reach of the route, as cellAt names them. With `spans`, only of these stretches: [[from km, to km], ...] */
 function cellsAlong(line, reach, spans = [[0, Infinity]]) {
   const cells = new Set()
   const add = (lon, lat) => {
     const dLat = reach / 111
     const dLon = Math.min(180, reach / (111 * Math.max(0.02, Math.cos((lat * Math.PI) / 180))))
-    for (let x = Math.floor(lon - dLon); x <= Math.floor(lon + dLon); x++) {
-      for (let y = Math.floor(lat - dLat); y <= Math.floor(lat + dLat); y++) cells.add(wrap(x) + ',' + y)
+    for (let x = Math.floor((lon - dLon) * FINE); x <= Math.floor((lon + dLon) * FINE); x++) {
+      for (let y = Math.floor((lat - dLat) * FINE); y <= Math.floor((lat + dLat) * FINE); y++) cells.add(cellAt(wrap(x / FINE), y / FINE))
     }
   }
   for (const { km, coord } of samplePoints(line, reach / 2)) if (spans.some(([from, to]) => km >= from && km <= to)) add(...coord)
@@ -41,8 +44,8 @@ function cellsAlong(line, reach, spans = [[0, Infinity]]) {
 
 /** Whether a tile (its corner and its size, in degrees) has one of the cells */
 function touches([x, y, size], cells) {
-  for (let lon = Math.floor(x); lon < x + size; lon++) {
-    for (let lat = Math.floor(y); lat < y + size; lat++) if (cells.has(lon + ',' + lat)) return true
+  for (let i = Math.floor(x * FINE); i < (x + size) * FINE; i++) {
+    for (let j = Math.floor(y * FINE); j < (y + size) * FINE; j++) if (cells.has(i + ',' + j)) return true
   }
   return false
 }
@@ -78,7 +81,7 @@ export function choose({ from, to, path, likes, wish, seed = 0 }, { rows, quiet 
   const near = []
   const spare = [] // for the gaps
   const add = ([q, lon, lat, sitelinks, name, title, about, heritage, told, kilobytes, more], hushed) => {
-    if (!cells.has(Math.floor(lon) + ',' + Math.floor(lat))) return
+    if (!cells.has(cellAt(lon, lat))) return
     const { distanceKm, alongKm, side } = locateOnLine(thin, [lon, lat], thinCum)
     if (distanceKm > WIDE_KM) return
     const odd = told ? oddness(told) : 0

@@ -2703,17 +2703,21 @@ html:has(#viewer[open]) {
 
 @media (max-width: 900px) {
   .demo:has(.sources) {
-    padding: 1.25rem 1rem;
+    padding: 0.75rem 1rem;
   }
 
   .sources ul {
     padding-top: 0.375rem;
-    font-size: 0.75rem;
-    line-height: 1.45;
+    font-size: 0.71875rem;
+    line-height: 1.4;
+  }
+
+  .sources .few {
+    display: none;
   }
 
   .sources h4 {
-    margin: 0.75rem 0 0.25rem;
+    margin: 0.625rem 0 0.1875rem;
     font-size: 1rem;
   }
 }

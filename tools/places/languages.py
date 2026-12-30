@@ -19,7 +19,7 @@ from pull import AT_ONCE, ask
 QUOTED = rb"'((?:[^'\\]|\\.)*)'"
 READ = 4000  # bytes of article source, more than for an English one: a summary needs something to sum up
 # Letters that take two or three bytes each
-WIDE = {**dict.fromkeys('ru uk bg sr mk be el he ar fa hy'.split(), 1.7), **dict.fromkeys('ja zh ko th hi ka'.split(), 2.0)}
+WIDE = {**dict.fromkeys('ru uk bg sr mk be el he ar fa hy ur kk ky tt ba cv mn'.split(), 1.7), **dict.fromkeys('ja zh ko th hi ka ta ml bn te mr kn si my km'.split(), 2.0)}
 
 
 def rows(file, pattern):
@@ -70,7 +70,13 @@ def main(folder):
 
     # What Wikidata knows about them, in parts that stay in the folder: [English name, a few words, kinds, languages, heritage]
     os.makedirs(os.path.join(folder, 'languages'), exist_ok=True)
-    todo = sorted(found, key=lambda q: -found[q][4])
+    known = {}
+    for name in glob.glob(os.path.join(folder, 'languages', '*.json')):
+        known.update(json.load(open(name)))
+    for q in found.keys() & known.keys():
+        found[q] = found[q][:5] + known[q]
+    todo = sorted(found.keys() - known.keys(), key=lambda q: -found[q][4])
+    print(len(todo), 'to look up', flush=True)
 
     def patient(query):
         for left in range(4, 0, -1):
@@ -81,12 +87,8 @@ def main(folder):
                     raise
 
     def look(start):
-        file = os.path.join(folder, 'languages', f'{start}.json')
         batch = todo[start:start + 400]
-        if os.path.exists(file):
-            told = json.load(open(file))
-            if set(told) == set(batch):
-                return told
+        file = os.path.join(folder, 'languages', f'{batch[0]}.json')
         told = {q: ['', '', [], 1, []] for q in batch}
         values = 'VALUES ?i { %s }' % ' '.join('wd:' + q for q in batch)
         value = lambda row, key: row.get(key, {}).get('value', '')
@@ -122,7 +124,8 @@ def main(folder):
 
 
 # Robots wrote about every lake and hamlet of the world in some Wikipedias: only numbers, and nothing to tell
-HOME = {'sr': (13, 40, 24, 48), 'sv': (4, 54, 32, 71)}
+HOME = {'sr': (13, 40, 24, 48), 'sv': (4, 54, 32, 71), 'vi': (102, 8, 110, 24), 'tt': (46, 53, 55, 57), 'uz': (55, 37, 74, 46), 'ms': (95, -5, 120, 8), 'kk': (46, 40, 88, 56),
+        'ky': (69, 39, 81, 44), 'ba': (53, 51, 60, 57), 'cv': (45, 54, 49, 57), 'ur': (60, 23, 78, 37), 'ast': (-9.5, 41, -2, 45), 'lmo': (8, 44, 12, 47), 'nn': (4, 57, 32, 81), 'te': (0, 0, 0, 0)}
 
 
 def by_robot(lang, lon, lat, title, length):
